@@ -1,0 +1,285 @@
+<?php
+
+/*
+| CRM buyurtmalar ekranlari va savdo shartnomalari (foydalanuvchi qarorlari, 2026-10-21).
+*/
+
+return [
+
+    'new' => 'Yangi buyurtma',
+    'quick_view_label' => 'Buyurtmani tez koʻrish:',
+    'customer_document' => 'Buyurtma hujjati',
+    'locked_hint' => 'Buyurtma qabul qilingach, qatorlar qulflanadi.',
+    'short_lines' => 'Yetishmaydi: :count ta qator',
+
+    'contract_line' => 'Shartnoma № :number, :date',
+    'contract_type' => [
+        'annual' => 'Yillik shartnoma',
+        'per_order' => 'Har bir buyurtmaga shartnoma',
+    ],
+    'contract_type_hint' => [
+        'annual' => 'Kalendar yiliga bitta shartnoma. Yilning birinchi buyurtmasi uni yaratadi, keyingilari undan foydalanadi.',
+        'per_order' => 'Har bir buyurtma oʻz shartnoma raqamini oladi.',
+    ],
+    'contract_type_year' => 'Yillik :year',
+
+    'contract' => [
+        'label' => 'Savdo shartnomasi',
+        'short' => 'Shartnoma :number',
+        'type_not_set' => 'Shartnoma turi koʻrsatilmagan',
+        'type_missing' => 'Mijoz kartasida shartnoma turi yoʻq. Uni tanlang: u kartaga saqlanadi.',
+        'preview_reuse' => '№ :number, :date shartnomasi ishlatiladi.',
+        'preview_annual_first' => '“Davom etish” :year-yil uchun № :number shartnomani bugungi sana bilan yaratadi. Mijozning :year-yildagi keyingi buyurtmalari undan foydalanadi.',
+        'preview_per_order' => '“Davom etish” bugungi sana bilan № :number shartnomani beradi.',
+        'preview_hint' => 'Raqam — keyingi boʻsh raqamning taxmini: u davom etganingizda belgilanadi.',
+    ],
+
+    'columns' => [
+        'document' => 'Raqam',
+        'client' => 'Mijoz',
+        'status' => 'Holat',
+        'contract' => 'Shartnoma',
+        'created' => 'Yaratilgan',
+        'manager' => 'Menejer',
+        'total' => 'Summa, soʻm',
+    ],
+
+    'list' => [
+        'search' => 'Buyurtma, mijoz, STIR, shartnoma yoki 1C raqami',
+        'all' => 'Hammasi',
+        'backorder' => 'Buyurtma asosida',
+        'one_c_problem' => '1C muammosi',
+        'contract_filter' => 'Shartnoma :number',
+        'clear_contract' => 'Barcha shartnomalarni koʻrsatish',
+        'empty_title' => 'Hozircha buyurtmalar yoʻq.',
+        'empty_hint' => 'Buyurtmalar mijoz tijorat taklifini qabul qilganda yoki siz yaratganingizda paydo boʻladi.',
+        'no_match' => 'Mos buyurtmalar yoʻq.',
+        'clear_filters' => 'Filtrlarni tozalash',
+    ],
+
+    'header' => [
+        'language' => 'Hujjat tili',
+        'language_hint' => 'Chop etiladigan buyurtma va PDF uchun.',
+        'payment_terms' => 'Toʻlov shartlari',
+        'payment_terms_days' => 'Toʻlov muddati, kun',
+        'payment_terms_hint' => '0 — hisob-faktura kuni toʻlanadi. Boʻsh — mijoz kartasidagi muddat.',
+        'days' => ':count kun ichida',
+        'prepayment' => 'Hisob-faktura kuni',
+        'client_terms' => 'Mijoz shartlari: :days',
+        'not_stated' => 'Koʻrsatilmagan',
+        'delivery' => 'Yetkazib berish manzili',
+        'pickup' => 'Omborimizdan olib ketish',
+        'notes_hint' => 'Ichki: chop etilmaydi va 1C ga yuborilmaydi.',
+        'client_fixed' => 'Mijozni oʻzgartirib boʻlmaydi: shartnoma buyurtma bilan birga berilgan. Boshqa mijozga buyurtma uchun bu buyurtmani bekor qiling va yangisini yarating.',
+        'no_manager' => 'Kartada menejer yoʻq: menejer siz boʻlasiz',
+    ],
+
+    'editor' => [
+        'step_header' => 'Buyurtma sarlavhasi',
+        'created' => ':number buyurtmasi № :contract shartnoma bilan yaratildi.',
+        'saved' => 'Buyurtma saqlandi.',
+        'save' => 'Saqlash',
+        'bar_label' => 'Buyurtma amallari',
+        'no_lines' => 'Hozircha qatorlar yoʻq. Yuqorida tovarni qidiring.',
+        'on_order' => 'Bu buyurtmada: :qty',
+        'stock_ok' => ':qty mavjud',
+        'stock_short' => ':qty mavjud: qabul qilinganda yetishmaydi',
+        'stock_none' => 'Mavjud emas: qabul qilinganda buyurtma asosida',
+        'stock_service' => 'Xizmat, zaxiralanmaydi',
+        'reprice_body' => 'Yangi narx turi qatorlarning avtomatik narxlarini oʻzgartiradi. Qoʻlda kiritilgan va kelishuv narxlari qoladi.',
+        'leave_body' => ':number buyurtmasida saqlanmagan oʻzgarishlar bor. Chiqib, ularni yoʻqotasizmi?',
+        'discard_new_title' => 'Yangi buyurtmadan voz kechasizmi?',
+        'discard_new_body' => 'Hali hech narsa saqlanmagan.',
+        'accept_blocked' => [
+            'no_lines' => 'Buyurtmani qabul qilish uchun kamida bitta qator qoʻshing.',
+        ],
+    ],
+
+    'actions' => [
+        'edit' => 'Buyurtmani tahrirlash',
+        'accept' => 'Buyurtmani qabul qilish…',
+        'complete' => 'Bajarildi deb belgilash…',
+        'complete_hint' => 'Faqat xizmatlar: yetkazadigan narsa yoʻq.',
+        'cancel' => 'Buyurtmani bekor qilish…',
+    ],
+
+    'accept' => [
+        'title' => ':number buyurtmasini qabul qilasizmi?',
+        'body' => 'Qatorlar qulflanadi, tovar :warehouse omborida zaxiralanadi va buyurtma 1C ga yuboriladi.',
+        'confirm' => 'Buyurtmani qabul qilish',
+        'busy' => 'Qabul qilinmoqda…',
+        'reserved_full' => 'Toʻliq zaxiralandi',
+        'short_count' => 'Yetishmaydi (buyurtma asosida)',
+        'services' => 'Xizmatlar, zaxirasiz',
+        'short_title' => 'Omborda yetishmaydi:',
+        'short_line' => ':line-qator · :name: buyurtma :qty, mavjud :available, yetishmaydi :short',
+        'short_note' => 'Buyurtma baribir qabul qilinadi. Yetishmayotgan qatorlar “buyurtma asosida” deb belgilanadi va xarid ehtiyojiga tushadi.',
+        'all_in_stock' => 'Hammasi omborda bor.',
+        'stock_changed' => 'Tasdiqlayotganingizda qoldiqlar oʻzgardi: :lines. Raqamlarni tekshirib, qayta tasdiqlang.',
+        'short_by' => ':line-qatorda endi :qty yetishmaydi',
+        'nothing_short' => 'endi hech narsa yetishmaydi',
+    ],
+
+    'cancel' => [
+        'title' => ':number buyurtmasini bekor qilasizmi?',
+        'body_new' => 'Hozircha hech narsa zaxiralanmagan.',
+        'body_accepted' => ':warehouse omboridagi :count ta zaxira bekor qilinadi.',
+        'contract_stays' => '№ :number shartnoma shu buyurtmada qoladi; uning raqami qayta ishlatilmaydi.',
+        'in_1c' => '1C da bu buyurtma allaqachon bor: bekor qilish 1C ga yuborilmaydi, uni u yerda qoʻlda bekor qiling.',
+        'reason' => 'Sabab (majburiy)',
+        'confirm' => 'Buyurtmani bekor qilish',
+        'busy' => 'Bekor qilinmoqda…',
+    ],
+
+    'complete' => [
+        'title' => ':number buyurtma bajarildi deb belgilansinmi?',
+        'body' => 'Bu buyurtmada faqat xizmatlar bor, yetkazib berish yoʻq. Ish tugaganda belgilang. Shundan keyin buyurtmani oʻzgartirib boʻlmaydi.',
+        'confirm' => 'Bajarildi deb belgilash',
+        'busy' => 'Saqlanmoqda…',
+        'one_c_auto' => '1C holatni avtomatik oladi.',
+    ],
+
+    'flash' => [
+        'accepted' => 'Buyurtma qabul qilindi. Tovar zaxiralandi.',
+        'cancelled' => 'Buyurtma bekor qilindi.',
+        'cancelled_cancel_in_1c' => 'Buyurtma bekor qilindi. U 1C da allaqachon bor: bu buyurtmani 1C da qoʻlda bekor qiling.',
+        'completed' => 'Buyurtma bajarildi deb belgilandi.',
+    ],
+
+    'details' => [
+        'source' => 'Manba',
+        'from_offer' => ':number tijorat taklifi',
+        'direct' => 'Toʻgʻridan-toʻgʻri buyurtma',
+        'differs_from_offer' => 'Taklifdan :amount soʻm farq qiladi',
+        'cancel_reason' => 'Bekor qilish sababi',
+    ],
+
+    'stock' => [
+        'title' => 'Ombor',
+        'warehouse' => 'Ombor',
+        'reserved_lines' => 'Zaxiralangan tovar qatorlari',
+        'short_lines' => 'Qabul qilinganda yetishmagan',
+        'services' => 'Xizmatlar (zaxirasiz)',
+        'reservations' => 'Zaxiralar',
+    ],
+
+    'lines' => [
+        'short' => 'Yetishmaydi',
+        'was_short' => 'Yetishmagan',
+        'reserved' => ':warehouse omborida :qty zaxirada (:state)',
+        'service' => 'Xizmat, zaxirasiz',
+        'short_when_accepted' => 'qabul qilinganda yetishmagan',
+        'available_now' => 'hozir mavjud :qty',
+        'backorder_note' => 'Qabul qilinganda :count ta qator yetishmagan (buyurtma asosida). Xarid boʻlimi ularni ehtiyoj sifatida koʻradi.',
+    ],
+
+    'one_c' => [
+        'not_connected' => '1C hali ulanmagan. Bu sotuvni 1C da qoʻlda oʻtkazing, aks holda 1C bu tovarni omborda deb hisoblaydi.',
+        'open_sync' => '1C sinxronlash sahifasi',
+        'cancel_by_hand_title' => 'Bu buyurtmani 1C da qoʻlda bekor qiling.',
+        'cancel_by_hand_body' => 'CRM bekor qilishni 1C ga yubormaydi. 1C dagi :number buyurtmasi u yerda hali ochiq.',
+        'not_sent_new' => 'Qabul qilingach 1C ga yuboriladi',
+    ],
+
+    'history' => [
+        'contract_issued' => '№ :number shartnoma berildi',
+        'contract_reused' => '№ :number shartnoma (yillik) ishlatildi',
+        'accepted' => ':warehouse omborida :reserved ta zaxirada, :short ta yetishmaydi',
+        'consumed' => ':count ta zaxira sarflandi',
+        'released' => ':count ta zaxira bekor qilindi',
+        'cancel_in_1c' => 'Bu buyurtmani 1C da qoʻlda bekor qiling (1C buyurtmasi :number).',
+    ],
+
+    'errors' => [
+        'gone' => 'Bu buyurtma endi mavjud emas.',
+        'no_lines' => 'Buyurtmada qatorlar yoʻq.',
+        'line_without_product' => 'Tovar qatorida tovar yoʻq (u katalogdan oʻchirilgan). Qatorni oʻchiring yoki tovarni qayta qoʻshing.',
+        'no_warehouse' => 'Asosiy ombor belgilanmagan, zaxiralab boʻlmaydi. Administratordan uni belgilashni soʻrang.',
+        'reason_required' => 'Sababini kiriting.',
+        'cancel_has_invoice' => ':number mijoz hisob-fakturasi mavjud. Avval uni bekor qiling.',
+        'cancel_has_delivery' => ':number yetkazib berishda tovar mijozga topshirilgan, buyurtmani bekor qilib boʻlmaydi. «Qolganini yopish»dan foydalaning.',
+        'cancel_has_pending_delivery' => ':number yetkazib berish hali kutilmoqda. Avval uni bekor qiling.',
+        'has_goods' => 'Bu buyurtmada tovarlar bor: u yetkazib berishlar orqali yakunlanadi.',
+        'reduce_nothing' => 'Kamaytiradigan narsa yoʻq.',
+        'reduce_unknown_line' => 'Bu qator buyurtmada yoʻq.',
+        'reduce_bad_qty' => ':line-qator: toʻgʻri miqdor kiriting.',
+        'reduce_not_lower' => ':line-qator: yangi miqdor hozirgisidan kam boʻlishi kerak.',
+        'reduce_below_floor' => ':line-qator: kamida :min :unit (qabul qilingan yoki kutilayotgan yetkazishda).',
+        'reduce_service_invoiced' => ':line-qator allaqachon :number hisob-fakturasida: xizmat qatorini kamaytirib boʻlmaydi.',
+        'reduce_cancel_instead' => 'Barcha tovar qatorlari 0 boʻlib qoladi. Buyurtmani bekor qiling.',
+        'close_nothing_accepted' => 'Hali hech narsa qabul qilinmagan. Buyurtmani bekor qiling yoki alohida qatorlarni kamaytiring.',
+        'contract_type_missing' => 'Mijozning shartnoma turini tanlang (yillik yoki har bir buyurtmaga).',
+        'contract_type_required' => 'Shartnoma turini tanlang.',
+        'payment_terms' => 'Toʻlov muddati 0 dan 365 gacha butun kun boʻlishi kerak.',
+        'address_not_client' => 'Shu mijozning manzillaridan birini tanlang.',
+        'price_type_required' => 'Buyurtma uchun narx turini tanlang: mijoz kartasida u koʻrsatilmagan.',
+        'price_type_missing' => 'Mijoz kartasida narx turi yoʻq: bu buyurtma uchun tanlang. Ungacha pozitsiyalarga narx qoʻyib boʻlmaydi.',
+    ],
+
+    'client' => [
+        'tin' => 'STIR',
+        'intro' => 'Buyurtma, hisob-faktura va yetkazib berishlarda “Shartnoma № N, KK.OO.YYYY” deb chop etiladi. Tijorat takliflarida chop etilmaydi.',
+        'type_legend' => 'Shartnoma turi',
+        'not_set' => 'Koʻrsatilmagan. Keyingi buyurtmagacha tanlang (aks holda buyurtma yaratilganda soʻraladi).',
+        'switch_title' => '“:type”ga oʻtasizmi?',
+        'switch_body' => [
+            'annual' => 'Keyingi buyurtmadan boshlab bu mijozning buyurtmalari kalendar yiliga bitta shartnomadan foydalanadi.',
+            'per_order' => 'Keyingi buyurtmadan boshlab har bir buyurtma oʻz shartnomasini oladi.',
+        ],
+        'switch_keeps_annual' => ':year-yilgi № :number yillik shartnoma oʻzining :count ta buyurtmasida qoladi.',
+        'switch_confirm' => 'Saqlash',
+        'saved' => 'Saqlandi. Keyingi buyurtmadan amal qiladi.',
+        'contracts' => 'Mijozning shartnomalari',
+        'no_contracts' => 'Hozircha shartnomalar yoʻq: birinchi buyurtma uni beradi.',
+        'orders_count' => ':count ta buyurtma',
+        'show_all' => 'Hammasini koʻrsatish (:count)',
+        'show_fewer' => 'Yigʻish',
+    ],
+
+    'settings' => [
+        'title' => 'Shartnomalar',
+        'format_title' => 'Shartnoma raqami formati',
+        'format_intro' => 'Buyurtma yangi shartnoma berganda ishlatiladi. Barcha mijozlar uchun bitta hisoblagich, har yili 1-yanvardan 1 dan boshlanadi.',
+        'format_label' => 'Format',
+        'format_hint' => 'Belgilar hamda harflar, raqamlar, boʻsh joy va - / . _ №. Koʻpi bilan :max ta belgi.',
+        'tokens_label' => 'Belgini qoʻyish',
+        'tokens' => [
+            'n' => 'raqam',
+            'nnnn' => 'raqam, 4 xona',
+            'yyyy' => 'yil',
+            'yy' => 'yil, 2 xona',
+        ],
+        'format_errors' => [
+            'no_number' => '{n} yoki {nnnn} qoʻshing: formatda shartnoma raqami boʻlishi kerak.',
+            'two_numbers' => 'Faqat bitta raqam belgisini ishlating ({n} yoki {nnnn}).',
+            'bad_character' => 'Faqat harflar, raqamlar, boʻsh joy, - / . _ № va belgilarga ruxsat beriladi.',
+            'too_long' => 'Koʻpi bilan :max ta belgi.',
+        ],
+        'format_warning_no_year' => 'Raqamlar har yili 1 dan boshlanadi, shuning uchun 2026-yilgi 15 va 2027-yilgi 15 bir xil koʻrinadi. Ularni sanadan ajratish mumkin.',
+        'preview_next' => 'Keyingi shartnoma',
+        'preview_first' => ':year-yilning birinchisi',
+        'preview_printed' => 'Chop etilishi',
+        'format_applies' => 'Oʻzgarishlar faqat yangi shartnomalarga taalluqli. Berilgan shartnomalar raqamini saqlaydi.',
+        'counters_title' => 'Yillik hisoblagichlar',
+        'counters_intro' => 'Qogʻoz shartnomalardan davom ettirish uchun keyingi raqamni belgilang. Allaqachon berilgan raqamga qaytib boʻlmaydi.',
+        'next_number' => 'Keyingi raqam',
+        'issued' => ':count ta berilgan',
+        'last_issued' => 'Oxirgisi: :number, :date · :client · :order',
+        'starts' => ':year-yil 1-yanvardan :number dan boshlanadi',
+        'read_only' => 'Oʻtgan yil: faqat koʻrish',
+        'skip_title' => 'Raqamlarni oʻtkazib yuborasizmi?',
+        'skip_line' => ':from – :to hech qachon berilmaydi.',
+        'skip_body' => 'Bundan faqat qogʻoz shartnomalardan davom ettirish uchun foydalaning.',
+        'skip_confirm' => 'Oʻtkazib yuborish va saqlash',
+        'counter_errors' => [
+            'too_low' => ':min yoki undan katta boʻlishi kerak: :number allaqachon berilgan.',
+            'min_one' => '1 dan boshlab butun son kiriting.',
+            'read_only' => 'Faqat joriy va keyingi yilni oʻzgartirish mumkin.',
+        ],
+    ],
+
+    'sync' => [
+        'contract_problem' => '1C bilan 24 soatdan ortiq sinxronlanmagan shartnomalar: :count.',
+    ],
+
+];

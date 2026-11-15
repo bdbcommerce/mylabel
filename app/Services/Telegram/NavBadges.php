@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Services\Telegram;
+
+use App\Models\CompanyRegistration;
+use App\Models\Offer;
+use App\Models\Order;
+use App\Models\Payment;
+use App\Models\PriceAgreement;
+use App\Models\User;
+use App\Services\Documents\InvoiceBilling;
+use App\Services\Leads\LeadQuery;
+
+/**
+ * Sidebar counts (telegram-intake mockup): Leads = new unassigned Telegram leads plus the user's own leads with unread
+ * messages (LeadQuery::badgeCount), Telegram = conversations with messages this user hasn't read,
+ * Registrations = registrations waiting for review, Offers = unassigned website requests (S4, admin/operator). One
+ * cheap query each, only for sections the user can open.
+ */
+class NavBadges
+{
+    public function __construct(private UnreadMessages $unread) {}
+
+    /**
+     * @return array<string, int>
+     */
+    public function for(User $user): array
+    {
+        $badges = [];
+
+        if ($user->can('leads.view')) {
+            $badges['leads'] = app(LeadQuery::class)->badgeCount($user);
+        }
+
+        if ($user->can('telegram-conversations.view')) {
+            $badges['telegram'] = $this->unread->conversationCount($user);
+        }
+
+        if ($user->can('registrations.view')) {
+            $badges['registrations'] = CompanyRegistration::pending()->count();
+        }
+
+        // Unassigned website requests (S4): only the roles that see every offer (admin, operator) see them at all.
+        if ($user->can('offers.view') && $user->hasAnyRole(config('crm.document_visibility.offers', []))) {
+            $badges['offers'] = Offer::query()->unassignedWebsiteDraft()->count();
+        }
+
+        // Deliveries / orders waiting for an invoice (S11 Q2): only for those who create invoices (admin, finance).
+        if ($user->can('client-invoices.manage')) {
+            $badges['invoices'] = app(InvoiceBilling::class)->queueCount();
+        }
+
+        // Open credit approval requests (S11 Part C spec §2): finance's Orders badge (admin keeps its badges as they are).
+        if ($user->hasRole('finance') && ! $user->hasRole('admin') && $user->can('orders.view')) {
+            $badges['orders'] = Order::query()->creditApprovalAsked()->count();
+        }
+
+        // Payments queue (S11 spec §2): unallocated (while credit > 0), unknown payer or flagged, each once.
+        if ($user->can('payments.manage')) {
+            $badges['payments'] = Payment::query()->queue()->count();
+            // Amber when an unknown payer or a negative credit waits (spec §2); read by the layout as "payments:warn".
+            $badges['payments:warn'] = (int) Payment::query()->where(fn ($query) => $query->unknownPayer()->orWhere('review_flag', 'negative_credit'))->exists();
+        }
+
+        // Price agreements waiting for activation (S8 Q6): only for those who activate them (admins).
+        if ($user->can('price-agreements.activate')) {
+            $badges['price-agreements'] = PriceAgreement::query()->waiting()->count();
+        }
+
+        return array_filter($badges);
+    }
+}

@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM top-bar search (S9)</title>
+<!--
+  S9 mockup (crm-ux-designer, 2026-11-07). Static, self-contained. The developer spec is the last screen (#spec).
+  Tokens, shell, badges and buttons are copied from website.html / index.html (= resources/css/app.css @theme). Light only.
+  Demo data is invented. Use the controls above each frame to switch state, role and language.
+-->
+<style>
+  :root{
+    --primary:#4f46e5; --primary-dark:#4338ca; --primary-light:#eef2ff;
+    --ink:#0f172a; --ink-soft:#475569; --line:#e2e8f0; --canvas:#f8fafc; --card:#fff;
+    --ok-bg:#dcfce7; --ok-fg:#166534; --warn-bg:#fef3c7; --warn-fg:#92400e;
+    --info-bg:#dbeafe; --info-fg:#1e40af; --bad-bg:#fee2e2; --bad-fg:#991b1b;
+    --muted-bg:#f1f5f9; --muted-fg:#475569;
+    --sidebar-w:264px; --topbar-h:64px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#e7eaf1;color:var(--ink);-webkit-font-smoothing:antialiased;font-size:13px}
+  a{color:inherit;text-decoration:none}
+  button,input{font-family:inherit;color:inherit}
+  .mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  :focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
+
+  /* ---------- Mockup chrome (not product) ---------- */
+  .mk-nav{position:sticky;top:0;z-index:500;background:#0f172a;color:#fff;padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .mk-nav .t{font-weight:800;font-size:14px;margin-right:8px}
+  .mk-nav a{font-size:13px;font-weight:600;padding:7px 12px;border-radius:8px;background:#1e293b;color:#cbd5e1}
+  .mk-nav a.on{background:var(--primary);color:#fff}
+  .screen{display:none;padding:22px 16px 60px}
+  .screen.on{display:block}
+  .mk-h{max-width:1320px;margin:0 auto 14px}
+  .mk-h h2{margin:0 0 4px;font-size:20px}
+  .mk-h p{margin:0;color:var(--ink-soft);font-size:14px;line-height:1.5}
+  .mk-ctl{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  .mk-ctl .lbl{font-size:12px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em}
+  .mk-seg{display:inline-flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px;flex-wrap:wrap}
+  .mk-seg button{border:0;background:none;padding:6px 11px;border-radius:7px;font-weight:600;font-size:12.5px;cursor:pointer;color:var(--ink-soft)}
+  .mk-seg button[aria-pressed=true]{background:var(--primary);color:#fff}
+  .mk-note{max-width:1320px;margin:18px auto 0;background:#fffbeb;border:1.5px dashed #f59e0b;border-radius:12px;padding:14px 18px;font-size:13.5px;line-height:1.55;color:#78350f}
+  .mk-note b{color:#451a03}
+  .mk-note ul{margin:6px 0 0;padding-left:18px}
+  .frame-label{font-size:12px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px}
+  .frames{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:26px}
+  .row-frames{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+  .desk-wrap{overflow-x:auto;padding-bottom:4px}
+  .desk{min-width:1280px}
+  .phone{width:376px;flex:none;border-radius:34px;background:#111827;padding:8px;box-shadow:0 14px 34px rgba(15,23,42,.25)}
+  .phone .shell{width:360px;height:740px;border-radius:27px}
+
+  /* ---------- CRM shell ---------- */
+  .shell{position:relative;overflow:hidden;background:var(--canvas);display:flex;flex-direction:column;border-radius:14px;box-shadow:0 10px 30px rgba(15,23,42,.12)}
+  .desk .shell{height:720px;padding-left:var(--sidebar-w)}
+  .side{position:absolute;top:0;left:0;bottom:0;width:var(--sidebar-w);background:#fff;border-right:1px solid var(--line);z-index:7}
+  .side .brand{height:var(--topbar-h);display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--line);font-weight:700;font-size:15px}
+  .side .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#4f46e5,#8b5cf6);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+  .side .ph-lines{padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+  .side .ph-lines span{height:10px;border-radius:5px;background:var(--muted-bg)}
+  .top{height:var(--topbar-h);flex:none;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 20px;position:relative;z-index:20}
+  .iconbtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line);background:#fff;border-radius:9px;cursor:pointer;color:var(--ink-soft);flex:none}
+  .ph .iconbtn{width:44px;height:44px}
+  .top .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .avatar{width:32px;height:32px;border-radius:99px;background:var(--primary);color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+  .main{flex:1;min-height:0;overflow:hidden;padding:24px;position:relative}
+  .ghost-page{display:flex;flex-direction:column;gap:14px}
+  .ghost-page .h{height:22px;width:220px;border-radius:6px;background:#e2e8f0}
+  .ghost-page .card{height:420px;background:#fff;border:1px solid var(--line);border-radius:14px}
+  .ph .main{padding:16px}
+
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+  .badge.ok{background:var(--ok-bg);color:var(--ok-fg)} .badge.info{background:var(--info-bg);color:var(--info-fg)}
+  .badge.warn{background:var(--warn-bg);color:var(--warn-fg)} .badge.bad{background:var(--bad-bg);color:var(--bad-fg)}
+  .badge.muted{background:var(--muted-bg);color:var(--muted-fg)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding:0 12px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);white-space:nowrap}
+  .btn:hover{background:var(--muted-bg)}
+  .ph .btn{min-height:44px;font-size:15px}
+  .kbd{font:11px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff;color:var(--ink-soft);white-space:nowrap}
+
+  /* ---------- Search box (desktop) ---------- */
+  .sbox{position:relative;flex:1;max-width:420px}
+  .sfield{display:flex;align-items:center;gap:8px;background:var(--canvas);border:1px solid var(--line);border-radius:9px;padding:0 10px 0 12px;min-height:38px;color:var(--ink-soft)}
+  .sfield.focus{background:#fff;border-color:var(--primary);box-shadow:0 0 0 3px #e0e7ff}
+  .sfield input{border:0;background:none;outline:none;font-size:13px;flex:1;min-width:0;padding:8px 0;color:var(--ink)}
+  .sfield input::placeholder{color:#64748b}
+  .sfield .clear{border:0;background:none;cursor:pointer;color:var(--ink-soft);display:inline-flex;padding:4px;border-radius:6px}
+  .sfield .clear:hover{background:var(--muted-bg)}
+  .spin{width:15px;height:15px;border-radius:99px;border:2px solid #c7d2fe;border-top-color:var(--primary);animation:spin .8s linear infinite;flex:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation:none;border-top-color:#c7d2fe;border-right-color:var(--primary)}}
+  .spanel{position:absolute;top:calc(100% + 6px);left:0;width:600px;max-height:calc(720px - var(--topbar-h) - 24px);display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px rgba(15,23,42,.18);overflow:hidden}
+  .sbody{overflow-y:auto;flex:1;min-height:0}
+  .sfoot{flex:none;border-top:1px solid var(--line);padding:8px 14px;display:flex;gap:14px;flex-wrap:wrap;color:var(--ink-soft);font-size:12px;background:var(--canvas)}
+
+  /* Results (shared by desktop panel and phone sheet) */
+  .grp{border-top:1px solid var(--line)}
+  .grp:first-child{border-top:0}
+  .grp-h{display:flex;align-items:center;gap:8px;padding:10px 14px 4px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b}
+  .opt{display:flex;align-items:center;gap:12px;padding:7px 14px;min-height:48px;cursor:pointer;position:relative}
+  .opt:hover{background:var(--canvas)}
+  .opt[aria-selected=true]{background:var(--primary-light)}
+  .opt[aria-selected=true]::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:3px;border-radius:0 3px 3px 0;background:var(--primary)}
+  .opt .ico{width:30px;height:30px;border-radius:8px;background:var(--muted-bg);color:var(--ink-soft);display:flex;align-items:center;justify-content:center;flex:none}
+  .opt .txt{flex:1;min-width:0}
+  .opt .l1{font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:6px;min-width:0}
+  .opt .l1 .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .opt .l2{font-size:12.5px;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .opt .end{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+  .opt .amt{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+  .opt.inactive .l1 .nm{color:var(--ink-soft)}
+  .exact{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--primary-dark);background:#fff;border:1px solid #c7d2fe;border-radius:99px;padding:0 6px;flex:none}
+  mark{background:#fef08a;color:inherit;border-radius:2px;padding:0 1px}
+  .opt.more{min-height:36px;padding:4px 14px 8px 56px;color:var(--primary-dark);font-weight:600;font-size:12.5px}
+  .opt.more:hover{text-decoration:underline;background:none}
+  .opt.more[aria-selected=true]{text-decoration:underline}
+  .stale .opt{opacity:.45;pointer-events:none}
+  .msg{padding:18px 16px;display:flex;flex-direction:column;gap:8px;color:var(--ink-soft);font-size:13px;line-height:1.5}
+  .msg .t{font-weight:600;color:var(--ink);font-size:14px}
+  .msg .scope{display:flex;flex-wrap:wrap;gap:6px}
+  .msg .scope span{background:var(--muted-bg);border-radius:99px;padding:2px 9px;font-size:12px;font-weight:600;color:var(--muted-fg)}
+  .msg.err .t{color:var(--bad-fg)}
+  .sk{display:flex;gap:12px;align-items:center;padding:10px 14px}
+  .sk i{display:block;border-radius:6px;background:linear-gradient(90deg,#f1f5f9,#e2e8f0,#f1f5f9);height:10px}
+
+  /* ---------- Phone sheet ---------- */
+  .sheet{position:absolute;inset:0;background:#fff;z-index:80;display:flex;flex-direction:column}
+  .sheet-h{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .sheet-h .sfield{flex:1;min-height:44px;background:#fff;border-color:var(--primary);box-shadow:0 0 0 3px #e0e7ff}
+  .sheet-h .sfield input{font-size:16px}
+  .sheet-h .close{min-height:44px;padding:0 12px;border:0;background:none;font-weight:600;font-size:15px;color:var(--primary-dark);cursor:pointer;border-radius:9px}
+  .sheet .sbody{flex:1}
+  .ph .opt{min-height:56px;padding:8px 12px;gap:10px}
+  .ph .opt .l1{font-size:15px}
+  .ph .opt .l2{font-size:13.5px}
+  .ph .opt .end .amt{display:none}
+  .ph .opt.more{min-height:44px;padding:0 12px 4px 52px;display:flex;align-items:center;font-size:14px}
+  .ph .grp-h{padding:12px 12px 4px}
+  .ph .msg{font-size:14px}
+
+  /* ---------- Spec ---------- */
+  .spec{max-width:1040px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px 28px;font-size:14px;line-height:1.6}
+  .spec h2{font-size:22px;margin:0 0 6px}
+  .spec h3{font-size:16px;margin:26px 0 6px;padding-top:14px;border-top:1px solid var(--line)}
+  .spec ul,.spec ol{margin:4px 0;padding-left:20px}
+  .spec li{margin:2px 0}
+  .spec code{font:12.5px ui-monospace,Consolas,monospace;background:var(--muted-bg);border-radius:4px;padding:1px 4px}
+  .spec table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+  .spec th,.spec td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  .spec th{background:var(--canvas)}
+  .spec .q{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;margin:8px 0}
+</style>
+</head>
+<body>
+
+<nav class="mk-nav" aria-label="Mockup screens">
+  <span class="t">CRM · Top-bar search (S9)</span>
+  <a href="#d">1 · Desktop drop-down</a>
+  <a href="#p">2 · Phone sheet (360px)</a>
+  <a href="#spec">Spec + open questions</a>
+</nav>
+
+<!-- 1 DESKTOP -->
+<section class="screen" id="d">
+  <div class="mk-h">
+    <h2>1 · Desktop (≥901px): combobox in the top bar + grouped drop-down</h2>
+    <p>The frame is live: click into the box (or press <span class="kbd">Ctrl</span> <span class="kbd">K</span> / <span class="kbd">/</span> on this page), type, use ↑/↓, Enter, Esc. Try <b>orient</b>, <b>ORD-2026-000045</b>, <b>zd421</b>, <b>xyz</b>. Or pick a state below.</p>
+    <div class="mk-ctl" data-ctl="d"></div>
+  </div>
+  <div class="frames">
+    <div class="desk-wrap"><div class="desk"><p class="frame-label">1280 × 720 · fixed sidebar</p><div class="shell" id="desk-shell"></div></div></div>
+  </div>
+  <div class="mk-note">
+    <b>Read the frame like this</b>
+    <ul>
+      <li>Groups appear in a fixed order (Offers, Orders, Companies, Products, Price agreements, Leads). A group with an <b>exact</b> match moves to the top, and that row is highlighted and gets an "Exact match" tag. Groups with no hits are not shown.</li>
+      <li>Inside a group: exact match, then active records by last change, then inactive ones (muted name + their badge: Archived, Cancelled, Blocked, Waiting for approval…).</li>
+      <li>The second line says <i>why</i> a row matched when the field isn't shown otherwise: "Contract …", "1C …", "Contact phone …", "Barcode …".</li>
+      <li>"See all in Offers (prefilled)" is the last option of each group, shown only when the group has more than 5 hits.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 2 PHONE -->
+<section class="screen" id="p">
+  <div class="mk-h">
+    <h2>2 · Phone (&lt;901px): icon opens a full-screen sheet</h2>
+    <p>Left: the top bar with the search icon (tap it to open the sheet). Right: the sheet open. Same states and role/language switch as desktop. Rows ≥56px (two lines), "See all" rows 44px, input 16px, Close is a text button.</p>
+    <div class="mk-ctl" data-ctl="p"></div>
+  </div>
+  <div class="frames"><div class="row-frames">
+    <div><p class="frame-label">360 × 740 · closed</p><div class="phone"><div class="shell ph" id="ph-closed"></div></div></div>
+    <div><p class="frame-label">360 × 740 · sheet open</p><div class="phone"><div class="shell ph" id="ph-open"></div></div></div>
+  </div></div>
+  <div class="mk-note">
+    <b>Phone rules</b>
+    <ul>
+      <li>Replaces today's drop-in field under the top bar (<code>#mobile-search</code>). The sheet is a <code>role=dialog</code> with focus trap, scroll lock, shell <code>inert</code>, safe-area insets. Esc, Close and the phone's Back button close it; focus returns to the icon.</li>
+      <li>The amount is hidden on phones (number, client, badge are enough to pick); keyboard hints are not shown.</li>
+      <li>Placeholder is the short "Search" (the long hint is the body text), so ru/uz fit at 360px with the 16px font.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- SPEC -->
+<section class="screen" id="spec">
+  <div class="spec">
+    <h2>S9 · CRM top-bar search: developer spec</h2>
+    <p>crm-ux-designer, 2026-11-07. Sources: <code>.claude/roadmap.md</code> S9 decisions (user, 2026-11-07), CLAUDE.md Design System + Mobile-first, current markup <code>resources/views/layouts/crm.blade.php</code> 115–133, the existing list searches (<code>?q=</code> on every list) and the shop search combobox (S1) for the keyboard model.</p>
+
+    <h3>1. Components and data</h3>
+    <ul>
+      <li>One Livewire component <code>App\Livewire\Crm\GlobalSearch</code> rendered in the top bar (replaces both inert fields). One service <code>App\Services\Search\CrmSearch</code> returning groups for a user + term. Each group reuses the <b>same query scope as its list</b> (visibility scope + the list's own search method), so list and box never disagree.</li>
+      <li>Request: <code>wire:model.live.debounce.250ms</code> on the input; nothing is sent below 3 characters (after trim, counted in characters, not bytes); max 100 characters. Per group fetch 6 rows (5 shown + "is there more"). No total counts (no extra count queries).</li>
+      <li>The box is not rendered at all when the user can view none of the groups (today: delivery). Keyboard shortcuts are not registered then either.</li>
+      <li>Every row is a real link (<code>href</code> to the record page) so Ctrl/⌘-click and middle-click open a new tab.</li>
+    </ul>
+
+    <h3>2. Groups (fixed order), visibility, matching</h3>
+    <table>
+      <tr><th>Group</th><th>Shown if</th><th>Scope</th><th>Matches (as the list)</th><th>Row</th><th>Inactive (ranked last)</th><th>Opens / See all</th></tr>
+      <tr><td>Offers</td><td><code>offers.view</code></td><td><code>HasStaffVisibility</code> (unscoped admin/operator); unassigned website drafts admin/operator only</td><td>number, client (incl. <code>Company::search()</code>)</td><td>number · client · valid until · total · status</td><td>rejected, expired, archived drafts ("Archived" muted)</td><td><code>crm.offers.show</code> / <code>/crm/offers?q=</code></td></tr>
+      <tr><td>Orders</td><td><code>orders.view</code></td><td>admin/operator/finance all, else own</td><td>number, client, contract number, 1C number</td><td>number · client · date · total · status (+ "Backorder"/"1C problem" not shown)</td><td>cancelled</td><td><code>crm.orders.show</code> / <code>/crm/orders?q=</code></td></tr>
+      <tr><td>Companies (label: "Customers & suppliers", or just "Customers" / "Suppliers" when the user may see one side)</td><td><code>customers.view</code> or <code>suppliers.view</code></td><td>client side needs customers.view, supplier-only needs suppliers.view (as <code>CompanyPolicy</code>)</td><td>name, STIR, company phone, contact phone</td><td>name · STIR · type (Client / Supplier / both) · status</td><td>blocked, archived, waiting for approval, rejected</td><td><code>crm.clients.show</code> / <code>/crm/customers?q=</code>; with both permissions also a second link "See all in Suppliers"</td></tr>
+      <tr><td>Products</td><td><code>products.view</code></td><td>all</td><td>name, SKU, barcode</td><td>name · SKU · brand · status</td><td>archived (draft stays normal)</td><td><code>crm.products.show</code> / <code>/crm/products?q=</code></td></tr>
+      <tr><td>Price agreements</td><td><code>price-agreements.view</code></td><td>unscoped</td><td>number, client</td><td>number · client · valid from–to · status (list label incl. "Scheduled" / "Waiting for activation")</td><td>expired, cancelled</td><td><code>crm.price-agreements.show</code> / <code>/crm/price-agreements?q=</code></td></tr>
+      <tr><td>Leads</td><td><code>leads.view</code></td><td>admin all; others own + unassigned</td><td>name, phone (<b>not</b> message text)</td><td>name · phone · channel · manager or "Unassigned" · status</td><td>lost</td><td><code>crm.leads.show</code> / <code>/crm/leads?q=</code></td></tr>
+    </table>
+    <ul>
+      <li>Who sees what today: admin all 6; sales-manager all 6 (scoped); operator Offers, Orders, Customers, Products; finance Orders, Customers & suppliers, Price agreements; technical-service Customers & suppliers, Products; purchase-manager Suppliers, Products; delivery no box.</li>
+      <li><b>Exact match</b> = the term equals (case-insensitive, trimmed) a full document number, contract number, 1C number, STIR, SKU or barcode. That row goes first in its group, its group goes to the top, and it is the highlighted option. More than one exact match (e.g. a STIR shared by branches): all go first, the first is highlighted.</li>
+      <li>Ranking inside a group: exact → active by <code>updated_at</code> desc → inactive by <code>updated_at</code> desc. Text matching uses <code>SearchTerm</code> (apostrophe variants, Cyrillic case, ё=е, <code>%</code>/<code>_</code> literal).</li>
+      <li>"See all" links carry only <code>?q=</code>. Lists whose default chip hides inactive rows (e.g. archived offers, archived companies) may then show fewer rows than the box: accepted, the list chips explain it.</li>
+      <li>Badges: the enums' existing <code>label()</code> + tone (5-colour lifecycle). Companies: Active ok, Blocked bad, Archived muted, Waiting for approval warn, Rejected bad. No new status strings.</li>
+      <li>Highlighting: matched substrings wrapped in <code>&lt;mark&gt;</code> (escaped server-side, never raw HTML from data). "Matched by" second line: "Contract SH-…", "1C …", "Contact phone …", "Barcode …" when that field caused the match.</li>
+    </ul>
+
+    <h3>3. States</h3>
+    <table>
+      <tr><th>State</th><th>Desktop panel</th><th>Phone sheet</th><th>Live region (polite)</th></tr>
+      <tr><td>Focused, empty</td><td>Small panel: hint "Type 3+ characters: number, name, STIR, SKU…" + chips of the user's groups ("Searches: Offers · Orders …")</td><td>Same as body text</td><td>—</td></tr>
+      <tr><td>1–2 characters</td><td>Same panel + "Type 1 more character" / "2 more"</td><td>Same</td><td>—</td></tr>
+      <tr><td>Loading (first)</td><td>Spinner in the field, 3 skeleton rows, <code>aria-busy=true</code></td><td>Same</td><td>"Searching…" only if it takes &gt;1 s</td></tr>
+      <tr><td>Stale (typing on)</td><td>Old results stay, greyed and not clickable (as the product combobox), spinner in the field; Enter waits for the new results</td><td>Same</td><td>—</td></tr>
+      <tr><td>Results</td><td>Groups + rows + See all; keyboard hint footer</td><td>No footer</td><td>"12 results in 4 groups" (plural rules per language)</td></tr>
+      <tr><td>No results</td><td>"Nothing found for “xyz”." + "Check the number, or search by STIR or SKU." + "Searched in: …" chips</td><td>Same</td><td>"Nothing found"</td></tr>
+      <tr><td>Error (request failed / 500 / offline)</td><td>Red title "Search is not available right now." + Try again button; text kept</td><td>Same</td><td>Same text</td></tr>
+      <tr><td>Rate limited (429)</td><td>Same as error, "Too many searches. Wait a few seconds."</td><td>Same</td><td>Same</td></tr>
+    </table>
+    <p>Throttle: <code>crm-search</code> 60/min per user (typing at 250 ms debounce stays well under).</p>
+
+    <h3>4. Keyboard and ARIA (ARIA 1.2 combobox)</h3>
+    <ul>
+      <li>Input: <code>role=combobox</code>, <code>aria-expanded</code>, <code>aria-controls</code> → listbox, <code>aria-autocomplete=list</code>, <code>aria-activedescendant</code>. Panel: <code>role=listbox</code> with <code>role=group</code> per group (<code>aria-labelledby</code> its header); rows and See all are <code>role=option</code> (<code>&lt;a&gt;</code> with <code>tabindex=-1</code>). Focus never leaves the input.</li>
+      <li>↓/↑ move through all options incl. See all, wrapping at the ends; ↓ opens the panel if closed. Enter opens the highlighted option; with nothing highlighted Enter does nothing (see question 1). Ctrl/⌘+Enter opens it in a new tab.</li>
+      <li>Esc: closes the panel; a second Esc clears the text; on the phone sheet Esc closes the sheet. Tab: closes the panel and moves on. Click outside closes it; focusing the input again re-opens the last results.</li>
+      <li><b>Ctrl/⌘+K</b> and <b>/</b> focus the box and select its text. "/" is ignored in <code>input</code>, <code>textarea</code>, <code>select</code> and <code>contenteditable</code>. Ctrl/⌘+K is ignored inside <code>contenteditable</code> (Tiptap uses Mod-K for links) and whenever a modal or the document drawer is open (top bar is <code>inert</code> then). Below 901px the shortcuts open the sheet.</li>
+      <li>Desktop hint in the box: <span class="kbd">Ctrl K</span> (<span class="kbd">⌘K</span> on Mac, by <code>navigator.platform</code>/<code>userAgentData</code>), <code>aria-hidden</code>; the input gets <code>aria-keyshortcuts="Control+K Meta+K /"</code>. Hidden while text is typed (replaced by the clear button, labelled "Clear search").</li>
+    </ul>
+
+    <h3>5. Layout and breakpoints</h3>
+    <ul>
+      <li>≥901px: field as today (max-width 420px, 38px), focused state white + primary ring. Panel 600px wide, anchored to the field's left edge, max height = viewport − top bar − 24px, its body scrolls, footer fixed. Rows 48px, amount right-aligned (whole UZS via <code>x-crm.money</code>), badge under it.</li>
+      <li>&lt;901px: the search icon stays (44px). It opens a full-screen sheet (<code>role=dialog aria-modal</code>, label "Search"): input 44px / 16px + text button Close; results fill the rest. Push a history entry on open, close on <code>popstate</code>; Close calls <code>history.back()</code>. Closes itself when the window crosses 901px. Works at 360px in ru with no sideways scroll (names and second lines truncate with an ellipsis; badges don't wrap).</li>
+      <li>Opening a result navigates normally (full page or <code>wire:navigate</code> as the rest of the CRM) and closes the panel/sheet.</li>
+    </ul>
+
+    <h3>6. Strings (new keys under <code>crm.search.*</code>)</h3>
+    <table>
+      <tr><th>Key</th><th>uz</th><th>ru</th><th>en</th></tr>
+      <tr><td>label / phone placeholder</td><td>Qidirish</td><td>Поиск</td><td>Search</td></tr>
+      <tr><td>hint (desktop placeholder + empty panel)</td><td>Kamida 3 belgi yozing: raqam, nom, STIR, SKU…</td><td>Введите от 3 символов: номер, название, ИНН, SKU…</td><td>Type 3+ characters: number, name, STIR, SKU…</td></tr>
+      <tr><td>more_chars</td><td>Yana :count ta belgi yozing</td><td>Введите ещё :count символ|…а|…ов</td><td>Type :count more character|characters</td></tr>
+      <tr><td>scope</td><td>Qidiruv joylari:</td><td>Ищем в разделах:</td><td>Searches:</td></tr>
+      <tr><td>group.companies</td><td>Mijozlar va taʼminotchilar</td><td>Клиенты и поставщики</td><td>Customers &amp; suppliers</td></tr>
+      <tr><td>other groups</td><td colspan="3">reuse the sidebar labels <code>crm.nav.*</code> (Takliflar, Buyurtmalar, Mijozlar, Taʼminotchilar, Mahsulotlar, Narx kelishuvlari, Lidlar)</td></tr>
+      <tr><td>see_all</td><td>:group boʻlimida hammasi</td><td>Все в разделе «:group»</td><td>See all in :group</td></tr>
+      <tr><td>exact</td><td>Aniq moslik</td><td>Точное совпадение</td><td>Exact match</td></tr>
+      <tr><td>matched.contract / one_c / contact_phone / barcode</td><td>Shartnoma / 1C / Kontakt telefoni / Shtrix-kod</td><td>Договор / 1С / Телефон контакта / Штрихкод</td><td>Contract / 1C / Contact phone / Barcode</td></tr>
+      <tr><td>none_title</td><td>“:term” boʻyicha hech narsa topilmadi.</td><td>По запросу «:term» ничего не найдено.</td><td>Nothing found for “:term”.</td></tr>
+      <tr><td>none_hint</td><td>Raqamni tekshiring yoki STIR yoki SKU boʻyicha qidiring.</td><td>Проверьте номер или ищите по ИНН или SKU.</td><td>Check the number, or search by STIR or SKU.</td></tr>
+      <tr><td>error / try_again</td><td>Qidiruv hozir ishlamayapti. / Qayta urinish</td><td>Поиск сейчас недоступен. / Повторить</td><td>Search is not available right now. / Try again</td></tr>
+      <tr><td>throttled</td><td>Juda koʻp qidiruv. Bir necha soniya kuting.</td><td>Слишком много запросов. Подождите несколько секунд.</td><td>Too many searches. Wait a few seconds.</td></tr>
+      <tr><td>results (live)</td><td>:groups ta boʻlimda :count ta natija</td><td>:count результат|…а|…ов (групп: :groups)</td><td>:count result|results in :groups group|groups</td></tr>
+      <tr><td>keys footer</td><td>↑↓ tanlash · Enter ochish · Esc yopish</td><td>↑↓ выбор · Enter открыть · Esc закрыть</td><td>↑↓ move · Enter open · Esc close</td></tr>
+      <tr><td>close / clear</td><td>Yopish / Tozalash</td><td>Закрыть / Очистить</td><td>Close / Clear search</td></tr>
+    </table>
+    <p>ru plurals use <code>{1}…|[2,4]…|[5,*]…</code> with the 21/22/11 cases checked (known ru plural issue in the follow-ups); the existing <code>crm.topbar.search</code> placeholder ("Search orders, products, customers…") is replaced, because it names groups a role may not have.</p>
+
+    <h3>7. Accessibility checklist</h3>
+    <ul>
+      <li>Contrast: placeholder #64748b on #f8fafc ≥ 4.5:1; <code>mark</code> #fef08a behind ink; muted inactive names #475569 still ≥ 4.5:1. Status is never colour-only (badge text).</li>
+      <li>Highlighted option = tint + left bar (not colour alone). Visible focus ring on the input. Reduced motion: no spinner rotation.</li>
+      <li>Screen readers hear the group in the option name (<code>aria-label</code> not needed: group label via <code>role=group</code>), the status via the badge text, "Exact match" via the tag.</li>
+    </ul>
+
+    <h3>8. Tests (for the developer / QA)</h3>
+    <ul>
+      <li>Per role: groups shown = permissions; delivery: no box. Out-of-scope offers/orders/leads never appear (sales-manager-2 vs -3 seed users).</li>
+      <li>Exact number first + highlighted; inactive after active; &lt;3 characters sends no request; group cap 5 + See all only when 6th exists; See all URL has <code>?q=</code>.</li>
+      <li>Supplier-only company hidden without <code>suppliers.view</code>; lead message text doesn't match.</li>
+      <li>Add a case to <code>MobileLayoutTest</code>: the sheet markup at &lt;901px (dialog, Close, 16px input).</li>
+    </ul>
+
+    <h3>9. Open design questions (recommended default first)</h3>
+    <div class="q"><b>1. Enter with no highlighted row</b> (no exact match): <b>recommended: do nothing</b> (↓ picks the first row), so a fast Enter never opens the wrong record. Alternative: open the first row.</div>
+    <div class="q"><b>2. Group order</b>: <b>recommended: one fixed order for everyone</b> (Offers, Orders, Companies, Products, Price agreements, Leads) with the exact-match group moved to the top. Alternative: per-role order (e.g. Suppliers first for purchasing).</div>
+    <div class="q"><b>3. Group counts</b>: <b>recommended: no counts</b>, only "See all" when there are more than 5 (saves 6 count queries per keystroke). Alternative: "Offers · 23".</div>
+    <div class="q"><b>4. Leads converted</b>: <b>recommended: ranked as normal</b> (only Lost is inactive), because a converted lead is still a useful link to the contact. Alternative: converted after active too.</div>
+    <div class="q"><b>5. Number fragments</b> ("45" or "000045" for ORD-2026-000045): <b>recommended: follow the lists</b> (substring match from 3 characters; only the full number counts as exact). Alternative: treat a bare number as exact for the current year.</div>
+  </div>
+</section>
+
+<script>
+/* ================= Icons ================= */
+const P = {
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>', close:'<path d="M6 6l12 12M18 6 6 18"/>', search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+  offer:'<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  order:'<path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+  company:'<path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M3 21h18M8 8h3M8 12h3M8 16h3"/>',
+  product:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  agreement:'<path d="M20 12V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7"/><path d="M8 8h8M8 12h5M15 19l2 2 4-4"/>',
+  lead:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  warn:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+};
+const ic = (n, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+/* ================= Strings ================= */
+const T = {
+  uz:{label:'Qidirish', hint:'Kamida 3 belgi yozing: raqam, nom, STIR, SKU…', more:n => `Yana ${n} ta belgi yozing`, scope:'Qidiruv joylari:',
+      g:{offers:'Takliflar', orders:'Buyurtmalar', companies:'Mijozlar va taʼminotchilar', customers:'Mijozlar', suppliers:'Taʼminotchilar', products:'Mahsulotlar', agreements:'Narx kelishuvlari', leads:'Lidlar'},
+      seeAll:g => `${g} boʻlimida hammasi`, exact:'Aniq moslik', none:t => `“${t}” boʻyicha hech narsa topilmadi.`, noneHint:'Raqamni tekshiring yoki STIR yoki SKU boʻyicha qidiring.',
+      err:'Qidiruv hozir ishlamayapti.', retry:'Qayta urinish', keys:['tanlash','ochish','yopish'], close:'Yopish', clear:'Tozalash',
+      m:{contract:'Shartnoma', onec:'1C', phone:'Kontakt telefoni', barcode:'Shtrix-kod'}, client:'Mijoz', supplier:'Taʼminotchi', unassigned:'Tayinlanmagan',
+      st:{draft:'Qoralama', sent:'Yuborilgan', accepted:'Qabul qilingan', expired:'Muddati oʻtgan', archived:'Arxivda', new:'Yangi', delivered:'Yetkazilgan', cancelled:'Bekor qilingan', active:'Faol', blocked:'Bloklangan', pending:'Tasdiq kutilmoqda', inprog:'Jarayonda', lost:'Yoʻqotilgan', converted:'Mijozga aylangan', scheduled:'Rejalashtirilgan'}},
+  ru:{label:'Поиск', hint:'Введите от 3 символов: номер, название, ИНН, SKU…', more:n => `Введите ещё ${n} ${n === 1 ? 'символ' : 'символа'}`, scope:'Ищем в разделах:',
+      g:{offers:'Предложения', orders:'Заказы', companies:'Клиенты и поставщики', customers:'Клиенты', suppliers:'Поставщики', products:'Товары', agreements:'Ценовые соглашения', leads:'Лиды'},
+      seeAll:g => `Все в разделе «${g}»`, exact:'Точное совпадение', none:t => `По запросу «${t}» ничего не найдено.`, noneHint:'Проверьте номер или ищите по ИНН или SKU.',
+      err:'Поиск сейчас недоступен.', retry:'Повторить', keys:['выбор','открыть','закрыть'], close:'Закрыть', clear:'Очистить',
+      m:{contract:'Договор', onec:'1С', phone:'Телефон контакта', barcode:'Штрихкод'}, client:'Клиент', supplier:'Поставщик', unassigned:'Без менеджера',
+      st:{draft:'Черновик', sent:'Отправлено', accepted:'Принято', expired:'Истекло', archived:'В архиве', new:'Новый', delivered:'Доставлен', cancelled:'Отменён', active:'Активен', blocked:'Заблокирован', pending:'Ждёт подтверждения', inprog:'В работе', lost:'Потерян', converted:'Конвертирован', scheduled:'Запланировано'}},
+  en:{label:'Search', hint:'Type 3+ characters: number, name, STIR, SKU…', more:n => `Type ${n} more character${n === 1 ? '' : 's'}`, scope:'Searches:',
+      g:{offers:'Offers', orders:'Orders', companies:'Customers & suppliers', customers:'Customers', suppliers:'Suppliers', products:'Products', agreements:'Price agreements', leads:'Leads'},
+      seeAll:g => `See all in ${g}`, exact:'Exact match', none:t => `Nothing found for “${t}”.`, noneHint:'Check the number, or search by STIR or SKU.',
+      err:'Search is not available right now.', retry:'Try again', keys:['move','open','close'], close:'Close', clear:'Clear search',
+      m:{contract:'Contract', onec:'1C', phone:'Contact phone', barcode:'Barcode'}, client:'Client', supplier:'Supplier', unassigned:'Unassigned',
+      st:{draft:'Draft', sent:'Sent', accepted:'Accepted', expired:'Expired', archived:'Archived', new:'New', delivered:'Delivered', cancelled:'Cancelled', active:'Active', blocked:'Blocked', pending:'Waiting for approval', inprog:'In progress', lost:'Lost', converted:'Converted', scheduled:'Scheduled'}},
+};
+const TONE = {draft:'muted', sent:'info', accepted:'ok', expired:'bad', archived:'muted', new:'muted', delivered:'ok', cancelled:'bad', active:'ok', blocked:'bad', pending:'warn', inprog:'info', lost:'bad', converted:'ok', scheduled:'info'};
+const INACTIVE = new Set(['expired','archived','cancelled','blocked','pending','lost']);
+
+/* ================= Roles ================= */
+const ROLES = {
+  admin:{name:'Admin', groups:['offers','orders','companies','products','agreements','leads'], sides:['c','s']},
+  sales:{name:'Sales manager', groups:['offers','orders','companies','products','agreements','leads'], sides:['c']},
+  finance:{name:'Finance', groups:['orders','companies','agreements'], sides:['c','s']},
+  purchase:{name:'Purchase manager', groups:['companies','products'], sides:['s']},
+  delivery:{name:'Delivery', groups:[], sides:[]},
+};
+const GICON = {offers:'offer', orders:'order', companies:'company', products:'product', agreements:'agreement', leads:'lead'};
+
+/* ================= Demo data =================
+   r: [title, line2 parts, amount, status, extra]  m = matched-by key + value, x = exact */
+const DATA = {
+  orient:{
+    offers:{more:true, rows:[
+      {t:'OFR-2026-000318', l2:['Orient Savdo MChJ', '12 Nov 2026'], a:'14 820 000', s:'sent'},
+      {t:'OFR-2026-000301', l2:['Orient Savdo MChJ', '30 Nov 2026'], a:'3 450 000', s:'draft'},
+      {t:'OFR-2026-000287', l2:['Orient Group LLC', '20 Oct 2026'], a:'7 900 000', s:'accepted'},
+      {t:'OFR-2026-000244', l2:['Orient Savdo MChJ', '1 Oct 2026'], a:'2 100 000', s:'expired'},
+      {t:'OFR-2026-000190', l2:['Orient Savdo MChJ', '—'], a:'560 000', s:'archived'}]},
+    orders:{rows:[
+      {t:'ORD-2026-000045', l2:['Orient Group LLC', '5 Nov 2026'], a:'7 900 000', s:'accepted'},
+      {t:'ORD-2026-000039', l2:['Orient Savdo MChJ'], m:['contract','SH-2026/0039'], a:'1 240 000', s:'new'},
+      {t:'ORD-2026-000012', l2:['Orient Savdo MChJ', '2 Sep 2026'], a:'980 000', s:'cancelled'}]},
+    companies:{rows:[
+      {t:'Orient Savdo MChJ', l2:['STIR 305 112 448', 'client'], s:'active', side:'c'},
+      {t:'Orient Group LLC', l2:['STIR 302 998 120', 'client'], s:'active', side:'c'},
+      {t:'Orient Logistics MChJ', l2:['STIR 307 441 905', 'supplier'], s:'active', side:'s'},
+      {t:'Orient Print', l2:['STIR 309 220 017', 'client'], s:'blocked', side:'c'},
+      {t:'Orient Trade Group', l2:['STIR —'], m:['phone','+998 90 *** 12 44'], s:'pending', side:'c'}]},
+    agreements:{rows:[
+      {t:'PA-2026-000014', l2:['Orient Savdo MChJ', '1 Jan – 31 Dec 2026'], s:'active'},
+      {t:'PA-2025-000031', l2:['Orient Group LLC', '1 Mar 2025 – 28 Feb 2026'], s:'expired'}]},
+    leads:{rows:[
+      {t:'Dilshod (Orient Print)', l2:['+998 93 *** 41 07', 'Telegram', 'unassigned'], s:'new'},
+      {t:'Orient — call-back request', l2:['+998 71 *** 55 20', 'Website', 'Bobur T.'], s:'lost'}]},
+  },
+  'ord-2026-000045':{
+    orders:{rows:[{t:'ORD-2026-000045', l2:['Orient Group LLC', '5 Nov 2026'], a:'7 900 000', s:'accepted', x:true}]},
+  },
+  zd421:{
+    products:{rows:[
+      {t:'Zebra ZD421t, 203 dpi, USB/BT', l2:['SKU ZD4A042-30EM00EZ', 'Zebra'], s:'active'},
+      {t:'Zebra ZD421d, 203 dpi, USB', l2:['SKU ZD4A042-D0EM00EZ', 'Zebra'], s:'active'},
+      {t:'Zebra ZD421t, 300 dpi, USB/LAN', l2:['SKU ZD4A043-30EE00EZ', 'Zebra'], s:'draft'},
+      {t:'Zebra ZD420t, 203 dpi', l2:['SKU ZD42042-T0EM00EZ'], m:['barcode','5711045 ZD421…'], s:'archived'}]},
+  },
+};
+const SAMPLES = {results:'orient', exact:'ORD-2026-000045', products:'zd421'};
+
+/* ================= Search state ================= */
+const ST = {state:'results', role:'admin', lang:'en', q:'orient', sel:null, open:true};
+const OPTS = [];   // flattened option ids for keyboard
+
+function hl(text, q) {
+  if (!q || q.length < 3) { return esc(text); }
+  const i = text.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) { return esc(text); }
+  return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
+}
+function groupsFor() {
+  const role = ROLES[ST.role], L = T[ST.lang];
+  return role.groups.map(k => k === 'companies' ? ['companies', role.sides.length === 2 ? L.g.companies : (role.sides[0] === 'c' ? L.g.customers : L.g.suppliers)] : [k, L.g[k]]);
+}
+function lookup(q) {
+  const key = q.trim().toLowerCase();
+  let set = DATA[key];
+  if (!set && key.length >= 3 && ('orient'.startsWith(key) || key.startsWith('orient'))) { set = DATA.orient; }
+  if (!set && key.startsWith('ord-2026-0000') ) { set = DATA['ord-2026-000045']; }
+  if (!set && 'zd421'.startsWith(key) && key.length >= 3) { set = DATA.zd421; }
+  return set || {};
+}
+function resultsHtml(ph) {
+  const L = T[ST.lang], role = ROLES[ST.role], set = lookup(ST.q);
+  OPTS.length = 0;
+  let groups = groupsFor().map(([k, label]) => {
+    const g = set[k]; if (!g) { return null; }
+    let rows = g.rows.filter(r => !r.side || role.sides.includes(r.side));
+    if (!rows.length) { return null; }
+    rows = [...rows.filter(r => r.x), ...rows.filter(r => !r.x && !INACTIVE.has(r.s)), ...rows.filter(r => !r.x && INACTIVE.has(r.s))].slice(0, 5);
+    return {k, label, rows, more:g.more, exact:rows.some(r => r.x)};
+  }).filter(Boolean);
+  groups = [...groups.filter(g => g.exact), ...groups.filter(g => !g.exact)];
+  if (!groups.length) { return null; }
+  let n = 0;
+  const html = groups.map((g, gi) => {
+    const hid = `${ph ? 'p' : 'd'}-g${gi}`;
+    const rows = g.rows.map(r => {
+      const id = `${ph ? 'p' : 'd'}-o${n++}`; OPTS.push(id);
+      const l2 = r.l2.map(p => p === 'client' ? L.client : p === 'supplier' ? L.supplier : p === 'unassigned' ? L.unassigned : p).map(p => hl(p, ST.q));
+      if (r.m) { l2.push(`${esc(L.m[r.m[0]])} ${hl(r.m[1], ST.q)}`); }
+      return `<a role="option" id="${id}" href="#" tabindex="-1" onclick="return false" class="opt ${INACTIVE.has(r.s) ? 'inactive' : ''}" aria-selected="false" ${r.x ? 'data-exact="1"' : ''}>
+        <span class="ico">${ic(GICON[g.k], 15)}</span>
+        <span class="txt"><span class="l1"><span class="nm ${['offers','orders','agreements'].includes(g.k) ? 'mono' : ''}">${hl(r.t, ST.q)}</span>${r.x ? `<span class="exact">${L.exact}</span>` : ''}</span><span class="l2">${l2.join(' · ')}</span></span>
+        <span class="end">${r.a ? `<span class="amt">${r.a} soʻm</span>` : ''}<span class="badge ${TONE[r.s]}">${L.st[r.s]}</span></span></a>`;
+    }).join('');
+    const links = [];
+    if (g.more) { links.push(L.seeAll(g.label)); }
+    if (g.k === 'companies' && g.more && role.sides.length === 2) { links.push(L.seeAll(L.g.suppliers)); }
+    const more = links.map(t => { const id = `${ph ? 'p' : 'd'}-o${n++}`; OPTS.push(id); return `<a role="option" id="${id}" href="#" tabindex="-1" onclick="return false" class="opt more" aria-selected="false">${esc(t)} →</a>`; }).join('');
+    return `<div class="grp" role="group" aria-labelledby="${hid}"><div class="grp-h" id="${hid}">${esc(g.label)}</div>${rows}${more}</div>`;
+  }).join('');
+  return {html, count:groups.reduce((a, g) => a + g.rows.length, 0), groups:groups.length};
+}
+function scopeChips() { return `<div class="scope">${groupsFor().map(([, l]) => `<span>${esc(l)}</span>`).join('')}</div>`; }
+function bodyHtml(ph) {
+  const L = T[ST.lang], q = ST.q.trim();
+  const s = ST.state;
+  if (s === 'error') { return {html:`<div class="msg err" role="alert"><span class="t">${ic('warn', 15)} ${L.err}</span><div><button class="btn" type="button">${L.retry}</button></div></div>`}; }
+  if (s === 'loading') { return {html:[1,2,3].map(() => `<div class="sk"><i style="width:30px;height:30px;border-radius:8px"></i><span style="flex:1;display:flex;flex-direction:column;gap:7px"><i style="width:45%"></i><i style="width:70%"></i></span><i style="width:60px;height:18px;border-radius:99px"></i></div>`).join('')}; }
+  if (q.length < 3) { return {html:`<div class="msg"><span class="t">${L.hint}</span>${q.length ? `<span>${L.more(3 - q.length)}</span>` : ''}<span>${L.scope}</span>${scopeChips()}</div>`}; }
+  const r = resultsHtml(ph);
+  if (!r) { return {html:`<div class="msg"><span class="t">${esc(L.none(q))}</span><span>${L.noneHint}</span><span>${L.scope}</span>${scopeChips()}</div>`}; }
+  return {html:`<div class="${s === 'stale' ? 'stale' : ''}">${r.html}</div>`, results:true};
+}
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+
+/* ================= Desktop ================= */
+function renderDesk(keepFocus) {
+  const shell = document.getElementById('desk-shell'), L = T[ST.lang], role = ROLES[ST.role];
+  const busy = ST.state === 'loading' || ST.state === 'stale';
+  const box = role.groups.length ? `<div class="sbox">
+      <div class="sfield ${ST.open ? 'focus' : ''}">${ic('search', 15)}
+        <input id="d-in" type="text" role="combobox" aria-label="${L.label}" aria-expanded="${ST.open}" aria-controls="d-list" aria-autocomplete="list" aria-keyshortcuts="Control+K Meta+K /" placeholder="${esc(L.hint)}" value="${esc(ST.q)}" autocomplete="off" spellcheck="false">
+        ${busy ? '<span class="spin" aria-hidden="true"></span>' : ''}
+        ${ST.q ? `<button type="button" class="clear" aria-label="${L.clear}" data-clear>${ic('close', 14)}</button>` : `<span class="kbd" aria-hidden="true">${isMac ? '⌘K' : 'Ctrl K'}</span>`}
+      </div>
+      ${ST.open ? (() => { const b = bodyHtml(false); return `<div class="spanel"><div class="sbody" id="d-list" role="listbox" aria-label="${L.label}" ${busy ? 'aria-busy="true"' : ''}>${b.html}</div>${b.results ? `<div class="sfoot"><span><span class="kbd">↑</span> <span class="kbd">↓</span> ${L.keys[0]}</span><span><span class="kbd">Enter</span> ${L.keys[1]}</span><span><span class="kbd">Esc</span> ${L.keys[2]}</span></div>` : ''}</div>`; })() : ''}
+    </div>` : '<span style="color:var(--ink-soft);font-size:12.5px">(no search box: this role can view none of the groups)</span>';
+  shell.innerHTML = `<aside class="side"><div class="brand"><span class="mark">ML</span>MyLabel CRM</div><div class="ph-lines">${'<span></span>'.repeat(12)}</div></aside>
+    <header class="top">${box}<div class="right"><button class="iconbtn" type="button" aria-label="Notifications">${ic('bell', 17)}</button><span class="avatar">BT</span></div></header>
+    <div class="main"><div class="ghost-page"><div class="h"></div><div class="card"></div></div></div>`;
+  wireCombo('d');
+  if (keepFocus) { const i = document.getElementById('d-in'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+}
+
+/* ================= Phone ================= */
+function renderPhone(keepFocus) {
+  const L = T[ST.lang], role = ROLES[ST.role];
+  const top = icon => `<header class="top"><button class="iconbtn" type="button" aria-label="Menu">${ic('menu', 20)}</button><div class="right">${icon}<button class="iconbtn" type="button" aria-label="Notifications">${ic('bell', 17)}</button><span class="avatar">BT</span></div></header>`;
+  const searchBtn = role.groups.length ? `<button class="iconbtn" type="button" aria-label="${L.label}" aria-haspopup="dialog" data-open-sheet>${ic('search', 18)}</button>` : '';
+  const ghost = `<div class="main"><div class="ghost-page"><div class="h"></div><div class="card"></div></div></div>`;
+  document.getElementById('ph-closed').innerHTML = top(searchBtn) + ghost;
+  const busy = ST.state === 'loading' || ST.state === 'stale';
+  const b = bodyHtml(true);
+  document.getElementById('ph-open').innerHTML = top(searchBtn) + ghost + (role.groups.length ? `<div class="sheet" role="dialog" aria-modal="true" aria-label="${L.label}">
+      <div class="sheet-h"><div class="sfield">${ic('search', 17)}
+        <input id="p-in" type="search" role="combobox" aria-label="${L.label}" aria-expanded="true" aria-controls="p-list" aria-autocomplete="list" placeholder="${L.label}" value="${esc(ST.q)}" autocomplete="off" enterkeyhint="search">
+        ${busy ? '<span class="spin" aria-hidden="true"></span>' : ''}</div>
+        <button type="button" class="close">${L.close}</button></div>
+      <div class="sbody" id="p-list" role="listbox" aria-label="${L.label}">${b.html}</div></div>` : '<div class="sheet"><div class="msg">(Delivery: no search icon, no sheet.)</div></div>');
+  document.querySelectorAll('[data-open-sheet]').forEach(x => x.onclick = () => { const i = document.getElementById('p-in'); i && i.focus(); });
+  wireCombo('p');
+  if (keepFocus) { const i = document.getElementById('p-in'); i && i.focus(); }
+}
+
+/* ================= Combobox behaviour (shared) ================= */
+let timer;
+function select(p, idx) {
+  const ids = [...document.querySelectorAll(`#${p}-list [role=option]`)].map(o => o.id);
+  ids.forEach(id => document.getElementById(id).setAttribute('aria-selected', 'false'));
+  const inp = document.getElementById(`${p}-in`);
+  ST.sel = idx;
+  if (idx == null || !ids.length) { inp.removeAttribute('aria-activedescendant'); return; }
+  const el = document.getElementById(ids[idx]); el.setAttribute('aria-selected', 'true'); el.scrollIntoView({block:'nearest'});
+  inp.setAttribute('aria-activedescendant', ids[idx]);
+}
+function wireCombo(p) {
+  const inp = document.getElementById(`${p}-in`); if (!inp) { return; }
+  const ex = document.querySelector(`#${p}-list [data-exact]`);
+  if (ex && ST.state === 'results') { const ids = [...document.querySelectorAll(`#${p}-list [role=option]`)]; select(p, ids.indexOf(ex)); }
+  inp.addEventListener('focus', () => { if (p === 'd' && !ST.open) { ST.open = true; renderDesk(true); } });
+  inp.addEventListener('input', () => {
+    ST.q = inp.value; ST.sel = null;
+    ST.state = ST.q.trim().length >= 3 ? 'stale' : 'results';
+    if (p === 'd') { renderDesk(true); } else { renderPhone(true); }
+    clearTimeout(timer);
+    timer = setTimeout(() => { ST.state = 'results'; renderAll(p); }, 600);
+  });
+  inp.addEventListener('keydown', e => {
+    const opts = [...document.querySelectorAll(`#${p}-list [role=option]`)];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (p === 'd' && !ST.open) { ST.open = true; renderDesk(true); return; }
+      if (!opts.length || ST.state === 'stale') { return; }
+      const cur = ST.sel == null ? (e.key === 'ArrowDown' ? -1 : 0) : ST.sel;
+      select(p, (cur + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (ST.sel != null && opts[ST.sel]) { flash(opts[ST.sel]); }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      if (p === 'd') { if (ST.open) { ST.open = false; } else { ST.q = ''; } renderDesk(true); }
+    } else if (e.key === 'Tab' && p === 'd') { ST.open = false; setTimeout(() => renderDesk(false)); }
+  });
+  document.querySelectorAll(`#${p}-list [role=option]`).forEach(o => o.addEventListener('click', () => flash(o)));
+  const clr = document.querySelector('[data-clear]');
+  if (clr && p === 'd') { clr.onclick = () => { ST.q = ''; renderDesk(true); }; }
+}
+function flash(o) { o.style.outline = '2px solid var(--primary)'; const t = o.querySelector('.nm')?.textContent || o.textContent.trim(); o.title = 'Would open: ' + t; setTimeout(() => o.style.outline = '', 500); }
+function renderAll(focusIn) { renderDesk(focusIn === 'd'); renderPhone(focusIn === 'p'); }
+
+document.addEventListener('mousedown', e => { const b = document.querySelector('#desk-shell .sbox'); if (ST.open && b && !b.contains(e.target) && document.getElementById('d').classList.contains('on') && e.target.closest('#desk-shell')) { ST.open = false; renderDesk(false); } });
+document.addEventListener('keydown', e => {
+  const t = e.target, inField = t.closest && (t.closest('input,textarea,select,[contenteditable]'));
+  const k = (e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey);
+  if (k || (e.key === '/' && !inField)) {
+    const scr = document.querySelector('.screen.on')?.id;
+    const id = scr === 'p' ? 'p-in' : 'd-in'; const i = document.getElementById(id);
+    if (i) { e.preventDefault(); i.focus(); i.select(); }
+  }
+});
+
+/* ================= Controls ================= */
+const STATES = [['empty','Focused, empty'],['short','2 characters'],['loading','Loading'],['results','Results'],['exact','Exact number'],['products','Products only'],['stale','Stale (typing)'],['none','No results'],['error','Error']];
+function setState(s) {
+  ST.open = true; ST.sel = null;
+  if (s === 'empty') { ST.q = ''; ST.state = 'results'; }
+  else if (s === 'short') { ST.q = 'or'; ST.state = 'results'; }
+  else if (s === 'none') { ST.q = 'xyz'; ST.state = 'results'; }
+  else if (s === 'loading' || s === 'error') { ST.q = 'orient'; ST.state = s; }
+  else if (s === 'stale') { ST.q = 'orient p'; ST.state = 'stale'; }
+  else { ST.q = SAMPLES[s]; ST.state = 'results'; }
+  ST.ui = s;
+}
+function controls() {
+  document.querySelectorAll('[data-ctl]').forEach(c => {
+    const seg = (name, items, cur, fn) => `<span class="lbl">${name}</span><span class="mk-seg">${items.map(([k, l]) => `<button type="button" aria-pressed="${k === cur}" data-${fn}="${k}">${l}</button>`).join('')}</span>`;
+    c.innerHTML = seg('State', STATES, ST.ui, 'st') + seg('Role', Object.entries(ROLES).map(([k, r]) => [k, r.name]), ST.role, 'role') + seg('Language', [['uz','UZ'],['ru','RU'],['en','EN']], ST.lang, 'lang');
+    c.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { setState(b.dataset.st); controls(); renderAll(); });
+    c.querySelectorAll('[data-role]').forEach(b => b.onclick = () => { ST.role = b.dataset.role; controls(); renderAll(); });
+    c.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { ST.lang = b.dataset.lang; controls(); renderAll(); });
+  });
+}
+
+/* ================= Screen nav ================= */
+function show() {
+  const id = (location.hash || '#d').slice(1);
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  document.querySelectorAll('.mk-nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
+}
+window.addEventListener('hashchange', show);
+setState('results'); controls(); renderAll(); show();
+</script>
+</body>
+</html>

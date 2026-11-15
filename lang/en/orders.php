@@ -1,0 +1,285 @@
+<?php
+
+/*
+| CRM Orders screens and sales contracts (user decisions 2026-10-21).
+*/
+
+return [
+
+    'new' => 'New order',
+    'quick_view_label' => 'Order quick view:',
+    'customer_document' => 'Order document',
+    'locked_hint' => 'Lines are locked once an order is accepted.',
+    'short_lines' => '{1} Short: 1 line|[2,*] Short: :count lines',
+
+    'contract_line' => 'Contract No. :number of :date',
+    'contract_type' => [
+        'annual' => 'Annual contract',
+        'per_order' => 'Contract per order',
+    ],
+    'contract_type_hint' => [
+        'annual' => 'One contract per calendar year. The first order of the year creates it; later orders reuse it.',
+        'per_order' => 'Every order gets its own contract number.',
+    ],
+    'contract_type_year' => 'Annual :year',
+
+    'contract' => [
+        'label' => 'Sales contract',
+        'short' => 'Contract :number',
+        'type_not_set' => 'Contract type not set',
+        'type_missing' => 'The client card has no contract type yet. Choose one: it is saved to the card.',
+        'preview_reuse' => 'Uses contract No. :number of :date.',
+        'preview_annual_first' => 'Continue creates the :year contract No. :number, dated today. Later :year orders of this client reuse it.',
+        'preview_per_order' => 'Continue assigns contract No. :number, dated today.',
+        'preview_hint' => 'The number is a preview of the next free one: it is fixed when you continue.',
+    ],
+
+    'columns' => [
+        'document' => 'Number',
+        'client' => 'Client',
+        'status' => 'Status',
+        'contract' => 'Contract',
+        'created' => 'Created',
+        'manager' => 'Manager',
+        'total' => 'Total, UZS',
+    ],
+
+    'list' => [
+        'search' => 'Order, client, TIN, contract or 1C number',
+        'all' => 'All',
+        'backorder' => 'Backorder',
+        'one_c_problem' => '1C problem',
+        'contract_filter' => 'Contract :number',
+        'clear_contract' => 'Show all contracts',
+        'empty_title' => 'No orders yet.',
+        'empty_hint' => 'Orders appear when a customer accepts an offer, or when you create one.',
+        'no_match' => 'No orders match.',
+        'clear_filters' => 'Clear filters',
+    ],
+
+    'header' => [
+        'language' => 'Document language',
+        'language_hint' => 'Used for the printed order and the PDF.',
+        'payment_terms' => 'Payment terms',
+        'payment_terms_days' => 'Payment terms, days',
+        'payment_terms_hint' => '0 = due on the invoice date. Empty = the client card’s terms.',
+        'days' => '{1} within 1 day|[2,*] within :count days',
+        'prepayment' => 'On the invoice date',
+        'client_terms' => 'Client terms: :days',
+        'not_stated' => 'Not stated',
+        'delivery' => 'Delivery address',
+        'pickup' => 'Pickup from our warehouse',
+        'notes_hint' => 'Internal: never printed and never sent to 1C.',
+        'client_fixed' => 'The client can’t be changed: its contract was issued with the order. To order for another client, cancel this order and create a new one.',
+        'no_manager' => 'No manager on the card: you become the manager',
+    ],
+
+    'editor' => [
+        'step_header' => 'Order header',
+        'created' => 'Order :number created with contract No. :contract.',
+        'saved' => 'Order saved.',
+        'save' => 'Save',
+        'bar_label' => 'Order actions',
+        'no_lines' => 'No lines yet. Search for a product above.',
+        'on_order' => 'On this order: :qty',
+        'stock_ok' => ':qty available',
+        'stock_short' => ':qty available: short if accepted',
+        'stock_none' => 'None available: backorder on accept',
+        'stock_service' => 'Service, not reserved',
+        'reprice_body' => 'The new price type changes the automatic prices of the lines. Manual and agreement prices stay.',
+        'leave_body' => 'Order :number has unsaved changes. Leave and lose them?',
+        'discard_new_title' => 'Discard this new order?',
+        'discard_new_body' => 'Nothing has been saved yet.',
+        'accept_blocked' => [
+            'no_lines' => 'Add at least one line to accept the order.',
+        ],
+    ],
+
+    'actions' => [
+        'edit' => 'Edit order',
+        'accept' => 'Accept order…',
+        'complete' => 'Mark as completed…',
+        'complete_hint' => 'Services only: nothing to deliver.',
+        'cancel' => 'Cancel order…',
+    ],
+
+    'accept' => [
+        'title' => 'Accept order :number?',
+        'body' => 'Lines get locked, stock is reserved in warehouse :warehouse, and the order is sent to 1C.',
+        'confirm' => 'Accept order',
+        'busy' => 'Accepting…',
+        'reserved_full' => 'Reserved in full',
+        'short_count' => 'Short (backorder)',
+        'services' => 'Services, not reserved',
+        'short_title' => 'Short on stock:',
+        'short_line' => 'Line :line · :name: ordered :qty, available :available, short :short',
+        'short_note' => 'Accepting still goes ahead. Short lines are flagged as backorders and show up as purchasing demand.',
+        'all_in_stock' => 'Everything is in stock.',
+        'stock_changed' => 'Stock changed while you were confirming: :lines. Check the numbers and confirm again.',
+        'short_by' => 'line :line is now short by :qty',
+        'nothing_short' => 'nothing is short any more',
+    ],
+
+    'cancel' => [
+        'title' => 'Cancel order :number?',
+        'body_new' => 'Nothing is reserved yet.',
+        'body_accepted' => '{0} No reservations to release in :warehouse.|{1} 1 reservation in :warehouse is released.|[2,*] :count reservations in :warehouse are released.',
+        'contract_stays' => 'Contract No. :number stays with this order; its number isn’t reused.',
+        'in_1c' => '1C already has this order: the cancellation is not sent to 1C, cancel it there by hand.',
+        'reason' => 'Reason (required)',
+        'confirm' => 'Cancel order',
+        'busy' => 'Cancelling…',
+    ],
+
+    'complete' => [
+        'title' => 'Mark order :number as completed?',
+        'body' => 'This order has only services, so it has no deliveries. Use this when the work is done. The order can’t be changed after this.',
+        'confirm' => 'Mark as completed',
+        'busy' => 'Saving…',
+        'one_c_auto' => '1C gets the completed status automatically.',
+    ],
+
+    'flash' => [
+        'accepted' => 'Order accepted. Stock is reserved.',
+        'cancelled' => 'Order cancelled.',
+        'cancelled_cancel_in_1c' => 'Order cancelled. 1C already has it: cancel this order in 1C by hand.',
+        'completed' => 'Order marked as completed.',
+    ],
+
+    'details' => [
+        'source' => 'Source',
+        'from_offer' => 'Offer :number',
+        'direct' => 'Direct order',
+        'differs_from_offer' => 'Differs from the offer by :amount UZS',
+        'cancel_reason' => 'Cancel reason',
+    ],
+
+    'stock' => [
+        'title' => 'Stock',
+        'warehouse' => 'Warehouse',
+        'reserved_lines' => 'Goods lines reserved',
+        'short_lines' => 'Short at acceptance',
+        'services' => 'Services (not reserved)',
+        'reservations' => 'Reservations',
+    ],
+
+    'lines' => [
+        'short' => 'Short',
+        'was_short' => 'Was short',
+        'reserved' => 'Reserved :qty in :warehouse (:state)',
+        'service' => 'Service, not reserved',
+        'short_when_accepted' => 'short when accepted',
+        'available_now' => 'available now :qty',
+        'backorder_note' => '{1} 1 line was short at acceptance (backorder). Purchasing sees it as demand.|[2,*] :count lines were short at acceptance (backorder). Purchasing sees them as demand.',
+    ],
+
+    'one_c' => [
+        'not_connected' => '1C isn’t connected yet. Post this sale in 1C by hand, otherwise 1C still counts these goods as in stock.',
+        'open_sync' => '1C sync page',
+        'cancel_by_hand_title' => 'Cancel this order in 1C by hand.',
+        'cancel_by_hand_body' => 'The CRM doesn’t send cancellations to 1C. 1C order :number is still open there.',
+        'not_sent_new' => 'Sent to 1C once accepted',
+    ],
+
+    'history' => [
+        'contract_issued' => 'Contract No. :number issued',
+        'contract_reused' => 'Contract No. :number (annual) used',
+        'accepted' => ':reserved reserved in :warehouse, :short short',
+        'consumed' => '{0} No reservations to use up|{1} 1 reservation used up|[2,*] :count reservations used up',
+        'released' => '{1} 1 reservation released|[2,*] :count reservations released',
+        'cancel_in_1c' => 'Cancel this order in 1C by hand (1C order :number).',
+    ],
+
+    'errors' => [
+        'gone' => 'This order no longer exists.',
+        'no_lines' => 'The order has no lines.',
+        'line_without_product' => 'A goods line has no product (it was removed from the catalog). Remove the line or add the product again.',
+        'no_warehouse' => 'No default warehouse is set, so stock can’t be reserved. Ask an administrator to set it.',
+        'reason_required' => 'Enter the reason.',
+        'cancel_has_invoice' => 'Client invoice :number exists. Cancel it first.',
+        'cancel_has_delivery' => 'Goods were handed over on delivery :number, so the order can’t be cancelled. Use “Close remaining” instead.',
+        'cancel_has_pending_delivery' => 'Delivery :number is still pending. Cancel it first.',
+        'has_goods' => 'This order has goods: it is completed through its deliveries.',
+        'reduce_nothing' => 'Nothing to reduce.',
+        'reduce_unknown_line' => 'This line is not in the order.',
+        'reduce_bad_qty' => 'Line :line: enter a valid quantity.',
+        'reduce_not_lower' => 'Line :line: the new quantity must be lower than the current one.',
+        'reduce_below_floor' => 'Line :line: at least :min :unit (already accepted or on a pending delivery).',
+        'reduce_service_invoiced' => 'Line :line is already invoiced on :number, so this service can’t be reduced.',
+        'reduce_cancel_instead' => 'Every goods line would be 0. Cancel the order instead.',
+        'close_nothing_accepted' => 'Nothing has been accepted yet. Cancel the order instead, or reduce single lines.',
+        'contract_type_missing' => 'Choose the client’s contract type (annual or per order).',
+        'contract_type_required' => 'Choose the contract type.',
+        'payment_terms' => 'Payment terms must be a whole number of days from 0 to 365.',
+        'address_not_client' => 'Choose one of this client’s addresses.',
+        'price_type_required' => 'Choose a price type for this order: the client card has none.',
+        'price_type_missing' => 'The client card has no price type: choose one for this order. Lines can’t be priced until then.',
+    ],
+
+    'client' => [
+        'tin' => 'TIN',
+        'intro' => 'Printed on orders, invoices and deliveries as “Contract No. N of DD.MM.YYYY”. Not on offers.',
+        'type_legend' => 'Contract type',
+        'not_set' => 'Not set. Choose one before the next order (otherwise it is asked for when the order is created).',
+        'switch_title' => 'Switch to :type?',
+        'switch_body' => [
+            'annual' => 'From the next order on, this client’s orders share one contract per calendar year.',
+            'per_order' => 'From the next order on, each order gets its own contract.',
+        ],
+        'switch_keeps_annual' => '{0} The :year annual contract No. :number stays as it is.|{1} The :year annual contract No. :number stays on its 1 order.|[2,*] The :year annual contract No. :number stays on its :count orders.',
+        'switch_confirm' => 'Save',
+        'saved' => 'Saved. Applies from the next order.',
+        'contracts' => 'Contracts of this client',
+        'no_contracts' => 'No contracts yet: the first order issues one.',
+        'orders_count' => '{0} No orders|{1} 1 order|[2,*] :count orders',
+        'show_all' => 'Show all :count',
+        'show_fewer' => 'Show fewer',
+    ],
+
+    'settings' => [
+        'title' => 'Contracts',
+        'format_title' => 'Contract number format',
+        'format_intro' => 'Used when an order issues a new contract. One counter for all clients, restarting at 1 every 1 January.',
+        'format_label' => 'Format',
+        'format_hint' => 'Tokens plus letters, digits, space and - / . _ №. At most :max characters.',
+        'tokens_label' => 'Insert a token',
+        'tokens' => [
+            'n' => 'number',
+            'nnnn' => 'number, 4 digits',
+            'yyyy' => 'year',
+            'yy' => 'two-digit year',
+        ],
+        'format_errors' => [
+            'no_number' => 'Add {n} or {nnnn}: the format needs the contract’s number.',
+            'two_numbers' => 'Use only one number token ({n} or {nnnn}).',
+            'bad_character' => 'Only letters, digits, space, - / . _ № and the tokens are allowed.',
+            'too_long' => 'At most :max characters.',
+        ],
+        'format_warning_no_year' => 'Numbers restart at 1 every year, so 15 of 2026 and 15 of 2027 look the same. The printed date still tells them apart.',
+        'preview_next' => 'Next contract',
+        'preview_first' => 'First of :year',
+        'preview_printed' => 'Printed as',
+        'format_applies' => 'Changes apply to new contracts only. Issued contracts keep their number as printed.',
+        'counters_title' => 'Yearly counters',
+        'counters_intro' => 'Set the next number to continue from paper contracts. It can’t go back to a number already issued.',
+        'next_number' => 'Next number',
+        'issued' => '{0} None issued|{1} 1 issued|[2,*] :count issued',
+        'last_issued' => 'Last: :number of :date · :client · :order',
+        'starts' => 'Starts 1 January :year at :number',
+        'read_only' => 'Past year: read-only',
+        'skip_title' => 'Skip numbers?',
+        'skip_line' => ':from – :to will never be issued.',
+        'skip_body' => 'Use this only to continue from paper contracts.',
+        'skip_confirm' => 'Skip and save',
+        'counter_errors' => [
+            'too_low' => 'Must be :min or more: :number is already issued.',
+            'min_one' => 'Enter a whole number from 1.',
+            'read_only' => 'Only the current and next year can be changed.',
+        ],
+    ],
+
+    'sync' => [
+        'contract_problem' => ':count contract(s) not synced with 1C for over 24 hours.',
+    ],
+
+];

@@ -1,0 +1,203 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/* CRM palette — ported from the approved .claude/crm/index.html mockup. */
+@theme {
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+    --color-primary: #4f46e5;
+    --color-primary-dark: #4338ca;
+    --color-primary-light: #eef2ff;
+    --color-ink: #0f172a;
+    --color-ink-soft: #475569;
+    --color-line: #e2e8f0;
+    --color-canvas: #f8fafc;
+
+    --color-ok-bg: #dcfce7;
+    --color-ok-fg: #166534;
+    --color-warn-bg: #fef3c7;
+    --color-warn-fg: #92400e;
+    --color-info-bg: #dbeafe;
+    --color-info-fg: #1e40af;
+    --color-bad-bg: #fee2e2;
+    --color-bad-fg: #991b1b;
+    --color-muted-bg: #f1f5f9;
+    --color-muted-fg: #475569;
+
+    --spacing-sidebar: 264px;
+    --spacing-topbar: 64px;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+/*
+ * Document page (x-crm.document-page): a slim bar and the line items, plus a panel on the right that only
+ * opens and closes (data-panel-open 'true'/'false'; rendered closed unless the page opens it on load, so a
+ * closed default never flashes open before Alpine starts).
+ * Unlayered on purpose so these state rules beat utility classes on the same elements.
+ * From 1100px the panel is a sticky right column; closed, it is gone and the lines take the full width.
+ * Below 1100px it is a drawer sliding in from the right over the page (full width on phones).
+ */
+.doc-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+}
+
+.doc-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgb(15 23 42 / 0.4);
+}
+
+html.doc-drawer-open {
+    overflow: hidden;
+}
+
+@media (width < 1100px) {
+    .doc-panel {
+        position: fixed;
+        inset-block: 0;
+        right: 0;
+        z-index: 50;
+        width: min(400px, 100%);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-left-width: 1px;
+        padding-top: env(safe-area-inset-top);
+        padding-right: env(safe-area-inset-right);
+        padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        box-shadow: -8px 0 24px rgb(15 23 42 / 0.12);
+        transform: translateX(100%);
+        visibility: hidden;
+        transition:
+            transform 200ms ease,
+            visibility 200ms;
+    }
+
+    .doc-page[data-panel-open='true'] .doc-panel {
+        transform: none;
+        visibility: visible;
+        /* Visible at once on open, so focus can move into the drawer; hiding still waits for the slide-out. */
+        transition:
+            transform 200ms ease,
+            visibility 0s;
+    }
+}
+
+@media (width < 640px) {
+    .doc-panel {
+        width: 100%;
+        border-left-width: 0;
+    }
+}
+
+@media (width >= 1100px) {
+    .doc-page[data-panel-open='true'] {
+        grid-template-columns: minmax(0, 1fr) 360px;
+    }
+
+    .doc-panel {
+        position: sticky;
+        top: calc(var(--spacing-topbar) + 1.5rem);
+        max-height: calc(100dvh - var(--spacing-topbar) - 3rem);
+        overflow-y: auto;
+        border-width: 1px;
+        border-radius: 14px;
+        padding-bottom: 0.5rem;
+    }
+
+    .doc-page[data-panel-open='false'] .doc-panel,
+    .doc-overlay {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .doc-panel {
+        transition: none;
+    }
+}
+
+/* Offer editor: a line just added or whose qty was raised flashes amber for about 2 s (user, 2026-10-20). */
+@keyframes crm-line-flash {
+    0%,
+    40% {
+        background-color: var(--color-warn-bg, #fef3c7);
+    }
+    100% {
+        background-color: transparent;
+    }
+}
+
+.line-flash > td {
+    animation: crm-line-flash 2.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .line-flash > td {
+        animation: none;
+        background-color: var(--color-warn-bg, #fef3c7);
+    }
+}
+
+/* Rich text (S6, CRM Website editors and their read-only view): only the allowlisted tags. */
+.crm-prose > * + * {
+    margin-top: 0.75em;
+}
+
+.crm-prose h2 {
+    font-size: 1.25em;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.crm-prose h3 {
+    font-size: 1.1em;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.crm-prose ul {
+    list-style: disc;
+    padding-left: 1.4em;
+}
+
+.crm-prose ol {
+    list-style: decimal;
+    padding-left: 1.4em;
+}
+
+.crm-prose blockquote {
+    border-left: 3px solid var(--color-line, #e2e8f0);
+    padding-left: 0.9em;
+    color: var(--color-ink-soft, #64748b);
+}
+
+.crm-prose a {
+    color: var(--color-primary);
+    text-decoration: underline;
+}
+
+.crm-prose figure img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+.crm-prose figcaption {
+    margin-top: 0.35em;
+    font-size: 0.85em;
+    color: var(--color-ink-soft, #64748b);
+}
+
+.crm-prose figure.ProseMirror-selectednode {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}

@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM Dashboard — Layout Mockup</title>
+<style>
+  :root{
+    --primary:#4f46e5;
+    --primary-dark:#4338ca;
+    --primary-light:#eef2ff;
+    --ink:#0f172a;
+    --ink-soft:#475569;
+    --line:#e2e8f0;
+    --bg:#f8fafc;
+    --card:#ffffff;
+    --ok-bg:#dcfce7; --ok-fg:#166534;
+    --warn-bg:#fef3c7; --warn-fg:#92400e;
+    --info-bg:#dbeafe; --info-fg:#1e40af;
+    --bad-bg:#fee2e2; --bad-fg:#991b1b;
+    --muted-bg:#f1f5f9; --muted-fg:#475569;
+    --sidebar-w:264px;
+    --topbar-h:64px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit}
+
+  /* ---------- Layout shell ---------- */
+  .shell{display:flex;min-height:100vh}
+
+  /* Sidebar */
+  .sidebar{
+    width:var(--sidebar-w);
+    background:var(--card);
+    border-right:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    position:fixed;
+    top:0;left:0;bottom:0;
+    z-index:40;
+    transition:transform .2s ease;
+  }
+  .brand{
+    height:var(--topbar-h);
+    display:flex;align-items:center;gap:10px;
+    padding:0 20px;
+    border-bottom:1px solid var(--line);
+    font-weight:700;font-size:15px;
+  }
+  .brand .mark{
+    width:30px;height:30px;border-radius:9px;
+    background:linear-gradient(135deg,var(--primary),#8b5cf6);
+    display:flex;align-items:center;justify-content:center;
+    color:#fff;font-size:14px;font-weight:800;
+    flex:none;
+  }
+  .nav{padding:14px 12px;overflow-y:auto;flex:1}
+  .nav-group{margin-bottom:18px}
+  .nav-label{
+    font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    color:#94a3b8;padding:0 10px;margin-bottom:6px;
+  }
+  .nav-item{
+    display:flex;align-items:center;gap:10px;
+    padding:9px 10px;border-radius:8px;
+    font-size:14px;font-weight:500;color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .nav-item svg{flex:none;width:18px;height:18px;opacity:.8}
+  .nav-item:hover{background:var(--muted-bg)}
+  .nav-item.active{background:var(--primary-light);color:var(--primary-dark);font-weight:600}
+  .nav-item.active svg{opacity:1}
+  .nav-badge{
+    margin-left:auto;font-size:11px;font-weight:700;
+    background:var(--bad-bg);color:var(--bad-fg);
+    padding:1px 7px;border-radius:99px;
+  }
+  .nav-badge-soon{
+    margin-left:auto;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;
+    background:var(--muted-bg);color:var(--muted-fg);
+    padding:1px 7px;border-radius:99px;
+  }
+  .nav-item.disabled{opacity:.55;cursor:not-allowed}
+  .nav-item.disabled:hover{background:none}
+  .sidebar-foot{
+    border-top:1px solid var(--line);
+    padding:12px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .avatar{
+    width:34px;height:34px;border-radius:99px;background:var(--primary);
+    color:#fff;font-weight:700;font-size:13px;
+    display:flex;align-items:center;justify-content:center;flex:none;
+  }
+  .who{min-width:0}
+  .who .name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .who .role{font-size:12px;color:var(--ink-soft)}
+
+  /* Main column */
+  .main-col{
+    flex:1;
+    margin-left:var(--sidebar-w);
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+  }
+  .topbar{
+    height:var(--topbar-h);
+    background:var(--card);
+    border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:14px;
+    padding:0 20px;
+    position:sticky;top:0;z-index:30;
+  }
+  .burger{
+    display:none;
+    border:1px solid var(--line);background:var(--card);
+    width:36px;height:36px;border-radius:8px;
+    align-items:center;justify-content:center;
+    cursor:pointer;flex:none;
+  }
+  .search{
+    flex:1;max-width:420px;
+    display:flex;align-items:center;gap:8px;
+    background:var(--bg);border:1px solid var(--line);
+    border-radius:9px;padding:8px 12px;color:var(--ink-soft);
+  }
+  .search input{border:none;background:transparent;outline:none;font-size:13px;width:100%;color:var(--ink)}
+  .topbar-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
+  .icon-btn{
+    width:36px;height:36px;border-radius:9px;border:1px solid var(--line);
+    background:var(--card);display:flex;align-items:center;justify-content:center;
+    cursor:pointer;position:relative;flex:none;
+  }
+  .dot{
+    position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:99px;background:#ef4444;
+  }
+  .lang-toggle{
+    height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);font-size:13px;font-weight:700;
+    cursor:pointer;flex:none;letter-spacing:.02em;
+  }
+  .lang-toggle:hover{background:var(--muted-bg)}
+
+  .content{padding:24px;width:100%}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+  .page-head h1{font-size:22px;margin:0 0 4px}
+  .crumb{font-size:13px;color:var(--ink-soft)}
+  /* ---------- Standard buttons (used on every page, not just dashboard) ---------- */
+  .btn{
+    background:var(--primary);color:#fff;border:1px solid transparent;
+    padding:9px 16px;border-radius:9px;font-size:13px;font-weight:600;
+    cursor:pointer;line-height:1.2;
+  }
+  .btn:hover{background:var(--primary-dark)}
+  .btn-outline{
+    background:var(--card);color:var(--ink);border:1px solid var(--line);
+    padding:9px 16px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;
+  }
+  .btn-outline:hover{background:var(--muted-bg)}
+  .btn-danger{
+    background:#fff;color:#dc2626;border:1px solid #fecaca;
+    padding:9px 16px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;
+  }
+  .btn-danger:hover{background:var(--bad-bg)}
+  .btn-sm{padding:6px 12px;font-size:12.5px;border-radius:8px}
+  .icon-btn.sm{width:30px;height:30px;border-radius:7px}
+  .legend-swatches{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+  /* Stat cards */
+  .stats{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;
+  }
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+  }
+  .stat .label{font-size:12px;color:var(--ink-soft);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .stat .value{font-size:24px;font-weight:700;margin-top:6px}
+  .stat .delta{font-size:12px;margin-top:6px;font-weight:600}
+  .delta.up{color:#16a34a}
+  .delta.down{color:#dc2626}
+
+  /* Panels */
+  .grid-2{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .panel-head{
+    padding:16px 18px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .panel-head h2{font-size:15px;margin:0}
+  .panel-head a{font-size:13px;color:var(--primary);font-weight:600}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+  th{
+    text-align:left;padding:10px 18px;color:var(--ink-soft);
+    font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em;
+    border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  td{padding:12px 18px;border-bottom:1px solid var(--line);white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  .badge{
+    display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;
+    font-size:12px;font-weight:600;
+  }
+  .badge.ok{background:var(--ok-bg);color:var(--ok-fg)}
+  .badge.warn{background:var(--warn-bg);color:var(--warn-fg)}
+  .badge.info{background:var(--info-bg);color:var(--info-fg)}
+  .badge.bad{background:var(--bad-bg);color:var(--bad-fg)}
+  .badge.muted{background:var(--muted-bg);color:var(--muted-fg)}
+  .ulid{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;color:var(--ink-soft);
+    background:var(--muted-bg);padding:2px 6px;border-radius:6px;
+  }
+
+  /* ---------- Standard list-page toolbar (search + filters + actions) ---------- */
+  .list-toolbar{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:14px 18px;border-bottom:1px solid var(--line);
+  }
+  .list-search{
+    display:flex;align-items:center;gap:8px;
+    background:var(--bg);border:1px solid var(--line);border-radius:9px;
+    padding:7px 12px;color:var(--ink-soft);flex:1;min-width:160px;max-width:320px;
+  }
+  .list-search input{border:none;background:transparent;outline:none;font-size:13px;width:100%;color:var(--ink)}
+  .filter-chip{
+    display:inline-flex;align-items:center;gap:6px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink-soft);
+    padding:6px 12px;border-radius:99px;font-size:12.5px;font-weight:600;cursor:pointer;
+  }
+  .filter-chip.active{border-color:var(--primary);color:var(--primary-dark);background:var(--primary-light)}
+  .toolbar-spacer{flex:1}
+
+  /* Row actions (same ⋮ pattern at the end of every table row, every list) */
+  .row-actions{display:flex;justify-content:flex-end}
+
+  /* Pagination footer (same on every list page) */
+  .pagination{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    padding:12px 18px;border-top:1px solid var(--line);
+    font-size:12.5px;color:var(--ink-soft);
+  }
+  .pagination .pager{display:flex;gap:6px}
+
+  /* Empty state (same treatment on every list page with no rows) */
+  .empty-state{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:48px 20px;color:var(--ink-soft);
+  }
+  .empty-state svg{opacity:.35;margin-bottom:10px}
+  .empty-state .title{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:4px}
+  .empty-state .hint{font-size:13px;max-width:320px}
+
+  .sync-row{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 18px;border-bottom:1px solid var(--line);gap:10px;
+  }
+  .sync-row:last-child{border-bottom:none}
+  .sync-row .name{font-size:13px;font-weight:600}
+  .sync-row .meta{font-size:12px;color:var(--ink-soft);margin-top:2px}
+  .dot-ind{width:9px;height:9px;border-radius:99px;flex:none}
+  .dot-ind.green{background:#16a34a}
+  .dot-ind.amber{background:#d97706}
+  .dot-ind.red{background:#dc2626}
+
+  .overlay{
+    display:none;position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:35;
+  }
+
+  /* ---------- Mobile ---------- */
+  @media (max-width: 900px){
+    .sidebar{transform:translateX(-100%)}
+    .sidebar.open{transform:translateX(0)}
+    .main-col{margin-left:0}
+    .burger{display:flex}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .grid-2{grid-template-columns:1fr}
+    .search{display:none}
+    .content{padding:16px}
+    body.nav-open .overlay{display:block}
+  }
+  @media (max-width: 480px){
+    .stats{grid-template-columns:1fr}
+    .who .role{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <div class="overlay" id="overlay"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="mark">RC</span>
+      <span>Reseller CRM</span>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">
+        <div class="nav-label" data-ru="Обзор">Overview</div>
+        <div class="nav-item active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          <span data-ru="Дашборд">Dashboard</span>
+        </div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label" data-ru="Лиды">Leads</div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg>
+          <span data-ru="Лиды">Leads</span>
+        </div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label" data-ru="Каталог">Catalog</div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h6v6H4zM14 4h6v6h-6zM14 14h6v6h-6zM4 14h6v6H4z"/></svg>
+          <span data-ru="Категории">Categories</span>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+          <span data-ru="Товары">Products</span>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41L12 22 2 12l1-9 9-1 10.59 10.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>
+          <span data-ru="Бренды">Brands</span>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M4 20L20 4"/></svg>
+          <span data-ru="Типы цен">Price Types</span>
+        </div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label" data-ru="Продажи">Sales</div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg>
+          <span data-ru="Клиенты">Customers</span>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="9"/></svg>
+          <span data-ru="Ценовые соглашения">Price Agreements</span>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+          <span data-ru="Предложения">Offers</span>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2l1.5 4h9L18 2"/><path d="M3.5 6h17l-1.6 11.2a2 2 0 0 1-2 1.8H7.1a2 2 0 0 1-2-1.8L3.5 6z"/><circle cx="9" cy="21" r="1"/><circle cx="16" cy="21" r="1"/></svg>
+          <span data-ru="Заказы">Orders</span>
+          <span class="nav-badge">12</span>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="7" width="15" height="11" rx="1.5"/><path d="M16 10h3l3 3v5h-6z"/><circle cx="6" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/></svg>
+          <span data-ru="Доставки">Deliveries</span>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M2 13h20"/></svg>
+          <span data-ru="Тендеры">Tenders</span>
+        </div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label" data-ru="Операции">Operations</div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2"/><path d="M4 12l1 1 2-2"/><path d="M4 18l1 1 2-2"/></svg>
+          <span data-ru="Задачи">Tasks</span>
+        </div>
+        <div class="nav-item disabled" title="Coming soon — no backing table yet" data-ru-title="Скоро — пока нет таблицы в базе">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          <span data-ru="Платежи">Payments</span>
+          <span class="nav-badge-soon" data-ru="Скоро">Soon</span>
+        </div>
+        <div class="nav-item disabled" title="Coming soon — no backing table yet" data-ru-title="Скоро — пока нет таблицы в базе">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+          <span data-ru="Счета клиентам">Client Invoicing</span>
+          <span class="nav-badge-soon" data-ru="Скоро">Soon</span>
+        </div>
+        <div class="nav-item disabled" title="Coming soon — no backing table yet" data-ru-title="Скоро — пока нет таблицы в базе">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+          <span data-ru="Возвраты">Refunds</span>
+          <span class="nav-badge-soon" data-ru="Скоро">Soon</span>
+        </div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label" data-ru="Интеграции">Integrations</div>
+        <div class="nav-item disabled" title="Coming soon — no backing table yet" data-ru-title="Скоро — пока нет таблицы в базе">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4M7 23l-4-4 4-4M20 5H8a4 4 0 0 0-4 4v1M4 19h12a4 4 0 0 0 4-4v-1"/></svg>
+          <span data-ru="Синхронизация с 1С">1C Sync</span>
+          <span class="nav-badge-soon" data-ru="Скоро">Soon</span>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          <span data-ru="Telegram">Telegram</span>
+        </div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label" data-ru="Команда">Team</div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7"/><path d="M16 3.5a4 4 0 0 1 0 7"/><path d="M22 21c0-3-2-5.5-5-6.5"/></svg>
+          <span data-ru="Пользователи и роли">Users &amp; Roles</span>
+        </div>
+        <div class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.6 1.6 0 0 0 1.8.3h0a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.6 1.6 0 0 0-.3 1.8v0a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
+          <span data-ru="Настройки">Settings</span>
+        </div>
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="avatar">EK</div>
+      <div class="who">
+        <div class="name">Elena K.</div>
+        <div class="role" data-ru="Оператор">Operator</div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <button class="burger" id="burger" aria-label="Toggle menu" data-ru-aria="Открыть меню">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" placeholder="Search orders, products, customers…" data-ru-placeholder="Поиск заказов, товаров, клиентов…">
+      </div>
+      <div class="topbar-actions">
+        <button class="lang-toggle" id="langToggle" aria-label="Switch language" data-ru-aria="Переключить язык">RU</button>
+        <button class="icon-btn" aria-label="Notifications" data-ru-aria="Уведомления">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 4 2 5 2 6H4c0-1 2-2 2-6z"/><path d="M9.5 20a2.5 2.5 0 0 0 5 0"/></svg>
+          <span class="dot"></span>
+        </button>
+        <div class="avatar" style="width:32px;height:32px;font-size:12px">EK</div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <div class="crumb" data-ru="Обзор / Дашборд">Overview / Dashboard</div>
+          <h1 data-ru="Добрый день, Елена">Good afternoon, Elena</h1>
+        </div>
+        <button class="btn" data-ru="+ Новый заказ">+ New Order</button>
+      </div>
+
+      <section class="stats">
+        <div class="stat">
+          <div class="label" data-ru="Заказов сегодня">Orders Today</div>
+          <div class="value">37</div>
+          <div class="delta up" data-ru="▲ 12% к вчера">▲ 12% vs yesterday</div>
+        </div>
+        <div class="stat">
+          <div class="label" data-ru="Выручка (месяц)">Revenue (Month)</div>
+          <div class="value">$48,210</div>
+          <div class="delta up">▲ 6.4%</div>
+        </div>
+        <div class="stat">
+          <div class="label" data-ru="Мало на складе">Low Stock Items</div>
+          <div class="value">9</div>
+          <div class="delta down" data-ru="▲ по данным 1С">▲ from 1C sync</div>
+        </div>
+        <div class="stat">
+          <div class="label" data-ru="Доставки в ожидании">Pending Deliveries</div>
+          <div class="value">21</div>
+          <div class="delta" style="color:var(--ink-soft)" data-ru="4 сегодня">4 due today</div>
+        </div>
+      </section>
+
+      <section class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 data-ru="Последние заказы">Recent Orders</h2>
+            <a href="#" data-ru="Смотреть все">View all</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th data-ru="Заказ">Order</th><th data-ru="Клиент">Customer</th><th data-ru="Статус">Status</th><th data-ru="Сумма">Total</th><th data-ru="Ответственный">Assigned</th><th data-ru="Дата">Date</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><span class="ulid">01J8Z3…F3Q2</span></td><td>Nikolay P.</td><td><span class="badge ok" data-ru="Доставлен">Delivered</span></td><td>$212.00</td><td>Elena K.</td><td>Sep 5</td></tr>
+                <tr><td><span class="ulid">01J8Z3…D91A</span></td><td><span data-ru="Гость — 0771…">Guest — 0771…</span></td><td><span class="badge info" data-ru="Принят">Accepted</span></td><td>$58.40</td><td>—</td><td>Sep 5</td></tr>
+                <tr><td><span class="ulid">01J8Z2…7C40</span></td><td>Vasilii T.</td><td><span class="badge info" data-ru="Принят">Accepted</span></td><td>$1,204.00</td><td>Marat D.</td><td>Sep 5</td></tr>
+                <tr><td><span class="ulid">01J8Z2…1B8E</span></td><td>Olga R.</td><td><span class="badge bad" data-ru="Отменён">Cancelled</span></td><td>$96.00</td><td>Elena K.</td><td>Sep 4</td></tr>
+                <tr><td><span class="ulid">01J8Z1…9A02</span></td><td>TeleShop Ltd</td><td><span class="badge muted" data-ru="Новый">New</span></td><td>$3,410.00</td><td>—</td><td>Sep 4</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 data-ru="Статус синхронизации">Sync Status</h2>
+            <a href="#" data-ru="Журнал">Logs</a>
+          </div>
+          <div class="sync-row">
+            <div>
+              <div class="name" data-ru="1С — Товары и остатки">1C — Products &amp; Stock</div>
+              <div class="meta" data-ru="Синхронизировано 4 мин назад">Last synced 4 min ago</div>
+            </div>
+            <span class="dot-ind green"></span>
+          </div>
+          <div class="sync-row">
+            <div>
+              <div class="name" data-ru="1С — Экспорт заказов">1C — Orders Export</div>
+              <div class="meta" data-ru="2 заказа в очереди">2 orders queued</div>
+            </div>
+            <span class="dot-ind amber"></span>
+          </div>
+          <div class="sync-row">
+            <div>
+              <div class="name" data-ru="Telegram Mini App">Telegram Mini App</div>
+              <div class="meta" data-ru="Webhook исправен">Webhook healthy</div>
+            </div>
+            <span class="dot-ind green"></span>
+          </div>
+          <div class="sync-row">
+            <div>
+              <div class="name" data-ru="Бот распознавания накладных">Invoice OCR Bot</div>
+              <div class="meta" data-ru="Последняя ошибка 3ч назад">Last error 3h ago</div>
+            </div>
+            <span class="dot-ind red"></span>
+          </div>
+        </div>
+      </section>
+
+      <!--
+        Everything below this line is a reference block, not a real dashboard
+        widget: the standard components every list page (Offers, Orders,
+        Deliveries, Products, Customers, Payments, ...) reuses. The "Recent
+        Orders" panel above is a compact dashboard preview and intentionally
+        skips the toolbar/pagination — a full list page always includes them.
+      -->
+      <section class="panel" style="margin-top:16px">
+        <div class="panel-head">
+          <h2 data-ru="Справочник компонентов">Component Reference</h2>
+          <span style="font-size:12px;color:var(--ink-soft)" data-ru="общие для всех списков">shared across every list page</span>
+        </div>
+
+        <div style="padding:16px 18px;border-bottom:1px solid var(--line)">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);margin-bottom:10px" data-ru="Кнопки">Buttons</div>
+          <div class="legend-swatches">
+            <button class="btn" data-ru="Основная">Primary</button>
+            <button class="btn-outline" data-ru="Вторичная">Secondary</button>
+            <button class="btn-danger" data-ru="Опасная">Danger</button>
+            <button class="icon-btn" aria-label="Ghost/icon action" data-ru-aria="Иконка-действие">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg>
+            </button>
+            <span style="font-size:12.5px;color:var(--ink-soft)" data-ru="Основная = одно главное действие на странице · Вторичная = частые неглавные (Экспорт, Фильтр) · Опасная = разрушительное/отмена · Иконка = действия в строке/панели">Primary = one main action per page · Secondary = common non-primary (Export, Filter) · Danger = destructive/cancel · Ghost = row-level/toolbar icons</span>
+          </div>
+        </div>
+
+        <div style="padding:16px 18px;border-bottom:1px solid var(--line)">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);margin-bottom:10px" data-ru="Цвета статусов — по роли в жизненном цикле, а не по буквальному слову">Status colors — mapped by role in the lifecycle, not by literal word</div>
+          <div class="legend-swatches">
+            <span class="badge muted">muted</span><span style="font-size:12.5px;color:var(--ink-soft)" data-ru="не начато (новый, черновик, в ожидании)">not started (new, draft, pending)</span>
+          </div>
+          <div class="legend-swatches" style="margin-top:8px">
+            <span class="badge info">info</span><span style="font-size:12.5px;color:var(--ink-soft)" data-ru="в процессе / принято к работе (отправлено, принято-в работе)">in progress / acknowledged (sent, accepted-in-progress)</span>
+          </div>
+          <div class="legend-swatches" style="margin-top:8px">
+            <span class="badge warn">warn</span><span style="font-size:12.5px;color:var(--ink-soft)" data-ru="требует внимания (частично, истекает)">needs attention (partial, expiring)</span>
+          </div>
+          <div class="legend-swatches" style="margin-top:8px">
+            <span class="badge ok">ok</span><span style="font-size:12.5px;color:var(--ink-soft)" data-ru="успешно завершено (доставлено, оплачено, предложение принято)">terminal success (delivered, paid, offer accepted)</span>
+          </div>
+          <div class="legend-swatches" style="margin-top:8px">
+            <span class="badge bad">bad</span><span style="font-size:12.5px;color:var(--ink-soft)" data-ru="окончательный отказ (отменён, отклонён)">terminal failure (cancelled, rejected)</span>
+          </div>
+        </div>
+
+        <div style="padding:10px 18px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft)" data-ru="Стандартная страница списка — панель, таблица, действия, пагинация">Standard list page — toolbar, table, row actions, pagination</div>
+
+        <div class="list-toolbar">
+          <div class="list-search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input type="text" placeholder="Search…" data-ru-placeholder="Поиск…">
+          </div>
+          <button class="filter-chip active" data-ru="Статус: Все ✕">Status: All ✕</button>
+          <button class="filter-chip" data-ru="Диапазон дат">Date range</button>
+          <span class="toolbar-spacer"></span>
+          <button class="btn-outline btn-sm" data-ru="Экспорт">Export</button>
+          <button class="btn btn-sm" data-ru="+ Новый">+ New</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th data-ru="Документ">Document</th><th data-ru="Клиент">Client</th><th data-ru="Статус">Status</th><th data-ru="Сумма">Total</th><th data-ru="Дата">Date</th><th></th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="ulid">01J8Z4…AA10</span></td><td>Nikolay P.</td>
+                <td><span class="badge muted" data-ru="Новый">New</span></td><td>$340.00</td><td>Sep 6</td>
+                <td class="row-actions"><button class="icon-btn sm" aria-label="Row actions" data-ru-aria="Действия"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg></button></td>
+              </tr>
+              <tr>
+                <td><span class="ulid">01J8Z4…AA02</span></td><td>Olga R.</td>
+                <td><span class="badge warn" data-ru="Частично">Partial</span></td><td>$1,020.00</td><td>Sep 6</td>
+                <td class="row-actions"><button class="icon-btn sm" aria-label="Row actions" data-ru-aria="Действия"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg></button></td>
+              </tr>
+              <tr>
+                <td><span class="ulid">01J8Z3…F3Q2</span></td><td>TeleShop Ltd</td>
+                <td><span class="badge ok" data-ru="Доставлен">Delivered</span></td><td>$212.00</td><td>Sep 5</td>
+                <td class="row-actions"><button class="icon-btn sm" aria-label="Row actions" data-ru-aria="Действия"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg></button></td>
+              </tr>
+              <tr>
+                <td><span class="ulid">01J8Z2…1B8E</span></td><td>Vasilii T.</td>
+                <td><span class="badge bad" data-ru="Отменён">Cancelled</span></td><td>$96.00</td><td>Sep 4</td>
+                <td class="row-actions"><button class="icon-btn sm" aria-label="Row actions" data-ru-aria="Действия"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg></button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <span data-ru="Показано 1–4 из 128">Showing 1–4 of 128</span>
+          <div class="pager">
+            <button class="icon-btn sm" aria-label="Previous page" data-ru-aria="Предыдущая страница" disabled style="opacity:.4;cursor:default">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button class="icon-btn sm" aria-label="Next page" data-ru-aria="Следующая страница">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div style="padding:10px 18px 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft)" data-ru="Пустое состояние — одинаковое для всех списков">Empty state — same treatment on every list</div>
+        <div class="empty-state">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+          <div class="title" data-ru="Нет результатов">No results</div>
+          <div class="hint" data-ru="Ничего не найдено по текущему поиску/фильтрам. Сбросьте их или создайте новый.">Nothing matches the current search/filters. Try clearing them, or create a new one.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  const burger = document.getElementById('burger');
+  function toggleNav(){
+    sidebar.classList.toggle('open');
+    document.body.classList.toggle('nav-open');
+  }
+  burger.addEventListener('click', toggleNav);
+  overlay.addEventListener('click', toggleNav);
+
+  // ---------- EN / RU language toggle ----------
+  const LANG_KEY = 'crm-mock-lang';
+  const langToggle = document.getElementById('langToggle');
+
+  function applyLang(lang){
+    document.documentElement.lang = lang;
+
+    document.querySelectorAll('[data-ru]').forEach(function(el){
+      if (el.dataset.en === undefined) el.dataset.en = el.textContent;
+      el.textContent = lang === 'ru' ? el.dataset.ru : el.dataset.en;
+    });
+
+    document.querySelectorAll('[data-ru-placeholder]').forEach(function(el){
+      if (el.dataset.enPlaceholder === undefined) el.dataset.enPlaceholder = el.getAttribute('placeholder') || '';
+      el.setAttribute('placeholder', lang === 'ru' ? el.dataset.ruPlaceholder : el.dataset.enPlaceholder);
+    });
+
+    document.querySelectorAll('[data-ru-aria]').forEach(function(el){
+      if (el.dataset.enAria === undefined) el.dataset.enAria = el.getAttribute('aria-label') || '';
+      el.setAttribute('aria-label', lang === 'ru' ? el.dataset.ruAria : el.dataset.enAria);
+    });
+
+    document.querySelectorAll('[data-ru-title]').forEach(function(el){
+      if (el.dataset.enTitle === undefined) el.dataset.enTitle = el.getAttribute('title') || '';
+      el.setAttribute('title', lang === 'ru' ? el.dataset.ruTitle : el.dataset.enTitle);
+    });
+
+    // Button shows the language you'd switch TO, not the active one.
+    langToggle.textContent = lang === 'ru' ? 'EN' : 'RU';
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+  }
+
+  let currentLang = 'en';
+  try { currentLang = localStorage.getItem(LANG_KEY) || 'en'; } catch (e) {}
+  applyLang(currentLang);
+
+  langToggle.addEventListener('click', function(){
+    currentLang = currentLang === 'en' ? 'ru' : 'en';
+    applyLang(currentLang);
+  });
+</script>
+
+</body>
+</html>

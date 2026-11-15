@@ -1,0 +1,59 @@
+# Secrets / environment
+.env
+.env.*
+!.env.example
+/auth.json
+
+# Dependencies and build output
+/vendor
+/node_modules
+/public/build
+/public/hot
+/public/storage
+/public/fonts-manifest.dev.json
+
+# Runtime data (storage/* subfolders keep their own .gitignore placeholders)
+/storage/*.key
+/storage/pail
+/storage/app/public/*
+!/storage/app/public/.gitignore
+/storage/app/private/*
+!/storage/app/private/.gitignore
+/storage/logs/*
+!/storage/logs/.gitignore
+/storage/framework/cache/*
+!/storage/framework/cache/.gitignore
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
+/storage/framework/testing/*
+!/storage/framework/testing/.gitignore
+*.log
+
+# Local databases
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.db
+
+# Test caches
+/.phpunit.cache
+.phpunit.result.cache
+
+# Local agent settings
+.claude/settings.local.json
+
+# IDE / OS
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.vscode
+/.zed
+.phpactor.json
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+Thumbs.db
+.DS_Store

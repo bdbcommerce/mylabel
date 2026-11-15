@@ -1,0 +1,1410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM Website group (S6): banners, posts, pages, appearance</title>
+<!--
+  S6 mockup (crm-ux-designer, 2026-11-04). Static, self-contained. The developer spec is the last screen (#spec).
+  Tokens, shell, buttons, badges, chips, lang chips, confirm modal and command bar are copied from
+  orders-and-contracts.html / offers-and-templates.html (= resources/css/app.css @theme). Light mode only.
+-->
+<style>
+  :root{
+    --primary:#4f46e5; --primary-dark:#4338ca; --primary-light:#eef2ff;
+    --ink:#0f172a; --ink-soft:#475569; --line:#e2e8f0; --canvas:#f8fafc; --card:#fff;
+    --ok-bg:#dcfce7; --ok-fg:#166534; --warn-bg:#fef3c7; --warn-fg:#92400e;
+    --info-bg:#dbeafe; --info-fg:#1e40af; --bad-bg:#fee2e2; --bad-fg:#991b1b;
+    --muted-bg:#f1f5f9; --muted-fg:#475569; --red:#dc2626;
+    --sidebar-w:264px; --topbar-h:64px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#e7eaf1;color:var(--ink);-webkit-font-smoothing:antialiased;font-size:13px}
+  a{color:inherit;text-decoration:none}
+  button,input,select,textarea{font-family:inherit;color:inherit}
+  .mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  :focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
+
+  /* ---------- Mockup chrome (not product) ---------- */
+  .mk-nav{position:sticky;top:0;z-index:500;background:#0f172a;color:#fff;padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .mk-nav .t{font-weight:800;font-size:14px;margin-right:8px}
+  .mk-nav a{font-size:13px;font-weight:600;padding:7px 12px;border-radius:8px;background:#1e293b;color:#cbd5e1}
+  .mk-nav a.on{background:var(--primary);color:#fff}
+  .screen{display:none;padding:22px 16px 60px}
+  .screen.on{display:block}
+  .mk-h{max-width:1320px;margin:0 auto 14px}
+  .mk-h h2{margin:0 0 4px;font-size:20px}
+  .mk-h p{margin:0;color:var(--ink-soft);font-size:14px;line-height:1.5}
+  .mk-seg{display:inline-flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px;margin-top:10px;flex-wrap:wrap}
+  .mk-seg button{border:0;background:none;padding:7px 12px;border-radius:7px;font-weight:600;font-size:13px;cursor:pointer;color:var(--ink-soft)}
+  .mk-seg button[aria-pressed=true]{background:var(--primary);color:#fff}
+  .mk-note{max-width:1320px;margin:18px auto 0;background:#fffbeb;border:1.5px dashed #f59e0b;border-radius:12px;padding:14px 18px;font-size:13.5px;line-height:1.55;color:#78350f}
+  .mk-note b{color:#451a03}
+  .mk-note ul{margin:6px 0 0;padding-left:18px}
+  .mk-note h3{margin:12px 0 2px;font-size:14px;color:#451a03}
+  .mk-note h3:first-child{margin-top:0}
+  .frame-label{font-size:12px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px}
+  .addr{font:12px ui-monospace,Consolas,monospace;color:var(--ink-soft);background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 10px;margin:0 0 8px;display:block}
+  .frames{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:26px}
+  .row-frames{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+  .desk-wrap{overflow-x:auto;padding-bottom:4px}
+  .desk{min-width:1280px}
+  .phone{width:376px;flex:none;border-radius:34px;background:#111827;padding:8px;box-shadow:0 14px 34px rgba(15,23,42,.25)}
+  .phone .shell{width:360px;height:740px;border-radius:27px}
+
+  /* ---------- CRM shell (as .claude/crm/index.html: fixed sidebar >=901px, drawer below) ---------- */
+  .shell{position:relative;overflow:hidden;background:var(--canvas);display:flex;flex-direction:column;border-radius:14px;box-shadow:0 10px 30px rgba(15,23,42,.12)}
+  .desk .shell{height:860px}
+  .top{height:var(--topbar-h);flex:none;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 20px;position:relative;z-index:5}
+  .burger{display:inline-flex;align-items:center;justify-content:center;min-height:44px;width:44px;border:1px solid var(--line);background:#fff;border-radius:9px;cursor:pointer;flex:none}
+  .search{flex:1;max-width:400px;display:flex;align-items:center;gap:8px;background:var(--canvas);border:1px solid var(--line);border-radius:9px;padding:0 12px;min-height:36px;color:var(--ink-soft)}
+  .search input{border:0;background:none;outline:none;font-size:13px;flex:1;min-width:0;padding:7px 0}
+  .top .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .iconbtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line);background:#fff;border-radius:9px;cursor:pointer;color:var(--ink-soft);flex:none}
+  .avatar{width:32px;height:32px;border-radius:99px;background:var(--primary);color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+  .main{flex:1;min-height:0;overflow:auto;padding:24px;position:relative}
+  .nav{position:absolute;top:0;left:0;bottom:0;width:var(--sidebar-w);max-width:85%;background:#fff;border-right:1px solid var(--line);z-index:60;display:flex;flex-direction:column;transform:translateX(-100%);visibility:hidden;transition:transform .2s ease,visibility .2s;box-shadow:12px 0 30px rgba(15,23,42,.18)}
+  .shell.nav-open .nav{transform:none;visibility:visible}
+  .nav-ov{position:absolute;inset:0;background:rgba(15,23,42,.4);z-index:55;display:none}
+  .shell.nav-open .nav-ov{display:block}
+  .nav .brand{height:var(--topbar-h);flex:none;display:flex;align-items:center;gap:10px;padding:0 10px 0 20px;border-bottom:1px solid var(--line);font-weight:700;font-size:15px}
+  .nav .brand .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#4f46e5,#8b5cf6);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+  .nav .brand .iconbtn{margin-left:auto}
+  .nav nav{flex:1;overflow-y:auto;padding:12px}
+  .ngrp{margin-bottom:6px}
+  .ngrp > button{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:none;cursor:pointer;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;padding:6px 10px;border-radius:6px}
+  .ngrp > button svg{transition:transform .15s}
+  .ngrp > button[aria-expanded=true] svg{transform:rotate(90deg)}
+  .ngrp.mk-new{outline:2px dashed #f59e0b;outline-offset:2px;border-radius:8px}
+  .nitem{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 10px;border-radius:8px;font-size:14px;font-weight:500;color:var(--ink-soft)}
+  .nitem:hover{background:var(--muted-bg)}
+  .nitem[aria-current=page]{background:var(--primary-light);color:var(--primary-dark);font-weight:600;box-shadow:inset 3px 0 0 var(--primary)}
+  .nitem.soon{opacity:.55;cursor:not-allowed}
+  .nitem.soon .tag{margin-left:auto;font-size:10px;font-weight:700;background:var(--muted-bg);border-radius:99px;padding:1px 6px;text-transform:uppercase}
+  .nav .me{border-top:1px solid var(--line);padding:12px;display:flex;align-items:center;gap:10px}
+  .nav .me .n{font-weight:600}
+  .nav .me .r{font-size:12px;color:var(--ink-soft)}
+  .shell:not(.ph){padding-left:var(--sidebar-w)}
+  .shell:not(.ph) .nav{transform:none;visibility:visible;box-shadow:none;max-width:none;z-index:7}
+  .shell:not(.ph) .nav .nclose,.shell:not(.ph) .nav-ov{display:none}
+  .ph .top{padding:0 12px;gap:8px}
+  .ph .top .search{display:none}
+  .ph .iconbtn{width:44px;height:44px}
+  .ph .top .right .bell{display:none}
+  .ph .main{padding:16px}
+  .ph .nitem{min-height:44px;font-size:15px}
+  .ph .ngrp > button{min-height:44px}
+
+  /* ---------- Shared CRM components ---------- */
+  .crumb{font-size:13px;color:var(--ink-soft)}
+  .crumb a{color:var(--ink-soft)} .crumb a:hover{text-decoration:underline}
+  .h1{font-size:22px;font-weight:700;margin:4px 0 0;overflow-wrap:anywhere}
+  .intro{margin:4px 0 0;color:var(--ink-soft);font-size:13.5px;max-width:720px;line-height:1.5}
+  .pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px}
+  .card-h{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .card-h h2{margin:0;font-size:15px}
+  .card-h .sub{font-size:12.5px;color:var(--ink-soft);margin-top:2px}
+  .card-b{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+  .ph .card-h{padding:12px 14px} .ph .card-b{padding:14px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 14px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);white-space:nowrap;text-align:center}
+  .btn:hover{background:var(--muted-bg)}
+  .btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
+  .btn.pri:hover{background:var(--primary-dark)}
+  .btn.dng{color:var(--bad-fg);border-color:#fecaca}
+  .btn.dng:hover{background:var(--bad-bg)}
+  .btn.dng-solid{background:var(--red);border-color:var(--red);color:#fff}
+  .btn.ghost{border-color:transparent;background:none;color:var(--primary-dark)}
+  .btn.ghost:hover{background:var(--primary-light)}
+  .btn.sm{min-height:30px;padding:0 10px;font-size:12.5px}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+  .ph .btn{min-height:44px;font-size:15px}
+  .ph .btn.sm{min-height:44px;font-size:14px}
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+  .badge.ok{background:var(--ok-bg);color:var(--ok-fg)} .badge.info{background:var(--info-bg);color:var(--info-fg)}
+  .badge.warn{background:var(--warn-bg);color:var(--warn-fg)} .badge.bad{background:var(--bad-bg);color:var(--bad-fg)}
+  .badge.muted{background:var(--muted-bg);color:var(--muted-fg)}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:600;color:var(--ink-soft);cursor:pointer;min-height:30px}
+  .chip .n{font-weight:700;color:#94a3b8}
+  .chip[aria-pressed=true]{border-color:var(--primary);background:var(--primary-light);color:var(--primary-dark)}
+  .chip.dashed{border-style:dashed}
+  .ph .chip{min-height:44px;font-size:14px}
+  .f label,.f .lbl{display:block;font-weight:600;font-size:12.5px;margin-bottom:5px}
+  .f input[type=text],.f input[type=date],.f input[type=time],.f input[type=url],.f select,.f textarea{width:100%;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;background:#fff;outline:none}
+  .f input:focus,.f select:focus,.f textarea:focus{border-color:var(--primary)}
+  .f input[readonly]{background:var(--muted-bg);color:var(--ink-soft)}
+  .f textarea{min-height:64px;resize:vertical;line-height:1.45}
+  .f .h{font-size:12px;color:var(--ink-soft);margin-top:4px;line-height:1.45}
+  .f .e{font-size:12.5px;color:var(--bad-fg);margin-top:4px;font-weight:600;line-height:1.45}
+  .f [aria-invalid=true]{border-color:#f87171 !important;background:#fff7f7 !important}
+  .ph .f input[type=text],.ph .f input[type=date],.ph .f input[type=time],.ph .f input[type=url],.ph .f select,.ph .f textarea{font-size:16px;min-height:44px}
+  .ph .f label,.ph .f .lbl{font-size:14px}
+  .req{color:var(--bad-fg);margin-left:2px}
+  .ctr{float:right;font-size:11.5px;color:var(--ink-soft);font-weight:500}
+  .ctr.over{color:var(--warn-fg);font-weight:700}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+  .ph .g2{grid-template-columns:1fr}
+  .alert{border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5}
+  .alert.bad{background:var(--bad-bg);color:var(--bad-fg);border:1px solid #fecaca}
+  .alert.warn{background:var(--warn-bg);color:var(--warn-fg);border:1px solid #fde68a}
+  .alert.info{background:var(--info-bg);color:var(--info-fg);border:1px solid #bfdbfe}
+  .alert.ok{background:var(--ok-bg);color:var(--ok-fg);border:1px solid #bbf7d0}
+  .alert.muted{background:var(--muted-bg);color:var(--muted-fg);border:1px solid var(--line)}
+  .alert a,.alert .lnk{color:inherit;font-weight:700;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font-size:inherit}
+  .alert ul{margin:4px 0 0;padding-left:18px}
+  .alert .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .ph .alert{font-size:14px}
+  .check{display:flex;align-items:flex-start;gap:9px;font-size:13px;cursor:pointer;line-height:1.4;font-weight:600}
+  .check input{width:18px;height:18px;margin:0;accent-color:var(--primary);flex:none;margin-top:1px}
+  .check .h{display:block;font-weight:400;color:var(--ink-soft);font-size:12px;margin-top:2px}
+  .ph .check{font-size:15px;min-height:44px}
+  table.tbl{width:100%;border-collapse:collapse}
+  .tbl th{text-align:left;padding:10px 14px;color:var(--ink-soft);font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap}
+  .tbl td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .tbl tr:last-child td{border-bottom:none}
+  .tbl .r{text-align:right}
+  .tbl tbody tr:hover td{background:#fbfcfe}
+  .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .langs{display:inline-flex;gap:3px;flex-wrap:wrap}
+  .lang{display:inline-flex;align-items:center;border-radius:6px;padding:1px 6px;font-size:11.5px;font-weight:700}
+  .lang.full{background:var(--ok-bg);color:var(--ok-fg)}
+  .lang.part{background:var(--warn-bg);color:var(--warn-fg)}
+  .lang.none{background:var(--muted-bg);color:#64748b;text-decoration:line-through}
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .toolbar .search{max-width:300px}
+  .toolbar select{min-height:32px;border:1px solid var(--line);border-radius:9px;padding:0 8px;background:#fff;font-size:13px}
+  .ph .toolbar{padding:12px}
+  .ph .toolbar .search{max-width:none;width:100%;min-height:44px}
+  .ph .toolbar .search input{font-size:16px}
+  .ph .toolbar select{flex:1;min-height:44px;font-size:16px}
+  .hint{font-size:12px;color:var(--ink-soft)}
+  .pager{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--line);color:var(--ink-soft);font-size:12.5px}
+  .empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:44px 20px;color:var(--ink-soft)}
+  .empty svg{opacity:.35;margin-bottom:10px}
+  .empty b{color:var(--ink);font-size:14px;margin-bottom:4px}
+  .empty p{margin:0 0 14px;max-width:340px;font-size:13px;line-height:1.5}
+
+  /* ---------- Sticky command bar (Categories form pattern) ---------- */
+  .cmdbar{position:sticky;bottom:-24px;margin:18px -24px -24px;padding:12px 24px;background:rgba(248,250,252,.96);border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap;z-index:6;backdrop-filter:blur(4px)}
+  .cmdbar .msg{font-size:12.5px;color:var(--ink-soft)}
+  .cmdbar .msg.dirty{color:var(--warn-fg);font-weight:600}
+  .cmdbar .end{margin-left:auto}
+  .ph .cmdbar{bottom:-16px;margin:16px -16px -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  .ph .cmdbar .btn{flex:1}
+  .ph .cmdbar .msg{width:100%;order:-1}
+  .kbd{font:11px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff;color:var(--ink-soft)}
+
+  /* ---------- x-crm.confirm-modal ---------- */
+  .cm{position:absolute;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;font-size:13.5px}
+  .cm-ov{position:absolute;inset:0;background:rgba(15,23,42,.5)}
+  .cm-box{position:relative;width:480px;max-width:100%;max-height:calc(100% - 32px);overflow:auto;background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(15,23,42,.3)}
+  .cm-hd{display:flex;align-items:center;gap:10px;padding:14px 14px 14px 18px;border-bottom:1px solid var(--line)}
+  .cm-hd h3{margin:0;font-size:16px;line-height:1.3}
+  .cm-hd .iconbtn{margin-left:auto;border-color:transparent}
+  .cm-bd{padding:16px 18px;line-height:1.5;display:flex;flex-direction:column;gap:12px}
+  .cm-bd p{margin:0;color:var(--ink-soft)}
+  .cm-ft{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line);background:var(--canvas);border-radius:0 0 14px 14px}
+  .cm-ft .left{margin-right:auto}
+  .ph > .cm{align-items:flex-end;padding:0}
+  .ph > .cm .cm-box{border-radius:16px 16px 0 0;max-height:92%;padding-bottom:env(safe-area-inset-bottom)}
+  .ph > .cm .cm-ft{border-radius:0;flex-wrap:wrap}
+  .ph > .cm .cm-ft .btn{flex:1}
+  .ph > .cm .cm-ft .left{flex-basis:100%;order:3}
+
+  /* ---------- Language tabs (template editor pattern) ---------- */
+  .ltabs{display:flex;gap:6px;flex-wrap:wrap}
+  .ltabs button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:12.5px;cursor:pointer}
+  .ltabs button[aria-selected=true]{background:var(--primary-light);border-color:#c7d2fe;color:var(--primary-dark)}
+  .ltabs .cnt{font-size:11px;font-weight:700;border-radius:5px;padding:1px 5px}
+  .cnt.full{background:var(--ok-bg);color:var(--ok-fg)} .cnt.part{background:var(--warn-bg);color:var(--warn-fg)} .cnt.none{background:var(--muted-bg);color:#64748b}
+  .ph .ltabs button{min-height:44px;font-size:14px;flex:1;justify-content:center;padding:0 6px}
+  .dot{width:8px;height:8px;border-radius:99px;display:inline-block}
+  .dot.full{background:#16a34a} .dot.part{background:#d97706} .dot.none{background:#cbd5e1}
+
+  /* ---------- Banners ---------- */
+  .slots{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-soft);font-weight:600}
+  .slots .bar{display:inline-flex;gap:3px}
+  .slots .bar i{width:16px;height:8px;border-radius:3px;background:var(--line)}
+  .slots .bar i.on{background:var(--primary)}
+  .slots.full .bar i.on{background:#d97706}
+  .grp-h{padding:9px 16px;background:#fbfcfe;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .grp-h + .grp-h,.tbl + .grp-h,ul + .grp-h{border-top:1px solid var(--line)}
+  .grp-h .x{font-weight:500;text-transform:none;letter-spacing:0;font-size:12px}
+  .thumb{width:84px;height:28px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);display:inline-flex;align-items:center;justify-content:center;color:rgba(255,255,255,.7)}
+  .thumb.c{width:64px;height:36px}
+  .srow{display:flex;align-items:center;gap:12px;min-width:0}
+  .tlink{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+  .tlink:hover{color:var(--primary-dark);text-decoration:underline}
+  .tsub{font-size:12px;color:var(--ink-soft);margin-top:2px;overflow-wrap:anywhere}
+  .mv{display:inline-flex;gap:4px}
+  .mvb{width:30px;height:30px;border:1px solid var(--line);background:#fff;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-soft)}
+  .mvb:hover{background:var(--muted-bg)}
+  .mvb[disabled]{opacity:.35;cursor:default}
+  .ph .mvb{width:44px;height:44px}
+  .clist{list-style:none;margin:0;padding:0}
+  .bcard{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:flex-start}
+  .bcard:last-child{border-bottom:0}
+  .bcard .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .bcard .tlink{font-size:15px;display:block;min-height:24px}
+  .bcard .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--ink-soft)}
+  .bcard .ord{font:700 13px ui-monospace,Consolas,monospace;color:var(--ink-soft);width:16px;flex:none;padding-top:4px}
+  .bcard .mv{flex-direction:column}
+  .upl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px dashed #cbd5e1;border-radius:11px;padding:10px;background:var(--canvas)}
+  .upl .pv{width:150px;height:50px;border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center;color:#94a3b8;background:#fff;border:1px solid var(--line)}
+  .upl .pv.r43{width:80px;height:60px} .upl .pv.r169{width:112px;height:63px}
+  .upl .meta{flex:1;min-width:150px;font-size:12px;color:var(--ink-soft);line-height:1.45}
+  .upl .meta b{display:block;color:var(--ink);font-size:13px}
+  .upl .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .ph .upl .acts{width:100%} .ph .upl .acts .btn{flex:1}
+  /* editor + preview (template editor .ed) */
+  .ed{display:grid;grid-template-columns:minmax(380px,470px) minmax(0,1fr);gap:16px;align-items:start}
+  .ed .col{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .ed-prev{background:#e9ecf3;border:1px solid var(--line);border-radius:14px;padding:14px;position:sticky;top:0;display:flex;flex-direction:column;gap:12px}
+  .ed-prev .ph-h{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--ink-soft);gap:8px;flex-wrap:wrap}
+  .mini-seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+  .mini-seg button{border:0;background:none;border-radius:6px;font-size:12px;font-weight:600;padding:4px 9px;cursor:pointer;color:var(--ink-soft)}
+  .mini-seg button[aria-pressed=true]{background:var(--primary);color:#fff}
+  .ph .mini-seg button{min-height:40px;padding:0 10px;font-size:13px}
+  .seg2{display:none}
+  .ph .ed{grid-template-columns:1fr}
+  .ph .ed-prev{position:static}
+  .ph .seg2{display:flex;gap:4px;background:var(--muted-bg);padding:3px;border-radius:10px;margin-bottom:12px}
+  .ph .seg2 button{flex:1;min-height:44px;border:0;border-radius:8px;background:none;font-weight:600;font-size:14px;cursor:pointer;color:var(--ink-soft)}
+  .ph .seg2 button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  /* slide as the shop draws it (current theme = mylabel) */
+  .sl{border-radius:10px;overflow:hidden;background:#23262B;color:#fff}
+  .sl-d{position:relative;aspect-ratio:3/1}
+  .sl-d .sl-panel{position:absolute;left:4%;top:50%;transform:translateY(-50%);width:46%;background:#23262B;border-radius:10px;padding:14px 16px}
+  .sl-t{font-family:"Space Grotesk","Segoe UI",sans-serif;font-weight:700;font-size:17px;line-height:1.2}
+  .sl-panel p{margin:6px 0 10px;font-size:12px;color:#C9CCD1;line-height:1.4}
+  .sl-btn{display:inline-block;background:#F26B1D;color:#23262B;font-weight:700;font-size:12px;padding:7px 12px;border-radius:8px}
+  .sl-dots{position:absolute;right:12px;bottom:10px;display:flex;gap:5px}
+  .sl-dots i{width:7px;height:7px;border-radius:9px;background:rgba(255,255,255,.45)} .sl-dots i.on{background:#fff}
+  .sl-p{max-width:300px;margin:0 auto;width:100%}
+  .sl-p .sl-img{aspect-ratio:4/3}
+  .sl-p .sl-panel{padding:14px}
+  .sl-miss{border:1.5px dashed #94a3b8;border-radius:10px;padding:28px 18px;text-align:center;color:var(--ink-soft);background:#fff;line-height:1.5}
+  .crop-note{font-size:12px;color:var(--warn-fg);background:var(--warn-bg);border-radius:8px;padding:6px 10px}
+
+  /* ---------- Post / page editor ---------- */
+  .pe{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+  .pe-main,.pe-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .pe-side{position:sticky;top:0}
+  .ph .pe{grid-template-columns:1fr}
+  .ph .pe-side{position:static}
+  .titlein{font-size:17px !important;font-weight:700;min-height:42px !important}
+  .ph .titlein{font-size:18px !important}
+  .seg{display:flex;background:var(--muted-bg);border-radius:9px;padding:3px;gap:3px}
+  .seg label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:32px;border-radius:7px;font-weight:600;font-size:13px;cursor:pointer;color:var(--ink-soft);margin:0 !important;position:relative}
+  .seg label:has(input:checked){background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .seg label:has(input:focus-visible){outline:3px solid #a5b4fc}
+  .seg input{position:absolute;opacity:0;pointer-events:none}
+  .ph .seg label{min-height:44px;font-size:15px}
+  .vis{font-size:12.5px;line-height:1.5;background:var(--canvas);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+  .vis b{font-weight:700}
+  .tt{border:1px solid var(--line);border-radius:10px;background:#fff}
+  .tt:focus-within{border-color:var(--primary)}
+  .tt-bar{display:flex;flex-wrap:wrap;gap:2px;align-items:center;padding:5px;border-bottom:1px solid var(--line);background:#fbfcfe;border-radius:10px 10px 0 0;position:sticky;top:-24px;z-index:3}
+  .ph .tt-bar{top:-16px}
+  .tb{position:relative;width:32px;height:32px;border:0;background:none;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-soft)}
+  .tb:hover{background:var(--muted-bg);color:var(--ink)}
+  .tb[aria-pressed=true]{background:var(--primary-light);color:var(--primary-dark)}
+  .tt-bar .sep{width:1px;height:20px;background:var(--line);margin:0 3px}
+  .tt-bar select{min-height:32px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:13px;padding:0 6px;font-weight:600}
+  .ph .tb{width:44px;height:44px}
+  .ph .tt-bar select{min-height:44px;font-size:16px;flex:1 1 100%}
+  .ph .tt-bar .sep{display:none}
+  .tip::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;font-size:11.5px;font-weight:600;padding:4px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .1s;z-index:10}
+  .tip:hover::after,.tip:focus-visible::after{opacity:1}
+  .pm{min-height:260px;padding:14px 16px;outline:none;font-size:14.5px;line-height:1.6}
+  .ph .pm{font-size:16px;padding:12px}
+  .pm h2{font-size:19px;margin:16px 0 6px;line-height:1.3} .pm h3{font-size:16px;margin:14px 0 4px}
+  .pm p{margin:0 0 10px} .pm ul,.pm ol{margin:0 0 10px;padding-left:22px}
+  .pm blockquote{border-left:3px solid var(--primary);margin:10px 0;padding:6px 14px;color:var(--ink-soft);background:var(--canvas);border-radius:0 8px 8px 0}
+  .pm blockquote p{margin:0}
+  .pm a{color:var(--primary-dark);text-decoration:underline}
+  .pm figure{margin:12px 0}
+  .pm .fimg{height:150px;border-radius:8px;background:linear-gradient(135deg,#F1EEE8,#ddd6c8);display:flex;align-items:center;justify-content:center;color:#8C887F}
+  .pm figcaption{font-size:12px;color:var(--ink-soft);margin-top:4px}
+  .pm .sel{background:#c7d2fe;border-radius:2px}
+  .pm:empty::before{content:attr(data-ph);color:#94a3b8}
+  .tt-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-soft)}
+  .startfrom{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--canvas);border:1px dashed #cbd5e1;border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--ink-soft)}
+  details.sub{border:1px solid var(--line);border-radius:10px}
+  details.sub > summary{cursor:pointer;padding:10px 12px;font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:8px;list-style:none;min-height:42px}
+  details.sub > summary::-webkit-details-marker{display:none}
+  details.sub > summary .chev{margin-left:auto;transition:transform .15s;color:var(--ink-soft)}
+  details.sub[open] > summary .chev{transform:rotate(180deg)}
+  details.sub > .in{padding:2px 12px 12px;display:flex;flex-direction:column;gap:12px}
+  .ph details.sub > summary{min-height:48px;font-size:15px}
+  .snip{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-family:Arial,sans-serif}
+  .snip .u{font-size:12px;color:#4d5156;overflow-wrap:anywhere}
+  .snip .t{color:#1a0dab;font-size:17px;margin:2px 0;line-height:1.3}
+  .snip .d{font-size:13px;color:#4d5156;line-height:1.45}
+  .urls{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+  .urls li{display:flex;gap:8px;align-items:baseline}
+  .urls .l{font-weight:700;width:22px;flex:none;color:var(--ink-soft)}
+  .urls .p{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:var(--primary-dark)}
+  .urls .off{color:#94a3b8}
+  dl.kv{display:grid;grid-template-columns:minmax(0,auto) 1fr;gap:8px 14px;margin:0;font-size:13px}
+  dl.kv dt{color:var(--ink-soft)} dl.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+  .ph dl.kv{font-size:14px}
+  .ro{font-size:14.5px;line-height:1.6}
+  .ro h2.t{font-size:22px;margin:0 0 6px}
+  .ro .lead{color:var(--ink-soft);margin:0 0 12px}
+  .dz h2{margin:0;font-size:15px} .dz p{margin:0;color:var(--ink-soft);font-size:14px;line-height:1.5}
+
+  /* ---------- Appearance ---------- */
+  .themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .ph .themes{grid-template-columns:1fr}
+  .themecard{display:flex;flex-direction:column;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;background:#fff;position:relative}
+  .themecard:has(input:checked){border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-light)}
+  .themecard:has(input:focus-visible){outline:3px solid #a5b4fc;outline-offset:2px}
+  .themecard:has(input:disabled){cursor:default}
+  .themecard input{position:absolute;opacity:0}
+  .themecard .tc-b{padding:12px 14px;display:flex;gap:10px;align-items:flex-start}
+  .themecard .rd{width:18px;height:18px;border-radius:99px;border:2px solid #94a3b8;flex:none;margin-top:1px;background:#fff}
+  .themecard:has(input:checked) .rd{border:6px solid var(--primary)}
+  .themecard .nm{font-weight:700;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .themecard .ds{font-size:12.5px;color:var(--ink-soft);margin-top:2px;line-height:1.45}
+  .themecard .pl{margin-top:6px;font-size:12.5px;font-weight:600;color:var(--primary-dark);display:inline-flex;gap:5px;align-items:center;min-height:30px}
+  .ph .themecard .pl{min-height:44px;font-size:14px}
+  .mini{background:var(--m-bg);font-family:var(--m-font);height:178px;overflow:hidden;border-bottom:1px solid var(--line)}
+  .m-hdr{background:var(--m-surface);border-bottom:1px solid var(--m-border);display:flex;align-items:center;gap:6px;padding:7px 10px;color:var(--m-text);font-weight:700;font-size:11px}
+  .m-logo{width:12px;height:12px;border-radius:3px;background:var(--m-accent)}
+  .m-search{flex:1;height:14px;border:1px solid var(--m-border);border-radius:4px;background:var(--m-bg)}
+  .m-btn{background:var(--m-accent);color:var(--m-on-accent);font-size:9.5px;font-weight:700;padding:3px 7px;border-radius:5px}
+  .m-hero{background:var(--m-dark);color:var(--m-on-dark);padding:11px 10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+  .m-ey{font-size:8.5px;color:var(--m-dark-accent);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+  .m-h1{font-size:13px;font-weight:700;line-height:1.2}
+  .m-cards{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:8px 10px}
+  .m-card{background:var(--m-surface);border:1px solid var(--m-border);border-radius:6px;padding:6px;position:relative;color:var(--m-text);font-size:9.5px;line-height:1.35}
+  .m-img{height:20px;border-radius:4px;background:var(--m-bg);margin-bottom:4px}
+  .m-badge{position:absolute;top:4px;left:4px;background:var(--m-nbg);color:var(--m-nfg);font-size:7.5px;font-weight:700;padding:1px 4px;border-radius:3px;text-transform:uppercase}
+  .m-p{font-weight:700} .m-l{color:var(--m-link);font-weight:600}
+  .ht{width:100%;border-collapse:collapse;font-size:13px}
+  .ht th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);padding:8px 10px;border-bottom:1px solid var(--line)}
+  .ht td{padding:9px 10px;border-bottom:1px solid var(--line)}
+  .ht tr:last-child td{border-bottom:0}
+  .ph .ht th:nth-child(2),.ph .ht td:nth-child(2){display:none}
+
+  /* ---------- Spec ---------- */
+  .spec{max-width:1040px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px 28px;font-size:14px;line-height:1.6}
+  .spec h2{font-size:22px;margin:0 0 6px}
+  .spec h3{font-size:16px;margin:26px 0 6px;padding-top:14px;border-top:1px solid var(--line)}
+  .spec h4{font-size:14px;margin:14px 0 4px}
+  .spec ul,.spec ol{margin:4px 0;padding-left:20px}
+  .spec li{margin:2px 0}
+  .spec code{font:12.5px ui-monospace,Consolas,monospace;background:var(--muted-bg);border-radius:4px;padding:1px 4px}
+  .spec table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+  .spec th,.spec td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  .spec th{background:var(--canvas)}
+  .spec .q{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;margin:8px 0}
+  .spec .q b{color:#78350f}
+</style>
+</head>
+<body>
+
+<nav class="mk-nav" aria-label="Mockup screens">
+  <span class="t">CRM · Website (S6)</span>
+  <a href="#b1">1 · Sidebar + Banners</a>
+  <a href="#b2">2 · Banner slide form</a>
+  <a href="#p1">3 · Posts list</a>
+  <a href="#p2">4 · Post editor</a>
+  <a href="#pg">5 · Pages</a>
+  <a href="#ap">6 · Appearance (theme + home tabs)</a>
+  <a href="#spec">Spec + open questions</a>
+</nav>
+
+<!-- 1 BANNERS LIST -->
+<section class="screen" id="b1">
+  <div class="mk-h">
+    <h2>1 · Sidebar "Website" group + Banners list</h2>
+    <p>New sidebar group (dashed outline = new) between Operations and Integrations. The banners list splits into <b>On the slider</b> (live + scheduled, in slider order, max 5) and <b>Off or ended</b>. Move buttons reorder the top group. Click a title to open the slide form.</p>
+    <div class="mk-seg" role="group" aria-label="State" data-seg="b1">
+      <button type="button" data-st="b1:normal" aria-pressed="true">4 of 5 used</button>
+      <button type="button" data-st="b1:full" aria-pressed="false">Slider full (5 of 5)</button>
+      <button type="button" data-st="b1:empty" aria-pressed="false">No slides yet</button>
+      <button type="button" data-st="b1:view" aria-pressed="false">website.view only</button>
+      <button type="button" data-st="b1:menu" aria-pressed="false">Phone: menu open</button>
+    </div>
+  </div>
+  <div class="frames">
+    <div>
+      <p class="frame-label">Desktop · 1280</p>
+      <span class="addr">/crm/website/banners</span>
+      <div class="desk-wrap"><div class="desk"><div class="shell" data-shell data-active="w-banners"><main class="main" id="b1-desk"></main></div></div></div>
+    </div>
+    <div class="row-frames">
+      <div><p class="frame-label">Phone · 360</p><div class="phone"><div class="shell ph" data-shell data-active="w-banners"><main class="main" id="b1-ph"></main></div></div></div>
+      <div class="mk-note" style="margin:0;flex:1;min-width:300px">
+        <h3>Sidebar</h3>
+        <ul><li>Group <b>Website</b> (uz "Sayt", ru "Сайт"): Banners · Posts · Pages · Appearance. Each item needs <code>website.view</code>; with no item visible the group is hidden (existing rule).</li></ul>
+        <h3>List</h3>
+        <ul>
+          <li><b>On the slider</b>: slides that are on and not ended (live or scheduled), in slider order. The header shows a 5-segment meter: "4 of 5 places used". Turns amber at 5.</li>
+          <li>Status badges: <b>Live</b> ok · <b>Scheduled</b> info (from-date in the future) · <b>Off</b> muted · <b>Ended</b> muted (to-date passed). A warn <b>No phone image</b> badge when the phone image is missing.</li>
+          <li>Language chips UZ/RU/EN: green = complete, amber = title but no button text while a link is set, struck grey = no title (the slide is hidden in that language).</li>
+          <li><b>Off or ended</b>: newest first, no order numbers or move buttons. To use one again, open it and turn it on.</li>
+          <li>Move up/down buttons (<code>aria-label</code> "Move "Title" up"), never drag-only. Focus stays on the same button after the move; a polite live region says "Moved to place 2".</li>
+          <li>Phones: cards. Thumbnail, title (link), status + dates, language chips, and 44px move buttons stacked on the right.</li>
+          <li>View-only: no New slide button and no move buttons. Titles still open the form, read-only.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 BANNER FORM -->
+<section class="screen" id="b2">
+  <div class="mk-h">
+    <h2>2 · Slide form: text per language, images, showing period; live preview in the shop theme</h2>
+    <p>Same two-column pattern as the offer template editor: form on the left, sticky preview on the right (desktop/phone, UZ/RU/EN). On phones a Form | Preview switch. The max-5 rule is checked on Save, under a lock.</p>
+    <div class="mk-seg" role="group" aria-label="State" data-seg="b2">
+      <button type="button" data-st="b2:edit" aria-pressed="true">Edit (RU incomplete)</button>
+      <button type="button" data-st="b2:new" aria-pressed="false">New slide</button>
+      <button type="button" data-st="b2:errors" aria-pressed="false">Save with errors</button>
+      <button type="button" data-st="b2:limit" aria-pressed="false">Turning on a 6th slide</button>
+      <button type="button" data-st="b2:delete" aria-pressed="false">Delete confirm</button>
+      <button type="button" data-st="b2:view" aria-pressed="false">View only</button>
+    </div>
+  </div>
+  <div class="frames">
+    <div>
+      <p class="frame-label">Desktop · 1280</p>
+      <span class="addr" id="b2-addr">/crm/website/banners/2/edit</span>
+      <div class="desk-wrap"><div class="desk"><div class="shell" data-shell data-active="w-banners"><main class="main" id="b2-desk"></main></div></div></div>
+    </div>
+    <div class="row-frames">
+      <div><p class="frame-label">Phone · 360</p><div class="phone"><div class="shell ph" data-shell data-active="w-banners"><main class="main" id="b2-ph"></main></div></div></div>
+      <div class="mk-note" style="margin:0;flex:1;min-width:300px">
+        <h3>Fields</h3>
+        <ul>
+          <li><b>Per language</b> (tabs, with Complete / Incomplete / Empty marks): Title (uz required, max 80), Text (max 160), Button text (max 24).</li>
+          <li><b>Link</b>, one for all languages: a shop path (<code>/catalog/ribbons</code>, which opens in the visitor's language) or a full <code>https://</code> address (opens in a new tab). Button text is required in a language only when that language has a title and a link is set.</li>
+          <li><b>Images</b>: desktop (required, 3:1, recommended 2400×800, min 1440×480) and phone (4:3, recommended 1200×900; optional, see the open questions). jpg/png/webp, max 5 MB. A smaller image is allowed with a warning. The same images are used in every language. The text is live text, never part of the picture.</li>
+          <li><b>Showing</b>: "Show this slide on the shop" toggle, From and To dates (both optional, whole days in Tashkent time, To ≥ From). A To date in the past gives a warning "This slide has already ended".</li>
+        </ul>
+        <h3>Max-5 rule</h3>
+        <ul>
+          <li>At most 5 slides can be on and not ended (live + scheduled). Saving a 6th with the toggle on is refused. The error sits next to the toggle and in the summary, and it lists the 5 slides that are on as links. Saving with the toggle off always works.</li>
+          <li>When 5 are already on, a new slide starts with the toggle off and shows an info line.</li>
+        </ul>
+        <h3>Preview</h3>
+        <ul><li>Drawn the way the shop draws it, in the current shop theme. If the chosen language has no title, the preview says "Hidden for Russian visitors: no Russian title yet."</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 POSTS LIST -->
+<section class="screen" id="p1">
+  <div class="mk-h">
+    <h2>3 · Posts: news, articles and client cases in one list</h2>
+    <p>Toolbar: 3-character search, a Type select, status chips and a dashed <b>Missing translation</b> chip. The chips and the Type select work in this mockup. Table above 56rem, cards below.</p>
+    <div class="mk-seg" role="group" aria-label="State" data-seg="p1">
+      <button type="button" data-st="p1:normal" aria-pressed="true">List</button>
+      <button type="button" data-st="p1:filtered" aria-pressed="false">Search with no results</button>
+      <button type="button" data-st="p1:empty" aria-pressed="false">No posts yet</button>
+      <button type="button" data-st="p1:view" aria-pressed="false">website.view only</button>
+    </div>
+  </div>
+  <div class="frames">
+    <div>
+      <p class="frame-label">Desktop · 1280</p>
+      <span class="addr">/crm/website/posts?status=&amp;type=&amp;missing=&amp;q=</span>
+      <div class="desk-wrap"><div class="desk"><div class="shell" data-shell data-active="w-posts"><main class="main" id="p1-desk"></main></div></div></div>
+    </div>
+    <div class="row-frames">
+      <div><p class="frame-label">Phone · 360</p><div class="phone"><div class="shell ph" data-shell data-active="w-posts"><main class="main" id="p1-ph"></main></div></div></div>
+      <div class="mk-note" style="margin:0;flex:1;min-width:300px">
+        <h3>Toolbar</h3>
+        <ul>
+          <li><b>Search</b>: title in any language and the slug. Starts at 3 characters (<code>SearchTerm</code> rules), 300 ms debounce, kept in <code>?q=</code>.</li>
+          <li><b>Type</b>: All types · News · Articles · Client cases (<code>?type=</code>).</li>
+          <li><b>Status chips</b> with counts: All · Drafts · Scheduled · Published (<code>?status=</code>). Plus a dashed <b>Missing translation</b> chip (RU or EN not complete). Phones get two selects plus the dashed chip.</li>
+        </ul>
+        <h3>Columns</h3>
+        <ul>
+          <li>Post (cover thumbnail, uz title as a link, slug in mono) · Type · Languages · Status · Publish date (Tashkent, date + time for scheduled) · Updated (date + who).</li>
+          <li>Statuses: <b>Draft</b> muted · <b>Scheduled</b> info · <b>Published</b> ok. Scheduled is not stored: it means published with a publish date in the future.</li>
+          <li>Order: drafts and scheduled first (newest update first), then published by publish date, newest first. 25 per page.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 POST EDITOR -->
+<section class="screen" id="p2">
+  <div class="mk-h">
+    <h2>4 · Post editor: language tabs + Tiptap, publishing panel, cover, address, SEO</h2>
+    <p>Content on the left (one tab per language). Publishing, cover and web address on the right (stacked under the content on phones). The toolbar buttons work in this mockup (bold, italic, lists, quote, headings, link and image dialogs). Use the Type select to see the Client case fields, and the Draft/Published switch to see the main button change.</p>
+    <div class="mk-seg" role="group" aria-label="State" data-seg="p2">
+      <button type="button" data-st="p2:edit" aria-pressed="true">Published article</button>
+      <button type="button" data-st="p2:new" aria-pressed="false">New post</button>
+      <button type="button" data-st="p2:errors" aria-pressed="false">Publish with errors</button>
+      <button type="button" data-st="p2:link" aria-pressed="false">Link dialog</button>
+      <button type="button" data-st="p2:image" aria-pressed="false">Image dialog</button>
+      <button type="button" data-st="p2:unpublish" aria-pressed="false">Unpublish confirm</button>
+      <button type="button" data-st="p2:delete" aria-pressed="false">Delete confirm</button>
+      <button type="button" data-st="p2:conflict" aria-pressed="false">Saved by someone else</button>
+      <button type="button" data-st="p2:view" aria-pressed="false">View only</button>
+    </div>
+  </div>
+  <div class="frames">
+    <div>
+      <p class="frame-label">Desktop · 1280</p>
+      <span class="addr" id="p2-addr">/crm/website/posts/1/edit</span>
+      <div class="desk-wrap"><div class="desk"><div class="shell" data-shell data-active="w-posts"><main class="main" id="p2-desk"></main></div></div></div>
+    </div>
+    <div class="row-frames">
+      <div><p class="frame-label">Phone · 360</p><div class="phone"><div class="shell ph" data-shell data-active="w-posts"><main class="main" id="p2-ph"></main></div></div></div>
+      <div class="mk-note" style="margin:0;flex:1;min-width:300px">
+        <h3>Main button follows the status</h3>
+        <ul>
+          <li>Draft → <b>Save draft</b>. Draft switched to Published → <b>Publish</b>, or <b>Schedule</b> when the date is in the future. Published → <b>Save changes</b>. Published switched to Draft → <b>Unpublish…</b>, which asks for confirmation first.</li>
+          <li><kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd>+<kbd class="kbd">S</kbd> runs the main button (Unpublish still asks).</li>
+        </ul>
+        <h3>Language rule</h3>
+        <ul>
+          <li>A language is complete when it has a title and text. Uzbek is required to publish. RU and EN are optional: an incomplete language is hidden on the shop in that language. The publishing panel says which languages visitors see.</li>
+          <li>An empty RU/EN tab offers <b>Start from the Uzbek text</b>. It copies the uz title, summary, text and images into that tab so they can be translated. If the tab already has text it asks first.</li>
+        </ul>
+        <h3>Phones</h3>
+        <ul><li>The toolbar wraps to two rows of 44px buttons. The style select takes its own row. The command bar holds the main button and Preview. Delete is in its own card at the end of the page, away from Save.</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 PAGES -->
+<section class="screen" id="pg">
+  <div class="mk-h">
+    <h2>5 · Pages: fixed set, fixed addresses, same editor</h2>
+    <p>No New page and no Delete: the pages are defined in code and seeded. Each page is Published or Hidden. A hidden page is left out of the footer, and its address returns 404. The editor is the post editor without type, cover, publish date or summary.</p>
+    <div class="mk-seg" role="group" aria-label="State" data-seg="pg">
+      <button type="button" data-st="pg:list" aria-pressed="true">Pages list</button>
+      <button type="button" data-st="pg:edit" aria-pressed="false">Edit "Contacts"</button>
+      <button type="button" data-st="pg:hidden" aria-pressed="false">Edit hidden "Warranty"</button>
+    </div>
+  </div>
+  <div class="frames">
+    <div>
+      <p class="frame-label">Desktop · 1280</p>
+      <span class="addr" id="pg-addr">/crm/website/pages</span>
+      <div class="desk-wrap"><div class="desk"><div class="shell" data-shell data-active="w-pages"><main class="main" id="pg-desk"></main></div></div></div>
+    </div>
+    <div class="row-frames">
+      <div><p class="frame-label">Phone · 360</p><div class="phone"><div class="shell ph" data-shell data-active="w-pages"><main class="main" id="pg-ph"></main></div></div></div>
+      <div class="mk-note" style="margin:0;flex:1;min-width:300px">
+        <h3>Pages (recommended set, see open questions)</h3>
+        <ul>
+          <li>About us <code>/about</code> · Delivery <code>/delivery</code> · Contacts <code>/contacts</code> · Warranty and service <code>/warranty</code> · Privacy policy <code>/privacy</code>. ru/en at <code>/ru/…</code>, <code>/en/…</code>.</li>
+          <li><b>Contacts</b>: phone, address and working hours come from Settings → Company details and show above the page text, so they are never typed twice. The editor says so and links there.</li>
+          <li><b>Privacy policy</b>: the S4/S5 consent checkboxes link to it. If it is hidden, the consent text shows without a link (no dead link).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 APPEARANCE -->
+<section class="screen" id="ap">
+  <div class="mk-h">
+    <h2>6 · Appearance: shop theme picker + home product tabs (read-only status)</h2>
+    <p>The three presets from <code>config/shop.php</code>, each drawn with its own tokens. Picking one and pressing <b>Apply theme…</b> asks for confirmation, because every visitor sees it at once. The home product tabs follow product badges (recommendation), so this card only reports what the home page will show.</p>
+    <div class="mk-seg" role="group" aria-label="State" data-seg="ap">
+      <button type="button" data-st="ap:normal" aria-pressed="true">Picker</button>
+      <button type="button" data-st="ap:confirm" aria-pressed="false">Apply confirm</button>
+      <button type="button" data-st="ap:saved" aria-pressed="false">Applied</button>
+      <button type="button" data-st="ap:view" aria-pressed="false">View only</button>
+    </div>
+  </div>
+  <div class="frames">
+    <div>
+      <p class="frame-label">Desktop · 1280</p>
+      <span class="addr">/crm/website/appearance</span>
+      <div class="desk-wrap"><div class="desk"><div class="shell" data-shell data-active="w-appearance"><main class="main" id="ap-desk"></main></div></div></div>
+    </div>
+    <div class="row-frames">
+      <div><p class="frame-label">Phone · 360</p><div class="phone"><div class="shell ph" data-shell data-active="w-appearance"><main class="main" id="ap-ph"></main></div></div></div>
+      <div class="mk-note" style="margin:0;flex:1;min-width:300px">
+        <h3>Theme</h3>
+        <ul>
+          <li>A radio group of 3 cards (arrow keys move between them; the preview drawing is <code>aria-hidden</code>, and the name + description are the label). The current theme has a "Current" badge. <b>Apply theme…</b> stays disabled until a different theme is picked.</li>
+          <li><b>Preview on the shop</b> opens <code>/?theme_preview=charcoal</code> in a new tab. The parameter is honoured only for a signed-in user with <code>website.view</code>, is never stored, and the page shows a "Theme preview" bar. Visitors are never affected.</li>
+          <li>Apply saves <code>shop.theme</code> through <code>Setting</code> (clears the lookup cache).</li>
+        </ul>
+        <h3>Home product tabs</h3>
+        <ul><li>A read-only table: each tab, how many visible products carry that badge, and what the home page shows (up to 12, or "Tab hidden"). Badges are edited on each product (Products screen, S7).</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SPEC -->
+<section class="screen" id="spec">
+  <div class="spec">
+    <h2>S6 · CRM "Website" group: developer spec</h2>
+    <p>crm-ux-designer, 2026-11-04. Sources: <code>.claude/roadmap.md</code> S6 decisions (user, 2026-11-04), CLAUDE.md Design System, the built Categories index/form and the Settings screens, <code>.claude/web/shop.html</code> (home news/cases blocks, article page, info page, theme tokens). Once this is approved, build to the mockup screens above. The built Categories form is the reference for input, card and button classes (<code>min-h-11 … sm:min-h-9</code>, <code>text-base sm:text-[13px]</code>, error summary, sticky command bar).</p>
+
+    <h3>1. Routes, components, sidebar</h3>
+    <table>
+      <tr><th>Screen</th><th>Route (name)</th><th>Livewire</th><th>Gate</th></tr>
+      <tr><td>Banners list</td><td><code>/crm/website/banners</code> (<code>crm.website.banners</code>)</td><td><code>Crm\Website\Banners\Index</code></td><td>website.view</td></tr>
+      <tr><td>Slide form</td><td><code>…/banners/create</code>, <code>…/banners/{banner}/edit</code></td><td><code>Banners\Form</code></td><td>create: manage. edit: view (read-only without manage)</td></tr>
+      <tr><td>Posts list</td><td><code>/crm/website/posts</code></td><td><code>Posts\Index</code></td><td>website.view</td></tr>
+      <tr><td>Post editor</td><td><code>…/posts/create?type=news</code>, <code>…/posts/{post}/edit</code></td><td><code>Posts\Form</code></td><td>as banners</td></tr>
+      <tr><td>Pages list / editor</td><td><code>/crm/website/pages</code>, <code>…/pages/{page:key}/edit</code></td><td><code>Pages\Index</code>, <code>Pages\Form</code></td><td>view / view (read-only without manage)</td></tr>
+      <tr><td>Appearance</td><td><code>/crm/website/appearance</code></td><td><code>Website\Appearance</code></td><td>website.view; Apply needs manage</td></tr>
+      <tr><td>Preview</td><td><code>/crm/website/preview/{token}</code> (noindex, no-store)</td><td>controller rendering the shop template</td><td>website.view</td></tr>
+    </table>
+    <ul>
+      <li><code>config/crm.php</code>: new group <code>'website' =&gt; ['website-banners','website-posts','website-pages','website-appearance']</code>, placed after <code>operations</code> and before <code>integrations</code>. Every section has <code>'ability' =&gt; 'website.view'</code>.</li>
+      <li>New <code>x-crm.icon</code> names: <code>image</code> (Banners), <code>newspaper</code> (Posts), <code>file</code> (Pages), <code>palette</code> (Appearance). Editor icons: <code>bold</code>, <code>italic</code>, <code>list</code>, <code>list-ordered</code>, <code>quote</code>, <code>undo</code>, <code>redo</code>, <code>eye</code>, <code>arrow-up</code> (or a rotated <code>chevron-down</code>, as Categories does).</li>
+      <li>Labels: group uz "Sayt" / ru "Сайт" / en "Website". Items: "Bannerlar / Баннеры / Banners", "Nashrlar / Публикации / Posts", "Sahifalar / Страницы / Pages", "Koʻrinish / Оформление / Appearance". Types: "Yangilik / Новость / News", "Maqola / Статья / Article", "Loyiha / Кейс / Client case". Post statuses: "Qoralama / Черновик / Draft", "Rejalashtirilgan / Запланировано / Scheduled", "Eʼlon qilingan / Опубликовано / Published". Banner statuses: "Koʻrsatilmoqda / Показывается / Live", "Rejalashtirilgan / Запланирован / Scheduled", "Oʻchirilgan / Выключен / Off", "Tugagan / Завершён / Ended". Page statuses: "Eʼlon qilingan / Опубликована / Published", "Yashirin / Скрыта / Hidden". Check the ru strings at 360px: the toolbar chips and the command bar must wrap, never scroll sideways.</li>
+    </ul>
+
+    <h3>2. Permissions</h3>
+    <ul>
+      <li><code>website.view</code> and <code>website.manage</code>, both seeded for admin only (55 → 57 permissions, admin 57). The policy treats manage as needing view.</li>
+      <li>Without <code>website.manage</code>, do not render: New slide, New post, move buttons, Save, Publish, Delete, Apply theme, the toolbar, or the upload buttons. Forms render read-only: plain text values, the body as sanitized HTML, a muted "View only" line under the title. Preview stays.</li>
+      <li>Every Livewire action (<code>save</code>, <code>move</code>, <code>delete</code>, <code>applyTheme</code>, uploads) authorizes <code>website.manage</code> on the server. The create routes return 403 without it.</li>
+    </ul>
+
+    <h3>3. Banners (home hero slider)</h3>
+    <ul>
+      <li>Fields: per-language <code>title</code> (uz required, max 80), <code>text</code> (max 160), <code>button</code> (max 24). One <code>link</code> for all languages: a path starting with <code>/</code> (rendered through the visitor's language prefix) or <code>https://…</code> (new tab, <code>rel="noopener"</code>). Other schemes are refused. Then <code>desktop_image</code> (required), <code>phone_image</code>, <code>is_enabled</code>, <code>starts_on</code>/<code>ends_on</code> (dates, nullable, Tashkent, inclusive), and <code>position</code>.</li>
+      <li>Language rule: a slide shows in a language only when that language has a title. When a link is set, the button text is required for every language that has a title.</li>
+      <li><b>Max-5</b>: count of <code>is_enabled AND (ends_on IS NULL OR ends_on ≥ today)</code> must stay ≤ 5. Check it in a transaction with the banner rows locked (<code>lockForUpdate</code>), so two admins can't both take the last place. Error text (en): "The home slider can show at most 5 slides. These 5 are already on: … Turn one of them off, or save this slide turned off." The 5 titles are links. Saving with the toggle off always succeeds.</li>
+      <li>New slide: the toggle defaults to on, or to off with an info line when 5 are on. A newly enabled slide goes to the end of the slider order.</li>
+      <li>Order: move up/down only inside "On the slider" (swap <code>position</code>). Ended slides drop out of the group automatically, without a cron (computed at read time).</li>
+      <li>Delete: only from the form, through <code>x-crm.confirm-modal</code> (danger): "Delete slide "…"? It disappears from the home page now. The images are deleted too." This is a hard delete and the files under <code>website/banners/{id}/</code> are removed.</li>
+      <li>Images: jpg/png/webp, max 5 MB. Below the minimum size, show a warn line, not an error. The same images are used in every language. The text is never part of the image, so translations and contrast are guaranteed. Alt text is empty: the live title carries the meaning.</li>
+    </ul>
+
+    <h3>4. Posts (news / articles / client cases)</h3>
+    <ul>
+      <li>Fields: <code>type</code> (news|article|case), per-language <code>title</code> (max 160), <code>summary</code> (max 240, optional; cards fall back to the first paragraph), <code>body</code> (sanitized HTML), <code>seo_title</code> (counter warns above 60), <code>seo_description</code> (counter warns above 160). Shared: <code>slug</code>, <code>cover_image</code> (16:9, recommended 1600×900, min 1200×675; optional, and cards show a type placeholder without it), <code>status</code> draft|published, <code>published_at</code> (datetime, Tashkent). Cases also get <code>client_name</code> (optional) and <code>industry</code> (fixed list) — see the open questions.</li>
+      <li>Shop visibility: <code>status = published AND published_at ≤ now</code> and the language is complete (title + body). "Scheduled" is derived, not stored. Publishing requires a complete uz version. A draft needs only the uz title.</li>
+      <li>Publish date: empty when publishing means now (filled in on save). A future date makes the post Scheduled, and the publishing panel says "Appears on 10 Nov 2026, 09:00".</li>
+      <li>Slug: generated from the uz title (<code>App\Services\Shop\Slug::from()</code>) until edited by hand, as Categories does. a-z0-9 and single hyphens, unique across all posts. After the first publish, changing it shows the Categories warning: "Old links to this post stop working". No redirects before production (see the open questions).</li>
+      <li>Shop URLs (to confirm with ecommerce-frontend-designer): news and articles at <code>/news/{slug}</code>, cases at <code>/cases/{slug}</code>, each with <code>/ru</code> and <code>/en</code> prefixes. The editor lists all three URLs. Languages that are not ready show "hidden: not translated".</li>
+      <li>Unpublish (published → draft) asks first: "Unpublish "…"? It disappears from the shop in every language. You can publish it again later."</li>
+      <li>Delete asks first: "Delete post "…"? It is removed in every language and its address stops working." Mention "published on the shop" when it is published. This is a soft delete with no restore screen in S6. Files are kept until a later force delete.</li>
+      <li>Concurrent edits: on save, compare the <code>updated_at</code> loaded with the form. If someone else saved meanwhile, nothing is saved and a bad alert says "Bobur Tursunov saved this post at 14:02, after you opened it. Your changes are not saved yet." with <b>Reload their version</b> and <b>Save mine anyway</b> (the second asks for confirmation).</li>
+    </ul>
+
+    <h3>5. Rich-text editor (Tiptap) + sanitizer</h3>
+    <ul>
+      <li>Toolbar (<code>role="toolbar"</code>, roving tabindex, ←/→ between controls): Style select (Paragraph / Heading 2 / Heading 3; H1 is the page title) · Bold · Italic | Bulleted list · Numbered list · Quote | Link · Image | Undo · Redo. Toggle buttons use <code>aria-pressed</code> from the selection. Every button has an <code>aria-label</code> and a tooltip that also shows on keyboard focus, with its shortcut: Ctrl/⌘+B, I, K (link), Ctrl+Shift+8 / 7 (lists), Ctrl+Shift+B (quote), Ctrl+Alt+0/2/3 (paragraph/headings), Ctrl+Z / Ctrl+Shift+Z.</li>
+      <li>The editable area: <code>role="textbox" aria-multiline="true"</code>, <code>aria-label="Text (Русский)"</code>, <code>lang</code> set to the tab's language, placeholder "Start writing…". Esc then Tab leaves the editor (Tab inside lists indents).</li>
+      <li><b>Link dialog</b> (confirm-modal styling, focus on Address): Address + Text. The hint explains shop paths vs other sites. <b>Remove link</b> appears when editing an existing link. Only <code>/…</code>, <code>https://</code>, <code>http://</code>, <code>mailto:</code>, <code>tel:</code> are accepted.</li>
+      <li><b>Image dialog</b>: upload (jpg/png/webp, 5 MB), "Description for screen readers" (required unless "Decorative image" is ticked), optional caption. Images are stored under <code>website/posts/{id}/</code> and inserted as <code>&lt;figure&gt;&lt;img&gt;&lt;figcaption&gt;</code>. Each language tab holds its own images; "Start from the Uzbek text" copies the references.</li>
+      <li>Paste from Word or other sites is cleaned to the allowlist on the client (Tiptap schema), and then <b>always</b> sanitized on the server.</li>
+      <li>Server allowlist: <code>p h2 h3 strong em ul ol li blockquote a[href] img[src alt] figure figcaption br</code>. On <code>a</code>, only the schemes above; external links get <code>rel="noopener nofollow" target="_blank"</code>. On <code>img</code>, only <code>src</code> on our own storage disk; anything else is dropped. Nothing else is kept: no classes, styles or iframes.</li>
+      <li>The Tiptap state syncs to Livewire on blur and before save (no per-keystroke round trips). An editor change marks the form dirty for <code>x-crm.unsaved-guard</code> (dispatch the same "typed" signal as <code>track-input</code>).</li>
+      <li>The footer shows words and reading time ("412 words · about 2 min read"). Reading time is shown on the shop article page.</li>
+    </ul>
+
+    <h3>6. Pages</h3>
+    <ul>
+      <li>A fixed set seeded by key (<code>about, delivery, contacts, warranty, privacy</code>), with fixed routes registered per language. No create or delete. Fields: per-language title, body, SEO title, SEO description; status published|hidden. The address is read-only with a lock icon.</li>
+      <li>The shop footer links only to published pages. A hidden page returns 404. A language that is not complete returns 404 in that language, and its footer link is left out there.</li>
+      <li>On Contacts, the phone, address and hours come from Company details and render above the text. The editor shows an info line with a link to <code>crm.settings</code> (shown only with <code>settings.manage</code>).</li>
+    </ul>
+
+    <h3>7. Appearance: theme picker</h3>
+    <ul>
+      <li>A radio group over <code>config('shop.themes')</code>. Each card draws a small static preview with that theme's tokens (header, dark hero, accent button, 2 product cards with a badge, price and link): mylabel "Warm light, orange brand (default)", charcoal "Dark, orange brand", slate "Cool light, blue accent". The preview is <code>aria-hidden</code>.</li>
+      <li>Apply → confirm-modal: "Switch the shop to Charcoal? Every visitor sees the new look right away. You can switch back at any time." Save through <code>Setting</code> (the cache is forgotten). Then a role=status notice "Shop theme changed to Charcoal". No unsaved guard is needed (a single action).</li>
+      <li>Preview on the shop: <code>?theme_preview=</code>, honoured only for a signed-in user with <code>website.view</code>; it has a top bar "Theme preview: Charcoal · Close preview" and is never cached.</li>
+    </ul>
+
+    <h3>8. Home badge tabs: recommendation</h3>
+    <p><b>Recommended: driven purely by product badges, with no CRM settings.</b> A tab shows visible products (<code>Catalog::whereVisible()</code>) with that badge, in the category "popular" order (order lines in 12 months, ties newest), up to 12. A tab with no products is hidden. When all three are empty the whole block is hidden. Reasons:</p>
+    <ul>
+      <li>Staff already curate the block when they set a badge. A second "products per tab / on-off" setting means two places to look when the home page looks wrong.</li>
+      <li>"Hide when empty" covers the only real off-switch need. To hide the block, remove the badges, which also keeps cards and the home page consistent.</li>
+      <li>Badges become editable in S7 (Products screen). Until then the seeded badges drive it. Appearance shows a read-only status table (tab, products with the badge, what the home page shows) so admins can see why a tab is missing.</li>
+    </ul>
+    <p>If the user wants a switch later, the cheapest addition is one on/off for the whole block (setting <code>shop.home_badge_tabs</code>), not per-tab counts.</p>
+
+    <h3>9. Shared states</h3>
+    <ul>
+      <li><b>Empty</b> (<code>x-crm.empty-state</code>): Banners "No slides yet. Until you add one, the home page shows its standard top block." + New slide. Posts "No posts yet. News, articles and client cases you write here appear on the shop." + New post. Filtered: "No posts match" + Clear filters. Home tabs: "No products have a badge yet. The block is hidden on the home page."</li>
+      <li><b>Unsaved guard</b>: <code>x-crm.unsaved-guard</code> with <code>track-input</code> on the slide form, the post/page editor and nothing else. Search boxes are inside <code>data-guard-ignore</code>. Switching language tabs keeps everything in the form, so it is not a navigation. The command bar shows "Unsaved changes" (warn colour) once dirty, and "Saved 14:05" after a save.</li>
+      <li><b>Errors</b>: a <code>role="alert"</code> summary at the top with links to fields. If an error is in another language tab, the link switches to that tab and focuses the field. Each tab with an error gets a red dot plus sr text "has errors". Inline errors use <code>aria-invalid</code> + <code>aria-describedby</code>, as in Categories.</li>
+      <li><b>Saved</b>: a green notice at the top plus an sr-only <code>role="status"</code> (Categories pattern), and the status text in the command bar so it is visible near the button.</li>
+      <li><b>Uploading</b>: a progress line in the upload slot. Save is disabled while an upload runs ("Wait for the upload to finish").</li>
+    </ul>
+
+    <h3>10. Phones (360px)</h3>
+    <ul>
+      <li>Lists: cards (<code>@container</code> below 56rem, as Offers and Categories). Toolbar: full-width search, then the Type and Status selects (16px), then the dashed chip. 44px targets everywhere.</li>
+      <li>Slide form: a Form | Preview switch (<code>role="tablist"</code>), as the template editor does. Post editor: a single column (content, Publishing, Cover, Address, Case details, then a Delete card).</li>
+      <li>The sticky command bar holds the main button plus Preview (or Cancel). The status message wraps above them. Destructive actions are never in the sticky bar on phones; they go in a final "Delete" card. (A small system change: on desktop they stay at the far right of the bar, as in Categories.)</li>
+      <li>Confirm and link/image dialogs become bottom sheets (existing confirm-modal behaviour). Inputs are 16px.</li>
+    </ul>
+
+    <h3>11. Accessibility &amp; keyboard</h3>
+    <ul>
+      <li>Language tabs: <code>role="tablist"</code>, arrow keys, <code>aria-selected</code>. The completeness mark is text ("Complete / Incomplete / Empty"), not only colour. Phones show a coloured dot plus sr text.</li>
+      <li>Language chips in lists carry sr text ("Russian: missing"). The struck-through style is never the only signal (the "Missing translation" filter and the tab marks exist too).</li>
+      <li>Move buttons, upload Replace/Remove and toolbar buttons all have visible text or <code>aria-label</code> + a tooltip. There are no icon-only controls without a name.</li>
+      <li>Dialogs: focus goes to the first field (link/image) or to Cancel (delete/unpublish/apply). The Tab key is trapped, Esc closes, and focus returns to the opener.</li>
+      <li>All inputs in a language tab carry <code>lang</code>. Counters are linked with <code>aria-describedby</code>, and only the over-limit state is announced (polite).</li>
+    </ul>
+
+    <h3>12. Reused vs new</h3>
+    <ul>
+      <li>Reused: <code>x-crm.confirm-modal</code>, <code>x-crm.unsaved-guard</code>, <code>x-crm.empty-state</code>, <code>x-crm.badge</code>, <code>x-crm.icon</code>, <code>x-crm.copy-toast</code> (copying a post URL), the Categories input/card/command-bar classes, the template-editor language tabs and preview column, and the Offers/Categories list toolbar, chips and cards.</li>
+      <li>New (propose them as shared components): <code>x-crm.lang-chips</code> (UZ/RU/EN completeness chips, also usable for categories later), <code>x-crm.image-upload</code> (slot with preview, size/weight, Replace/Remove, size warning), and <code>x-crm.rich-text</code> (Tiptap + toolbar + link/image dialogs). Tiptap is loaded only on those pages (dynamic import), never in the shop bundle.</li>
+    </ul>
+
+    <h3>13. Hand-off notes for the shop side (ecommerce-frontend-designer)</h3>
+    <ul>
+      <li>Hero slider replaces the static home <code>.hero</code> only when at least one slide is live in the current language. Otherwise the current hero stays. The label and SaaS banners are unchanged.</li>
+      <li>Slide layout assumed by the CRM preview: desktop image 3:1 with the text in a solid dark panel on the left (about 45%, theme <code>--c-dark</code> / <code>--c-on-dark</code>, accent button); phone image 4:3 with the panel below it. Text is never placed on the photo.</li>
+      <li>Slider accessibility: previous/next buttons and dot buttons; autoplay 7 s that pauses on hover/focus; no autoplay with <code>prefers-reduced-motion</code>; a visible Pause button; slides are <code>aria-roledescription="slide"</code> "2 of 4".</li>
+      <li>Article/page templates style only the allowlisted tags. The home news tabs drop "Video" unless the user adds a video type (see Q6).</li>
+    </ul>
+
+    <h3>14. Data sketch (developer's call)</h3>
+    <ul>
+      <li><code>banners</code> (auto-increment; not a business document): translatable columns as JSON per locale, images as paths, <code>is_enabled</code>, <code>starts_on</code>, <code>ends_on</code>, <code>position</code>, <code>created_by</code>/<code>updated_by</code>.</li>
+      <li><code>posts</code> + <code>post_translations</code> (locale, title, summary, body, seo_title, seo_description), so that search across languages and the "missing translation" filter are plain queries. <code>pages</code> + <code>page_translations</code> the same way. <code>updated_by</code> feeds the "Updated" column. Composite index <code>(status, published_at)</code> on posts. Add morph aliases only if the models become morphable.</li>
+    </ul>
+
+    <h3>15. Open questions for the user (each with a recommended default)</h3>
+    <div class="q"><b>Q1. Sidebar place.</b> Put "Website" between Operations and Integrations? <i>Default: yes.</i> It is a business content group, so it sits above the technical ones.</div>
+    <div class="q"><b>Q2. Max-5 rule.</b> Count every slide that is on and not ended, including scheduled ones? The alternative is to allow more as long as no single day shows more than 5. <i>Default: the simple count.</i> It is easier to understand, and a campaign can be prepared turned off.</div>
+    <div class="q"><b>Q3. Phone image.</b> Required, or optional with a warning (phones then show the desktop image cropped to 4:3 from the centre)? <i>Default: optional with a warning</i> and a "No phone image" badge in the list.</div>
+    <div class="q"><b>Q4. Banner without Russian/English text.</b> Hide the slide in that language (as posts do), or show the Uzbek text? <i>Default: hide.</i> If no slide is left for that language, the standard hero shows.</div>
+    <div class="q"><b>Q5. Client case extras.</b> Cases get an optional client name and an industry from a fixed list (Retail, Warehouse, Pharmacy, Manufacturing, Logistics, Other), which feeds the shop's industry filter. Key figures ("24 TSD, −40% time") are left out. <i>Default: client name + industry, no key figures.</i></div>
+    <div class="q"><b>Q6. "Video" tab</b> in the shop's news block (in the shop mockup but not in the S6 decision). <i>Default: drop it in S6.</i> Video can come later as a post type with a YouTube link.</div>
+    <div class="q"><b>Q7. Page set.</b> About us, Delivery, Contacts, Warranty and service, Privacy policy? <i>Default: these five, seeded hidden with placeholder uz text except Contacts.</i></div>
+    <div class="q"><b>Q8. Home badge tabs.</b> Purely badge-driven, with no settings (see §8)? <i>Default: yes.</i></div>
+    <div class="q"><b>Q9. Theme preview on the live shop</b> for signed-in staff (<code>?theme_preview=</code>)? <i>Default: yes</i>, website.view only and never stored.</div>
+    <div class="q"><b>Q10. Delete.</b> Posts are soft-deleted with no restore screen; banners are hard-deleted with their images. <i>Default: as stated.</i></div>
+    <div class="q"><b>Q11. Changing the slug of a published post.</b> A warning only, with no redirect, until production? <i>Default: yes</i> (same as the S2 size slugs). Add redirects before go-live (S17).</div>
+    <div class="q"><b>Q12. Summary field</b> for cards (per language, optional, falls back to the first paragraph). <i>Default: include it.</i></div>
+  </div>
+</section>
+
+<script>
+/* ================= Icons ================= */
+const P = {
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>', close:'<path d="M6 6l12 12M18 6 6 18"/>', search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>', chev:'<path d="m9 6 6 6-6 6"/>', down:'<path d="m6 9 6 6 6-6"/>', up:'<path d="m18 15-6-6-6 6"/>',
+  ext:'<path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>', check:'<path d="M20 6 9 17l-5-5"/>',
+  trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>', img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5L5 20"/>',
+  news:'<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7M7 17h4"/>', file:'<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/>',
+  palette:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A4.7 4.7 0 0 0 21 9.7C21 6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
+  bold:'<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>', italic:'<path d="M19 4h-9M14 20H5M15 4 9 20"/>',
+  ul:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  ol:'<path d="M10 6h10M10 12h10M10 18h10M4 4h1v4M4 14h2l-2 3h2"/>', quote:'<path d="M7 7h4v4c0 3-1.5 5-4 6M15 7h4v4c0 3-1.5 5-4 6"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>', redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', save:'<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7M8 21v-7h8v7"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', warn:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', desk:'<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', mob:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+};
+const ic = (n, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+/* ================= Shell (as orders-and-contracts.html, + Website group) ================= */
+const NAV = [
+  ['Overview', [['dashboard','Dashboard']]], ['Leads', [['leads','Leads']]],
+  ['Catalog', [['categories','Categories'],['products','Products'],['brands','Brands'],['price-types','Price types']]],
+  ['Sales', [['customers','Customers'],['registrations','Registrations'],['price-agreements','Price agreements'],['offers','Offers'],['orders','Orders'],['deliveries','Deliveries'],['tenders','Tenders']]],
+  ['Operations', [['tasks','Tasks'],['payments','Payments',1],['invoices','Client invoicing',1],['refunds','Refunds',1]]],
+  ['Website', [['w-banners','Banners','','img'],['w-posts','Posts','','news'],['w-pages','Pages','','file'],['w-appearance','Appearance','','palette']], 'new'],
+  ['Integrations', [['sync-1c','1C sync'],['telegram','Telegram']]],
+  ['Team', [['users','Users & roles'],['settings','Settings']]],
+];
+const NAV_GO = {'w-banners':'b1','w-posts':'p1','w-pages':'pg','w-appearance':'ap'};
+function buildShell(shell, idx) {
+  const active = shell.dataset.active, phone = shell.classList.contains('ph'), navId = 'nav-' + idx;
+  const top = document.createElement('header'); top.className = 'top';
+  top.innerHTML = `${phone ? `<button type="button" class="burger" aria-expanded="false" aria-controls="${navId}" aria-label="Open menu">${ic('menu', 20)}</button>` : ''}
+    <div class="search">${ic('search', 15)}<span>Search…</span></div>
+    <div class="right">${phone ? `<button class="iconbtn" type="button" aria-label="Search">${ic('search', 18)}</button>` : ''}<button class="iconbtn bell" type="button" aria-label="Notifications">${ic('bell', 17)}</button><span class="avatar" aria-label="My profile">BT</span></div>`;
+  shell.prepend(top);
+  const nav = document.createElement('aside'); nav.className = 'nav'; nav.id = navId; nav.setAttribute('aria-label', 'Main menu');
+  nav.innerHTML = `<div class="brand"><span class="mark">ML</span>MyLabel CRM<button type="button" class="iconbtn nclose" aria-label="Close menu">${ic('close', 18)}</button></div>
+    <nav aria-label="Sections">${NAV.map(([g, items, mark], gi) => {
+      const open = items.some(i => i[0] === active) || g === 'Website';
+      return `<div class="ngrp ${mark === 'new' ? 'mk-new' : ''}"><button type="button" aria-expanded="${open}" aria-controls="${navId}-g${gi}">${g}${ic('chev', 12)}</button><div id="${navId}-g${gi}" ${open ? '' : 'hidden'}>${
+        items.map(([k, label, soon, icn]) => soon ? `<div class="nitem soon" aria-disabled="true">${esc(label)}<span class="tag">soon</span></div>` : `<a class="nitem" href="#${NAV_GO[k] || ''}" ${NAV_GO[k] ? '' : 'onclick="return false"'} ${k === active ? 'aria-current="page"' : ''}>${icn ? ic(icn, 17) : ''}${esc(label)}</a>`).join('')
+      }</div></div>`;
+    }).join('')}</nav>
+    <div class="me"><span class="avatar">BT</span><div><div class="n">Bobur Tursunov</div><div class="r">Admin</div></div></div>`;
+  shell.append(nav);
+  const ov = document.createElement('div'); ov.className = 'nav-ov'; shell.append(ov);
+  nav.querySelectorAll('.ngrp > button').forEach(b => b.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open); document.getElementById(b.getAttribute('aria-controls')).hidden = !open;
+  }));
+  if (!phone) { return; }
+  const btn = top.querySelector('.burger'), main = shell.querySelector('.main');
+  const setOpen = (open, focus = true) => {
+    shell.classList.toggle('nav-open', open); btn.setAttribute('aria-expanded', open);
+    main.inert = open; top.inert = open; nav.inert = !open;
+    if (focus) { (open ? (nav.querySelector('[aria-current=page]') || nav.querySelector('.nclose')) : btn).focus({preventScroll:true}); }
+    if (open) { const cur = nav.querySelector('[aria-current=page]'), sc = nav.querySelector('nav'); if (cur) { sc.scrollTop = Math.max(0, cur.offsetTop - sc.offsetTop - 120); } }
+  };
+  shell._setOpen = setOpen;
+  btn.addEventListener('click', () => setOpen(true));
+  nav.querySelector('.nclose').addEventListener('click', () => setOpen(false));
+  ov.addEventListener('click', () => setOpen(false));
+  shell.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && shell.classList.contains('nav-open')) { e.stopPropagation(); setOpen(false); }
+    if (e.key === 'Tab' && shell.classList.contains('nav-open')) { trap(e, nav); }
+    const cm = shell.querySelector(':scope > .cm');
+    if (cm && e.key === 'Tab') { trap(e, cm.querySelector('.cm-box')); }
+  });
+  setOpen(false, false);
+}
+function trap(e, box) {
+  const f = [...box.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex="0"]')].filter(x => x.offsetParent !== null);
+  if (!f.length) { return; }
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
+
+/* ================= Helpers ================= */
+const TODAY = '2026-11-04';
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtD = d => { if (!d) { return ''; } const [y, m, dd] = d.split('-'); return `${+dd} ${MON[m - 1]} ${y}`; };
+const L3 = ['uz','ru','en'];
+const NATIVE = {uz:'Oʻzbekcha', ru:'Русский', en:'English'};
+const LN = {uz:'Uzbek', ru:'Russian', en:'English'};
+const STXT = {full:'complete', part:'incomplete', none:'missing'};
+const CTXT = {full:'Complete', part:'Incomplete', none:'Empty'};
+const badge = (tone, t) => `<span class="badge ${tone}">${t}</span>`;
+const langChips = st => `<span class="langs">${L3.map(l => `<span class="lang ${st[l]}" title="${LN[l]}: ${STXT[st[l]]}">${l.toUpperCase()}<span class="sr">: ${LN[l]} ${STXT[st[l]]}</span></span>`).join('')}</span>`;
+const head = (crumb, title, intro, actions = '') => `<div class="pagehead"><div><div class="crumb">${crumb}</div><h1 class="h1">${title}</h1>${intro ? `<p class="intro">${intro}</p>` : ''}</div>${actions}</div>`;
+function langTabs(scr, cur, st, idp, ph, errs = {}) {
+  return `<div class="ltabs" role="tablist" aria-label="Language">${L3.map(l => `<button type="button" role="tab" id="${idp}-t-${l}" aria-controls="${idp}-panel" aria-selected="${l === cur}" tabindex="${l === cur ? 0 : -1}" data-act="${scr}:lang:${l}" lang="${l}">${ph ? l.toUpperCase() : NATIVE[l]}${l === 'uz' ? '<span class="req" aria-hidden="true">*</span>' : ''}${ph ? `<span class="dot ${st[l]}" aria-hidden="true"></span><span class="sr">${CTXT[st[l]]}</span>` : `<span class="cnt ${st[l]}">${CTXT[st[l]]}</span>`}${errs[l] ? `<span class="dot" style="background:var(--red)" aria-hidden="true"></span><span class="sr">has errors</span>` : ''}</button>`).join('')}</div>`;
+}
+const cnt = (v, max, warnAt) => { const n = (v || '').length; const over = warnAt ? n > warnAt : n > max; return `<span class="ctr ${over ? 'over' : ''}">${n} / ${warnAt || max}</span>`; };
+function modal(id, title, body, foot) {
+  return `<div class="cm" role="dialog" aria-modal="true" aria-labelledby="${id}"><div class="cm-ov" data-act="${id.split('-')[0]}:close"></div><div class="cm-box"><div class="cm-hd"><h3 id="${id}">${title}</h3><button type="button" class="iconbtn" aria-label="Close" data-act="${id.split('-')[0]}:close">${ic('close', 16)}</button></div><div class="cm-bd">${body}</div><div class="cm-ft">${foot}</div></div></div>`;
+}
+const S = {
+  b1:{state:'normal', order:[1,2,3,4,6]},
+  b2:{state:'edit', lang:'ru', plang:'ru', pmode:'desk', tab:'form'},
+  p1:{state:'normal', status:'all', type:'', miss:false},
+  p2:{state:'edit', lang:'uz', status:'published', type:'article'},
+  pg:{state:'list', lang:'uz', status:'published'},
+  ap:{state:'normal', current:'mylabel', pick:'charcoal'},
+};
+
+/* ================= Data ================= */
+const G = {
+  1:'linear-gradient(115deg,#2b2f36 0%,#3a3f47 40%,#c2500f 85%,#F26B1D 100%)',
+  2:'linear-gradient(115deg,#1e2430 0%,#475569 55%,#94a3b8 100%)',
+  3:'linear-gradient(115deg,#14532d 0%,#15803d 50%,#86efac 100%)',
+  4:'linear-gradient(115deg,#7c2d12 0%,#F26B1D 55%,#fde68a 100%)',
+  5:'linear-gradient(115deg,#3f3f46 0%,#71717a 100%)',
+  6:'linear-gradient(115deg,#1e3a8a 0%,#2563eb 55%,#93c5fd 100%)',
+};
+const BANNERS = [
+  {id:1, t:{uz:'Zebra ZD421t — yangi partiya omborda', ru:'Zebra ZD421t — новая партия на складе', en:'Zebra ZD421t — new batch in stock'}, x:{uz:'203 va 300 dpi, Wi-Fi va Bluetooth bilan. Rasmiy kafolat 2 yil.', ru:'203 и 300 dpi, с Wi-Fi и Bluetooth. Официальная гарантия 2 года.', en:'203 and 300 dpi, Wi-Fi and Bluetooth. 2-year official warranty.'}, b:{uz:'Koʻrish', ru:'Смотреть', en:'View'}, link:'/catalog/label-printers', from:'2026-10-20', to:'2026-11-30', on:true, phone:true},
+  {id:2, t:{uz:'Wax, wax-resin va resin ribbonlar omborda', ru:'Риббоны wax, wax-resin и resin на складе', en:''}, x:{uz:'Stol va sanoat printerlari uchun, IN va OUT oʻralishda.', ru:'Для настольных и промышленных принтеров, намотка IN и OUT.', en:''}, b:{uz:'Ribbonlarni koʻrish', ru:'', en:''}, link:'/catalog/ribbons', from:null, to:null, on:true, phone:true},
+  {id:3, t:{uz:'«Asl belgisi» markirovkasi uchun tayyor yechim', ru:'Готовое решение для маркировки «Asl belgisi»', en:'Ready kit for “Asl belgisi” marking'}, x:{uz:'2D skaner, printer, dastur va 1C bilan sozlash — bir joyda.', ru:'2D-сканер, принтер, ПО и настройка с 1С — в одном месте.', en:'2D scanner, printer, software and 1C setup in one place.'}, b:{uz:'Batafsil', ru:'Подробнее', en:'Learn more'}, link:'/service', from:'2026-09-01', to:null, on:true, phone:false},
+  {id:4, t:{uz:'Yangi yil: etiketkalarga 10% chegirma', ru:'Новый год: скидка 10% на этикетки', en:''}, x:{uz:'15-dekabrdan 10-yanvargacha barcha MyLabel etiketkalariga.', ru:'С 15 декабря по 10 января на все этикетки MyLabel.', en:''}, b:{uz:'Etiketkalar', ru:'Этикетки', en:''}, link:'/catalog/labels', from:'2026-12-15', to:'2027-01-10', on:true, phone:true},
+  {id:5, t:{uz:'Kuzgi chegirmalar: chek printerlari', ru:'Осенние скидки: чековые принтеры', en:''}, x:{uz:'', ru:'', en:''}, b:{uz:'Koʻrish', ru:'Смотреть', en:''}, link:'/catalog/receipt', from:'2026-09-15', to:'2026-10-31', on:true, phone:true},
+  {id:6, t:{uz:'Serverni ijaraga oling — narxni oʻzingiz hisoblang', ru:'Аренда сервера — посчитайте цену сами', en:''}, x:{uz:'VPS, 1C hosting va zaxira nusxa. Oyiga 286 000 soʻmdan.', ru:'VPS, хостинг 1С и резервные копии. От 286 000 сум в месяц.', en:''}, b:{uz:'Hisoblash', ru:'Рассчитать', en:''}, link:'/catalog/cloud', from:null, to:null, on:false, phone:true},
+];
+const bStatus = b => !b.on ? 'off' : (b.to && b.to < TODAY) ? 'ended' : (b.from && b.from > TODAY) ? 'scheduled' : 'live';
+const bBadge = b => ({live:badge('ok','Live'), scheduled:badge('info','Scheduled'), off:badge('muted','Off'), ended:badge('muted','Ended')})[bStatus(b)];
+const bDates = b => !b.from && !b.to ? 'Always' : b.from && b.to ? `${fmtD(b.from)} – ${fmtD(b.to)}` : b.from ? `From ${fmtD(b.from)}` : `Until ${fmtD(b.to)}`;
+const bLang = b => Object.fromEntries(L3.map(l => [l, !b.t[l] ? 'none' : (b.link && !b.b[l]) ? 'part' : 'full']));
+
+/* ================= 1 · Banners list ================= */
+function slotsMeter(n) {
+  return `<span class="slots ${n >= 5 ? 'full' : ''}"><span class="bar" aria-hidden="true">${[0,1,2,3,4].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>${n} of 5 places used</span>`;
+}
+function rB1(ph) {
+  const st = S.b1.state, manage = st !== 'view';
+  let list = BANNERS.map(b => ({...b}));
+  if (st === 'full') { list.find(b => b.id === 6).on = true; }
+  if (st === 'empty') { list = []; }
+  const top = list.filter(b => ['live','scheduled'].includes(bStatus(b))).sort((a, b) => S.b1.order.indexOf(a.id) - S.b1.order.indexOf(b.id));
+  const rest = list.filter(b => !top.includes(b));
+  const acts = manage ? `<a class="btn pri" href="#b2" data-act="b2:go:new">${ic('plus', 15)} New slide</a>` : '';
+  let h = head('Website / Banners', 'Banners', 'Slides of the home page slider. Up to 5 can be on at a time; the shop shows the live ones in this order.', acts);
+  if (st === 'view') { h += `<div class="alert muted" style="margin-bottom:14px">View only. Changing slides needs the <b>website.manage</b> permission.</div>`; }
+  if (st === 'full') { h += `<div class="alert info" style="margin-bottom:14px">The slider is full: 5 of 5 places used. A new slide is saved turned off until a place frees up (turn one off, or wait for one to end).</div>`; }
+  h += `<p class="sr" role="status" id="b1-live-${ph ? 'p' : 'd'}"></p>`;
+  if (!list.length) {
+    return h + `<div class="card"><div class="empty">${ic('img', 40)}<b>No slides yet</b><p>Until you add one, the home page shows its standard top block. Label and server banners further down are not affected.</p>${manage ? `<a class="btn pri" href="#b2" data-act="b2:go:new">${ic('plus', 15)} New slide</a>` : ''}</div></div>`;
+  }
+  const mv = (b, i) => manage ? `<span class="mv"><button type="button" class="mvb" data-act="b1:mv:${b.id},-1" ${i === 0 ? 'disabled' : ''} aria-label="Move “${esc(b.t.uz)}” up">${ic('up', 15)}</button><button type="button" class="mvb" data-act="b1:mv:${b.id},1" ${i === top.length - 1 ? 'disabled' : ''} aria-label="Move “${esc(b.t.uz)}” down">${ic('down', 15)}</button></span>` : '';
+  const flags = b => `${langChips(bLang(b))}${!b.phone ? ' ' + badge('warn', 'No phone image') : ''}`;
+  const title = b => `<a class="tlink" href="#b2" data-act="b2:go:${b.id === 6 ? 'limit' : 'edit'}">${esc(b.t.uz)}</a>`;
+  if (ph) {
+    const card = (b, i, ordered) => `<li class="bcard">${ordered ? `<span class="ord">${i + 1}</span>` : ''}<div class="body"><span class="thumb" style="width:100%;height:auto;aspect-ratio:3/1;background:${G[b.id]}">${ic('img', 18)}</span>${title(b)}<div class="meta">${bBadge(b)}<span>${bDates(b)}</span></div><div class="meta">${flags(b)}</div></div>${ordered ? mv(b, i) : ''}</li>`;
+    return h + `<div class="card" style="overflow:hidden"><div class="grp-h">On the slider ${slotsMeter(top.length)}</div><ul class="clist">${top.map((b, i) => card(b, i, true)).join('')}</ul>${rest.length ? `<div class="grp-h">Off or ended (${rest.length})</div><ul class="clist">${rest.map(b => card(b, 0, false)).join('')}</ul>` : ''}</div>`;
+  }
+  const row = (b, i, ordered) => `<tr><td class="num" style="width:56px;font-weight:700;color:var(--ink-soft)">${ordered ? i + 1 : '—'}</td><td><div class="srow"><span class="thumb" style="background:${G[b.id]}">${ic('img', 14)}</span><div style="min-width:0">${title(b)}<div class="tsub mono">${b.link || 'No link'}</div></div></div></td><td>${flags(b)}</td><td class="num">${bDates(b)}</td><td>${bBadge(b)}</td><td class="r" style="width:90px">${ordered ? mv(b, i) : ''}</td></tr>`;
+  const thead = `<thead><tr><th>Order</th><th>Slide</th><th>Languages</th><th>Shown</th><th>Status</th><th><span class="sr">Move</span></th></tr></thead>`;
+  return h + `<div class="card" style="overflow:hidden">
+    <div class="grp-h">On the slider <span class="x">· live and scheduled, in slider order</span><span style="margin-left:auto">${slotsMeter(top.length)}</span></div>
+    <table class="tbl">${thead}<tbody>${top.map((b, i) => row(b, i, true)).join('')}</tbody></table>
+    ${rest.length ? `<div class="grp-h">Off or ended (${rest.length}) <span class="x">· not on the shop; open one and turn it on to use it again</span></div><table class="tbl"><tbody>${rest.map(b => row(b, 0, false)).join('')}</tbody></table>` : ''}
+    <div class="pager"><span>${list.length} slides</span><span>Today: ${fmtD(TODAY)} (Tashkent)</span></div></div>`;
+}
+
+/* ================= 2 · Banner form ================= */
+function upl(kind, has, g, ph, manage) {
+  const desk = kind === 'desk';
+  const hint = desk ? '3:1 · recommended 2400 × 800, at least 1440 × 480 · jpg, png, webp, up to 5 MB' : '4:3 · recommended 1200 × 900 · optional: without it phones show the desktop image cropped to the centre';
+  if (has) {
+    return `<div class="upl"><span class="pv ${desk ? '' : 'r43'}" style="background:${g};color:rgba(255,255,255,.7)">${ic('img', 18)}</span><div class="meta"><b>${desk ? 'ribbons-desktop.webp' : 'ribbons-phone.webp'}</b>${desk ? '2400 × 800 · 412 KB' : '1200 × 900 · 188 KB'}</div>${manage ? `<div class="acts"><button type="button" class="btn sm" aria-label="Replace ${desk ? 'desktop' : 'phone'} image">Replace…</button><button type="button" class="btn sm dng" aria-label="Remove ${desk ? 'desktop' : 'phone'} image">Remove</button></div>` : ''}</div>`;
+  }
+  return `<div class="upl"><span class="pv ${desk ? '' : 'r43'}">${ic('img', 20)}</span><div class="meta"><b>No image</b>${hint}</div>${manage ? `<div class="acts"><button type="button" class="btn sm" id="${ph ? 'p' : 'd'}-b2-${kind}">Choose image…</button></div>` : ''}</div>`;
+}
+function slideHtml(b, lang, mode) {
+  if (!b.t[lang]) { return `<div class="sl-miss">${b.t.uz || b.t.ru ? `<b>Hidden for ${LN[lang]} visitors</b><br>This slide has no ${LN[lang]} title yet, so ${LN[lang]} visitors don't see it.` : 'Fill in the title to see the preview.'}</div>`; }
+  const g = G[b.id] || G[1];
+  const panel = `<div class="sl-panel" lang="${lang}"><div class="sl-t">${esc(b.t[lang])}</div>${b.x[lang] ? `<p>${esc(b.x[lang])}</p>` : '<p></p>'}${b.link && b.b[lang] ? `<span class="sl-btn">${esc(b.b[lang])} →</span>` : b.link ? `<span class="crop-note" style="display:inline-block">Button text missing in ${LN[lang]}</span>` : ''}</div>`;
+  if (mode === 'desk') { return `<div class="sl sl-d" style="background:${g}">${panel}<div class="sl-dots"><i class="on"></i><i></i><i></i><i></i></div></div>`; }
+  return `<div class="sl sl-p"><div class="sl-img" style="background:${g}"></div>${panel}</div>${b.phone ? '' : '<div class="crop-note" style="max-width:300px;margin:0 auto">No phone image: phones show the desktop image cropped to the centre.</div>'}`;
+}
+function rB2(ph) {
+  const st = S.b2.state, u = (ph ? 'p' : 'd') + '-b2', manage = st !== 'view';
+  const isNew = st === 'new' || st === 'errors';
+  let b;
+  if (st === 'new') { b = {id:0, t:{uz:'',ru:'',en:''}, x:{uz:'',ru:'',en:''}, b:{uz:'',ru:'',en:''}, link:'', from:null, to:null, on:true, phone:false, desk:false}; }
+  else if (st === 'errors') { b = {id:4, t:{uz:'',ru:'Скидка 10% на этикетки',en:''}, x:{uz:'',ru:'',en:''}, b:{uz:'',ru:'',en:''}, link:'/catalog/labels', from:'2026-12-15', to:'2026-12-01', on:true, phone:false, desk:false}; }
+  else if (st === 'limit') { b = {...BANNERS[5], on:true, desk:true}; }
+  else { b = {...BANNERS[1], desk:true}; }
+  const L = S.b2.lang, lst = bLang(b);
+  const errs = st === 'errors' ? {uz:true, ru:true} : {};
+  const name = isNew ? 'New slide' : b.t.uz;
+  let h = head(`Website / <a href="#b1">Banners</a> / ${esc(isNew ? 'New slide' : b.t.uz)}`, esc(name), '', isNew ? '' : `<div style="display:flex;gap:8px;align-items:center">${bBadge(b)}</div>`);
+  if (st === 'view') { h += `<div class="alert muted" style="margin-bottom:14px">View only. Changing slides needs the <b>website.manage</b> permission.</div>`; }
+  if (st === 'errors') {
+    h += `<div class="alert bad" role="alert" style="margin-bottom:14px"><b>Fix 4 problems to save the slide:</b><ul>
+      <li><a href="#${u}-dimg">Desktop image is required.</a></li>
+      <li><a href="#${u}-t" data-act="b2:lang:uz">Title (Oʻzbekcha) is required.</a></li>
+      <li><a href="#${u}-btn" data-act="b2:lang:ru">Button text (Русский) is required because the slide has a link.</a></li>
+      <li><a href="#${u}-to">“To” can't be before “From” (15 Dec 2026).</a></li></ul></div>`;
+  }
+  if (st === 'limit') {
+    h += `<div class="alert bad" role="alert" style="margin-bottom:14px"><b>The slide wasn't saved.</b> The home slider can show at most 5 slides, and 5 are already on. <a href="#${u}-on">Go to “Show this slide”</a></div>`;
+  }
+  const ro = manage ? '' : 'readonly';
+  const v = (k) => esc(b[k][L]);
+  const textCard = `<section class="card f" aria-labelledby="${u}-txt"><div class="card-h"><div><h2 id="${u}-txt">Text</h2><div class="sub">Uzbek is required. A slide is shown in a language only when it has a title in that language.</div></div></div>
+    <div class="card-b">${langTabs('b2', L, lst, u, ph, errs)}
+      <div id="${u}-panel" role="tabpanel" aria-labelledby="${u}-t-${L}" style="display:flex;flex-direction:column;gap:12px">
+        <div><label for="${u}-t">Title${L === 'uz' ? '<span class="req" aria-hidden="true">*</span>' : ''} ${cnt(b.t[L], 80)}</label><input type="text" id="${u}-t" lang="${L}" maxlength="80" value="${v('t')}" ${ro} ${errs.uz && L === 'uz' ? `aria-invalid="true" aria-describedby="${u}-t-e"` : ''}>${errs.uz && L === 'uz' ? `<div class="e" id="${u}-t-e">Title (Oʻzbekcha) is required.</div>` : ''}</div>
+        <div><label for="${u}-x">Text ${cnt(b.x[L], 160)}</label><textarea id="${u}-x" lang="${L}" maxlength="160" rows="2" ${ro}>${v('x')}</textarea></div>
+        <div><label for="${u}-btn">Button text ${cnt(b.b[L], 24)}</label><input type="text" id="${u}-btn" lang="${L}" maxlength="24" value="${v('b')}" ${ro} ${(lst[L] === 'part') ? `aria-invalid="true" aria-describedby="${u}-btn-e"` : ''}>${lst[L] === 'part' ? `<div class="e" id="${u}-btn-e">Needed because the slide has a link and a ${LN[L]} title.</div>` : `<div class="h">Leave empty only if the slide has no link.</div>`}</div>
+      </div>
+      <div style="border-top:1px dashed var(--line);padding-top:12px"><label for="${u}-link">Link <span style="font-weight:400;color:var(--ink-soft)">(all languages)</span></label><input type="url" class="mono" id="${u}-link" value="${esc(b.link)}" placeholder="/catalog/ribbons or https://…" ${ro} autocapitalize="off" spellcheck="false" aria-describedby="${u}-link-h">
+        <div class="h" id="${u}-link-h">A shop address such as <span class="mono">/catalog/ribbons</span> opens in the visitor's language (<span class="mono">/ru/catalog/ribbons</span>). A full <span class="mono">https://</span> address opens another site in a new tab.</div></div>
+    </div></section>`;
+  const imgCard = `<section class="card f" aria-labelledby="${u}-img"><div class="card-h"><div><h2 id="${u}-img">Images</h2><div class="sub">The same pictures in every language. Keep text out of the picture: the title and button are added by the shop.</div></div></div>
+    <div class="card-b"><div id="${u}-dimg"><span class="lbl">${ic('desk', 14)} Desktop image<span class="req" aria-hidden="true">*</span></span>${upl('desk', b.desk, G[b.id], ph, manage)}${st === 'errors' ? '<div class="e">Desktop image is required.</div>' : ''}</div>
+      <div><span class="lbl">${ic('mob', 14)} Phone image</span>${upl('mob', b.phone, G[b.id], ph, manage)}</div></div></section>`;
+  const used = st === 'limit' ? 5 : 4;
+  const showCard = `<section class="card f" aria-labelledby="${u}-show"><div class="card-h"><div><h2 id="${u}-show">Showing</h2><div class="sub">Whole days, Tashkent time. Empty dates mean from now / with no end.</div></div></div>
+    <div class="card-b">
+      <label class="check" for="${u}-on"><input type="checkbox" id="${u}-on" ${b.on ? 'checked' : ''} ${manage ? '' : 'disabled'} ${st === 'limit' ? `aria-invalid="true" aria-describedby="${u}-on-e"` : ''}><span>Show this slide on the shop<span class="h">A turned-off slide is kept here and doesn't use a slider place.</span></span></label>
+      ${st === 'limit' ? `<div class="alert bad" id="${u}-on-e">The home slider can show at most 5 slides. These 5 are already on:<ul>${BANNERS.slice(0, 4).map(x => `<li><a href="#b2" data-act="b2:go:edit">${esc(x.t.uz)}</a></li>`).join('')}<li><a href="#b2" data-act="b2:go:edit">Bahorgi aksiya: skanerlar</a></li></ul>Turn one of them off, or save this slide turned off.</div>` : `<div>${slotsMeter(isNew ? 4 : used)}</div>`}
+      <div class="g2"><div><label for="${u}-from">From</label><input type="date" id="${u}-from" value="${b.from || ''}" ${ro}></div>
+        <div><label for="${u}-to">To</label><input type="date" id="${u}-to" value="${b.to || ''}" ${ro} ${st === 'errors' ? `aria-invalid="true" aria-describedby="${u}-to-e"` : ''}>${st === 'errors' ? `<div class="e" id="${u}-to-e">“To” can't be before “From”.</div>` : ''}</div></div>
+    </div></section>`;
+  const pl = S.b2.plang, pm = S.b2.pmode;
+  const prev = `<div class="ed-prev" ${ph ? `role="tabpanel" id="${u}-pv"` : ''} ${ph && S.b2.tab !== 'preview' ? 'hidden' : ''}><div class="ph-h"><span><b style="color:var(--ink)">Preview</b> · shop theme <b style="color:var(--ink)">Mylabel</b></span>
+      <span style="display:flex;gap:6px;flex-wrap:wrap"><span class="mini-seg" role="group" aria-label="Preview language">${L3.map(l => `<button type="button" aria-pressed="${l === pl}" data-act="b2:plang:${l}">${l.toUpperCase()}</button>`).join('')}</span>
+      <span class="mini-seg" role="group" aria-label="Preview size"><button type="button" aria-pressed="${pm === 'desk'}" data-act="b2:pmode:desk">Desktop</button><button type="button" aria-pressed="${pm === 'phone'}" data-act="b2:pmode:phone">Phone</button></span></span></div>
+      ${slideHtml(b, pl, pm)}
+      <div class="hint">The shop rotates live slides every 7 s (paused on hover, focus and for reduced motion).</div></div>`;
+  const formCol = `<div class="col" ${ph ? `role="tabpanel" id="${u}-fm"` : ''} ${ph && S.b2.tab === 'preview' ? 'hidden' : ''}>${textCard}${imgCard}${showCard}
+    ${ph && !isNew && manage ? `<section class="card dz"><div class="card-b"><h2>Delete slide</h2><p>Removes it from the home page and deletes its images.</p><button type="button" class="btn dng" data-act="b2:st:delete">${ic('trash', 15)} Delete slide…</button></div></section>` : ''}</div>`;
+  h += ph ? `<div class="seg2" role="tablist" aria-label="Show"><button type="button" role="tab" aria-selected="${S.b2.tab !== 'preview'}" aria-controls="${u}-fm" data-act="b2:tab:form">Form</button><button type="button" role="tab" aria-selected="${S.b2.tab === 'preview'}" aria-controls="${u}-pv" data-act="b2:tab:preview">Preview</button></div>` : '';
+  h += `<div class="ed">${formCol}${ph ? prev : prev}</div>`;
+  const dirty = st === 'edit';
+  h += manage ? `<div class="cmdbar"><span class="msg ${dirty ? 'dirty' : ''}">${dirty ? 'Unsaved changes' : st === 'errors' || st === 'limit' ? 'Not saved' : ''}</span><button type="button" class="btn pri">${ic('save', 15)} ${isNew ? 'Create slide' : 'Save'}</button><a class="btn" href="#b1" data-act="b1:go:normal">Cancel</a>${!ph && !isNew ? `<button type="button" class="btn dng end" data-act="b2:st:delete">${ic('trash', 15)} Delete…</button>` : ''}</div>`
+    : `<div class="cmdbar"><a class="btn" href="#b1" data-act="b1:go:view">Back to banners</a></div>`;
+  let m = '';
+  if (st === 'delete') {
+    m = modal(`b2-m-${u}`, `Delete slide “${esc(b.t.uz)}”?`, `<p>It disappears from the home page right away, in every language. Its two images are deleted too. This can't be undone.</p>`,
+      `<button type="button" class="btn" data-act="b2:close" data-autofocus>Cancel</button><button type="button" class="btn dng-solid">${ic('trash', 15)} Delete slide</button>`);
+  }
+  return {main:h, modal:m};
+}
+
+/* ================= 3 · Posts list ================= */
+const TYPES = {news:'News', article:'Article', case:'Client case'};
+const POSTS = [
+  {id:1, t:'Termo yoki termotransfer etiketka: qaysi birini tanlash kerak', slug:'termo-yoki-termotransfer-etiketka', type:'article', st:'published', d:'12 Oct 2026', L:{uz:'full',ru:'part',en:'none'}, upd:'3 Nov · B. Tursunov', g:G[1]},
+  {id:3, t:'Zebra ZD421t yangi partiyasi omborda', slug:'zebra-zd421t-yangi-partiya', type:'news', st:'scheduled', d:'10 Nov 2026, 09:00', L:{uz:'full',ru:'full',en:'full'}, upd:'4 Nov · D. Rahimova', g:G[4]},
+  {id:6, t:'60 ta kassa uchun skaner, chek printeri va tarozi', slug:'60-kassa-skaner-printer-tarozi', type:'case', st:'draft', d:'—', L:{uz:'part',ru:'none',en:'none'}, upd:'2 Nov · B. Tursunov', g:G[3]},
+  {id:7, t:'1D va 2D shtrix-kod skaneri: farqi nimada?', slug:'1d-2d-skaner-farqi', type:'article', st:'draft', d:'—', L:{uz:'full',ru:'part',en:'none'}, upd:'30 Oct · D. Rahimova', g:null},
+  {id:2, t:'«Asl belgisi»: 2027-yildan markirovka qilinadigan yangi tovarlar', slug:'asl-belgisi-2027', type:'news', st:'published', d:'20 Oct 2026', L:{uz:'full',ru:'full',en:'none'}, upd:'20 Oct · B. Tursunov', g:G[2]},
+  {id:4, t:'Ombor TSD va 1C bilan ulandi', slug:'ombor-tsd-1c', type:'case', st:'published', d:'28 Sep 2026', L:{uz:'full',ru:'none',en:'none'}, upd:'28 Sep · B. Tursunov', g:G[6]},
+  {id:5, t:'Dorixona tarmogʻida «Asl belgisi» joriy etildi', slug:'dorixona-asl-belgisi', type:'case', st:'published', d:'15 Sep 2026', L:{uz:'full',ru:'full',en:'part'}, upd:'15 Sep · B. Tursunov', g:G[3]},
+];
+const pBadge = s => ({draft:badge('muted','Draft'), scheduled:badge('info','Scheduled'), published:badge('ok','Published')})[s];
+const missing = p => p.L.ru !== 'full' || p.L.en !== 'full';
+function rP1(ph) {
+  const st = S.p1.state, manage = st !== 'view';
+  const all = st === 'empty' ? [] : POSTS;
+  const byType = all.filter(p => !S.p1.type || p.type === S.p1.type);
+  const counts = {all:byType.length, draft:0, scheduled:0, published:0};
+  byType.forEach(p => counts[p.st]++);
+  let rows = byType.filter(p => (S.p1.status === 'all' || p.st === S.p1.status) && (!S.p1.miss || missing(p)));
+  const q = st === 'filtered' ? 'printer termal xyz' : '';
+  if (st === 'filtered') { rows = []; }
+  const acts = manage ? `<a class="btn pri" href="#p2" data-act="p2:go:new">${ic('plus', 15)} New post</a>` : '';
+  let h = head('Website / Posts', 'Posts', 'News, articles and client cases for the shop. Uzbek is required; Russian and English are shown only when complete.', acts);
+  if (st === 'view') { h += `<div class="alert muted" style="margin-bottom:14px">View only. Writing and publishing posts needs the <b>website.manage</b> permission.</div>`; }
+  if (st === 'empty') {
+    return h + `<div class="card"><div class="empty">${ic('news', 40)}<b>No posts yet</b><p>News, articles and client cases you write here appear on the shop's home page and in its News and Cases sections.</p>${manage ? `<a class="btn pri" href="#p2" data-act="p2:go:new">${ic('plus', 15)} New post</a>` : ''}</div></div>`;
+  }
+  const chip = (k, label) => `<button type="button" class="chip" aria-pressed="${S.p1.status === k}" data-act="p1:status:${k}">${label} <span class="n">${counts[k]}</span></button>`;
+  const typeSel = `<select aria-label="Type" data-chg="p1:type"><option value="">All types</option>${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${S.p1.type === k ? 'selected' : ''}>${k === 'case' ? 'Client cases' : v + 's'}</option>`).join('')}</select>`;
+  const missChip = `<button type="button" class="chip dashed" aria-pressed="${S.p1.miss}" data-act="p1:miss">Missing translation <span class="n">${byType.filter(missing).length}</span></button>`;
+  const search = `<div class="search" data-guard-ignore>${ic('search', 15)}<input type="search" aria-label="Search posts" placeholder="Title or address" value="${q}" aria-describedby="p1-sh"></div>`;
+  const tb = ph ? `<div class="toolbar">${search}${typeSel}<select aria-label="Status" data-chg="p1:status">${[['all','All statuses'],['draft','Drafts'],['scheduled','Scheduled'],['published','Published']].map(([k, l]) => `<option value="${k}" ${S.p1.status === k ? 'selected' : ''}>${l} (${counts[k]})</option>`).join('')}</select>${missChip}</div>`
+    : `<div class="toolbar">${search}${typeSel}<span style="width:1px;height:22px;background:var(--line);margin:0 2px"></span>${chip('all','All')}${chip('draft','Drafts')}${chip('scheduled','Scheduled')}${chip('published','Published')}${missChip}</div>`;
+  let body;
+  if (!rows.length) {
+    body = `<div class="empty">${ic('search', 36)}<b>No posts match</b><p>${st === 'filtered' ? `Nothing found for “${q}”.` : 'Try another type or status.'}</p><button type="button" class="btn" data-act="p1:clear">Clear filters</button></div>`;
+  } else if (ph) {
+    body = `<ul class="clist">${rows.map(p => `<li class="bcard"><span class="thumb c" style="background:${p.g || 'var(--muted-bg)'};color:${p.g ? 'rgba(255,255,255,.7)' : '#94a3b8'}">${ic(p.type === 'case' ? 'file' : 'news', 15)}</span><div class="body"><a class="tlink" href="#p2" data-act="p2:go:${manage ? 'edit' : 'view'}">${esc(p.t)}</a><div class="meta">${pBadge(p.st)}<span>${TYPES[p.type]}</span>${p.d !== '—' ? `<span>· ${p.d}</span>` : ''}</div><div class="meta">${langChips(p.L)}</div></div></li>`).join('')}</ul>`;
+  } else {
+    body = `<table class="tbl"><thead><tr><th>Post</th><th>Type</th><th>Languages</th><th>Status</th><th>Publish date</th><th>Updated</th></tr></thead><tbody>${rows.map(p => `<tr>
+      <td><div class="srow"><span class="thumb c" style="background:${p.g || 'var(--muted-bg)'};color:${p.g ? 'rgba(255,255,255,.7)' : '#94a3b8'}">${ic(p.type === 'case' ? 'file' : 'news', 14)}</span><div style="min-width:0;max-width:420px"><a class="tlink" href="#p2" data-act="p2:go:${manage ? 'edit' : 'view'}">${esc(p.t)}</a><div class="tsub mono">${p.slug}</div></div></div></td>
+      <td>${TYPES[p.type]}</td><td>${langChips(p.L)}</td><td>${pBadge(p.st)}</td><td class="num">${p.d}</td><td class="num" style="color:var(--ink-soft)">${p.upd}</td></tr>`).join('')}</tbody></table>`;
+  }
+  return h + `<div class="card" style="overflow:hidden">${tb}<p id="p1-sh" class="sr">Type at least 3 characters</p>${body}<div class="pager"><span>${rows.length ? `1–${rows.length} of ${rows.length}` : '0 posts'}</span><span>25 per page</span></div></div>`;
+}
+
+/* ================= 4 · Post / page editor (shared) ================= */
+const BODY_UZ = `<p>Etiketka printerlari ikki xil usulda chop etadi. Toʻgʻri tanlov etiketka qancha vaqt «yashashiga» bogʻliq.</p>
+<h2>Termo (ribbonsiz)</h2>
+<p>Issiqlikdan qorayadigan maxsus qogʻoz. Ribbon kerak emas, arzon va oddiy. Tarozilar, kassa cheki, kuryer yorliqlari uchun qulay. Lekin quyosh va issiqda bir necha oyda <span class="sel">xiralashadi</span>.</p>
+<figure><div class="fimg">${'%IMG%'}</div><figcaption>Termoetiketka rulonlari, 58 × 40 mm</figcaption></figure>
+<h2>Termotransfer (ribbon bilan)</h2>
+<p>Boʻyoq ribbondan etiketkaga oʻtadi. Yozuv yillar davomida saqlanadi. Qaysi ribbon kerak:</p>
+<ul><li>qogʻozga — <strong>wax</strong>;</li><li>qoplamali qogʻozga — <strong>wax-resin</strong>;</li><li>polipropilenga — <strong>resin</strong>.</li></ul>
+<blockquote><p>Ishonchingiz komil boʻlmasa, <a href="/find">qidiruvga printer modelini yozing</a> — mos etiketka va ribbonni koʻrsatamiz.</p></blockquote>`;
+const POST = {
+  title:{uz:'Termo yoki termotransfer etiketka: qaysi birini tanlash kerak', ru:'Термо или термотрансферная этикетка: что выбрать', en:''},
+  sum:{uz:'Ikki usulning farqi va printeringizga qaysi biri mos kelishi.', ru:'', en:''},
+  body:{uz:BODY_UZ, ru:'', en:''},
+  seoT:{uz:'Termo yoki termotransfer etiketka — qaysi birini tanlash', ru:'', en:''},
+  seoD:{uz:'Termo va termotransfer etiketkalar farqi, qaysi ribbon kerakligi va printeringiz qaysi usulda ishlashini qanday bilish.', ru:'', en:''},
+  slug:'termo-yoki-termotransfer-etiketka', date:'2026-10-12', time:'10:00',
+};
+const PAGES = [
+  {k:'about', t:'Kompaniya haqida', n:'About us', L:{uz:'full',ru:'full',en:'none'}, on:true, upd:'1 Nov · B. Tursunov'},
+  {k:'delivery', t:'Yetkazib berish', n:'Delivery', L:{uz:'full',ru:'part',en:'none'}, on:true, upd:'1 Nov · B. Tursunov'},
+  {k:'contacts', t:'Kontaktlar', n:'Contacts', L:{uz:'full',ru:'full',en:'full'}, on:true, upd:'2 Nov · D. Rahimova'},
+  {k:'warranty', t:'Kafolat va servis', n:'Warranty and service', L:{uz:'part',ru:'none',en:'none'}, on:false, upd:'seeded'},
+  {k:'privacy', t:'Maxfiylik siyosati', n:'Privacy policy', L:{uz:'full',ru:'full',en:'none'}, on:true, upd:'1 Nov · B. Tursunov'},
+];
+const PAGE_CONTACTS = {
+  title:{uz:'Kontaktlar', ru:'Контакты', en:'Contacts'},
+  body:{uz:'<p>Ofis va omborimiz Toshkentda. Kelishdan oldin qoʻngʻiroq qiling — mahsulotni tayyorlab qoʻyamiz.</p><h2>Qanday yetib kelish mumkin</h2><p>«Bodomzor» metro bekatidan 10 daqiqa piyoda. Mashina uchun hovlida joy bor.</p>', ru:'<p>Офис и склад в Ташкенте. Позвоните перед визитом — подготовим товар.</p>', en:'<p>Our office and warehouse are in Tashkent. Call before you come and we will have your order ready.</p>'},
+  seoT:{uz:'',ru:'',en:''}, seoD:{uz:'',ru:'',en:''},
+};
+const PAGE_WARRANTY = {title:{uz:'Kafolat va servis', ru:'', en:''}, body:{uz:'', ru:'', en:''}, seoT:{uz:'',ru:'',en:''}, seoD:{uz:'',ru:'',en:''}};
+const comp = (d, l) => (d.title[l] && d.body[l]) ? 'full' : (d.title[l] || d.body[l]) ? 'part' : 'none';
+function toolbar(scr, l, ph) {
+  const b = (cmd, icn, tip, pressed) => `<button type="button" class="tb tip" data-tip="${tip}" aria-label="${tip.split(' (')[0]}" ${pressed !== undefined ? `aria-pressed="${pressed}"` : ''} data-cmd="${cmd}" tabindex="${cmd === 'bold' ? 0 : -1}">${ic(icn, ph ? 18 : 16)}</button>`;
+  return `<div class="tt-bar" role="toolbar" aria-label="Text formatting (${NATIVE[l]})" aria-controls="${scr}-pm">
+    <select aria-label="Text style" data-cmd="block" tabindex="-1"><option value="p">Paragraph</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option></select><span class="sep"></span>
+    ${b('bold', 'bold', 'Bold (Ctrl+B)', false)}${b('italic', 'italic', 'Italic (Ctrl+I)', false)}<span class="sep"></span>
+    ${b('ul', 'ul', 'Bulleted list (Ctrl+Shift+8)', false)}${b('ol', 'ol', 'Numbered list (Ctrl+Shift+7)', false)}${b('quote', 'quote', 'Quote (Ctrl+Shift+B)', false)}<span class="sep"></span>
+    ${b('link', 'link', 'Link (Ctrl+K)')}${b('image', 'img', 'Image')}<span class="sep"></span>${b('undo', 'undo', 'Undo (Ctrl+Z)')}${b('redo', 'redo', 'Redo (Ctrl+Shift+Z)')}</div>`;
+}
+function editor(ph, scr, o) {
+  const u = (ph ? 'p' : 'd') + '-' + scr, d = o.data, L = o.lang, isPage = o.kind === 'page', manage = o.mode !== 'view', isNew = o.mode === 'new';
+  const lst = Object.fromEntries(L3.map(l => [l, comp(d, l)]));
+  const errs = o.err ? {uz:true} : {};
+  const crumb = isPage ? `Website / <a href="#pg" data-act="pg:go:list">Pages</a> / ${esc(d.title.uz)}` : `Website / <a href="#p1">Posts</a> / ${isNew ? 'New post' : esc(d.title.uz)}`;
+  const stBadge = isPage ? (o.was === 'published' ? badge('ok', 'Published') : badge('muted', 'Hidden')) : isNew ? '' : pBadge(o.was === 'published' ? 'published' : 'draft');
+  let h = head(crumb, isNew ? 'New post' : esc(d.title.uz) || '<span style="color:#94a3b8">Untitled</span>', '', `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${stBadge}${!isNew ? langChips(lst) : ''}</div>`);
+  if (o.mode === 'view') { h += `<div class="alert muted" style="margin-bottom:14px">View only. Editing needs the <b>website.manage</b> permission.</div>`; }
+  if (o.conflict) {
+    h += `<div class="alert bad" role="alert" style="margin-bottom:14px"><b>Not saved.</b> Dilnoza Rahimova saved this post at 14:02, after you opened it. Saving now would overwrite her changes.<div class="acts"><button type="button" class="btn sm">Reload her version</button><button type="button" class="btn sm dng">Save mine anyway…</button></div></div>`;
+  }
+  if (o.err) {
+    h += `<div class="alert bad" role="alert" style="margin-bottom:14px"><b>Fix 2 problems to publish:</b><ul><li><a href="#${u}-pm" data-act="${scr}:lang:uz">Text (Oʻzbekcha) is required to publish.</a></li><li><a href="#${u}-slug">This address is already used by “Zebra ZD421t yangi partiyasi omborda”.</a></li></ul>You can still <b>Save draft</b> without them.</div>`;
+  }
+  /* --- main column --- */
+  let main;
+  if (o.mode === 'view') {
+    main = `<section class="card"><div class="card-h">${langTabs(scr, L, lst, u, ph)}</div><div class="card-b ro" id="${u}-panel" role="tabpanel" lang="${L}">${d.title[L] ? `<h2 class="t">${esc(d.title[L])}</h2>${d.sum && d.sum[L] ? `<p class="lead">${esc(d.sum[L])}</p>` : ''}<div class="pm" style="padding:0;min-height:0">${(d.body[L] || '<p style="color:#94a3b8">No text in this language.</p>').replace('%IMG%', ic('img', 30))}</div>` : `<p style="color:var(--ink-soft)">Nothing in ${NATIVE[L]} yet. Visitors using ${LN[L]} don't see this ${isPage ? 'page' : 'post'}.</p>`}</div></section>`;
+  } else {
+    const empty = !d.body[L];
+    const pmHtml = (d.body[L] || '').replace('%IMG%', ic('img', 30));
+    main = `<section class="card f" aria-label="Content">
+      <div class="card-h">${langTabs(scr, L, lst, u, ph, errs)}</div>
+      <div class="card-b" id="${u}-panel" role="tabpanel" aria-labelledby="${u}-t-${L}">
+        ${isPage && o.contacts ? `<div class="alert info">Phone, address and working hours are shown above this text from <a href="#">Settings → Company details</a>. Don't repeat them here.</div>` : ''}
+        ${L !== 'uz' && empty ? `<div class="startfrom">${ic('file', 16)}<span style="flex:1;min-width:160px">No ${LN[L]} text yet. ${LN[L]} visitors don't see this ${isPage ? 'page' : 'post'} until the title and text are filled.</span><button type="button" class="btn sm">Start from the Uzbek text</button></div>` : ''}
+        <div><label for="${u}-title">Title${L === 'uz' ? '<span class="req" aria-hidden="true">*</span>' : ''} ${cnt(d.title[L], 160)}</label><input type="text" class="titlein" id="${u}-title" lang="${L}" value="${esc(d.title[L])}" placeholder="${isNew ? 'For example: Zebra ZD421t yangi partiyasi omborda' : ''}"></div>
+        ${isPage ? '' : `<div><label for="${u}-sum">Summary ${cnt(d.sum[L], 240)}</label><textarea id="${u}-sum" lang="${L}" rows="2" aria-describedby="${u}-sum-h">${esc(d.sum[L])}</textarea><div class="h" id="${u}-sum-h">Shown on cards and under the title. Empty: the first lines of the text are used.</div></div>`}
+        <div><span class="lbl" id="${u}-bl">Text${L === 'uz' ? '<span class="req" aria-hidden="true">*</span>' : ''}</span>
+          <div class="tt">${toolbar(u, L, ph)}<div class="pm" id="${u}-pm" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="${u}-bl" lang="${L}" data-ph="Start writing…" ${o.err && L === 'uz' ? `aria-invalid="true" aria-describedby="${u}-pm-e"` : ''}>${pmHtml}</div>
+          <div class="tt-foot"><span>${empty ? '0 words' : (isPage ? '86 words' : '412 words · about 2 min read')}</span><span>Images: jpg, png, webp up to 5 MB</span></div></div>
+          ${o.err && L === 'uz' ? `<div class="e" id="${u}-pm-e">Text (Oʻzbekcha) is required to publish.</div>` : ''}</div>
+        <details class="sub" ${ph ? '' : 'open'}><summary>Search engines (SEO) · ${NATIVE[L]}${ic('down', 16).replace('<svg', '<svg class="chev"')}</summary><div class="in">
+          <div><label for="${u}-seot">SEO title ${cnt(d.seoT[L], 70, 60)}</label><input type="text" id="${u}-seot" lang="${L}" value="${esc(d.seoT[L])}" placeholder="${esc(d.title[L])}" aria-describedby="${u}-seot-h"><div class="h" id="${u}-seot-h">Empty: the title is used. Up to 60 characters shows in full in Google.</div></div>
+          <div><label for="${u}-seod">SEO description ${cnt(d.seoD[L], 300, 160)}</label><textarea id="${u}-seod" lang="${L}" rows="2">${esc(d.seoD[L])}</textarea></div>
+          <div><span class="lbl">How it may look in Google</span><div class="snip" lang="${L}"><div class="u">mylabel.uz › ${L === 'uz' ? '' : L + ' › '}${isPage ? o.key : 'news › ' + (d.slug || '…')}</div><div class="t">${esc(d.seoT[L] || d.title[L] || 'Title')}</div><div class="d">${esc(d.seoD[L] || (d.sum && d.sum[L]) || 'Description from the summary or the first lines of the text.')}</div></div></div>
+        </div></details>
+      </div></section>`;
+  }
+  /* --- side column --- */
+  const status = o.status, future = !isPage && o.date > TODAY;
+  const visible = L3.filter(l => lst[l] === 'full').map(l => l.toUpperCase()), hidden = L3.filter(l => lst[l] !== 'full').map(l => l.toUpperCase());
+  let vis;
+  if (status === 'draft' || status === 'hidden') { vis = `<b>Not on the shop.</b> ${isPage ? 'The footer link is hidden and the address shows “Not found”.' : 'Only staff can see it.'}`; }
+  else if (future) { vis = `<b>Scheduled:</b> appears on ${fmtD(o.date)}, ${o.time} in ${visible.join(', ') || '—'}.`; }
+  else { vis = `<b>Visible in:</b> ${visible.join(', ') || '—'}.${hidden.length ? ` <b>Hidden in:</b> ${hidden.join(', ')} (not complete).` : ''}`; }
+  const segOpts = isPage ? [['hidden','Hidden'],['published','Published']] : [['draft','Draft'],['published','Published']];
+  let side = '';
+  if (o.mode === 'view') {
+    side = `<section class="card"><div class="card-h"><h2>Publishing</h2></div><div class="card-b"><dl class="kv">${isPage ? '' : `<dt>Type</dt><dd>${TYPES[o.type]}</dd>`}<dt>Status</dt><dd>${stBadge}</dd>${isPage ? '' : `<dt>Publish date</dt><dd>${fmtD(o.date)}, ${o.time}</dd>`}<dt>Address</dt><dd class="mono">/${isPage ? o.key : 'news/' + d.slug}</dd><dt>Updated</dt><dd>3 Nov 2026, 14:05 · B. Tursunov</dd></dl><div class="vis">${vis}</div></div></section>`;
+  } else {
+    side += `<section class="card f" aria-labelledby="${u}-pub"><div class="card-h"><h2 id="${u}-pub">Publishing</h2></div><div class="card-b">
+      ${isPage ? '' : `<div><label for="${u}-type">Type</label><select id="${u}-type" data-chg="${scr}:type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${o.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`}
+      <div><span class="lbl" id="${u}-stl">Status</span><div class="seg" role="radiogroup" aria-labelledby="${u}-stl">${segOpts.map(([k, l]) => `<label><input type="radio" name="${u}-st" value="${k}" ${status === k ? 'checked' : ''} data-chg="${scr}:status">${l}</label>`).join('')}</div></div>
+      ${isPage ? '' : `<div class="g2" style="grid-template-columns:1.3fr 1fr"><div><label for="${u}-date">Publish date</label><input type="date" id="${u}-date" value="${isNew ? '' : o.date}"></div><div><label for="${u}-time">Time</label><input type="time" id="${u}-time" value="${isNew ? '' : o.time}"></div></div><div class="h" style="margin-top:-8px">Tashkent time. Empty = when you publish. A future date schedules it.</div>`}
+      <div class="vis" role="status">${vis}</div>
+      ${isNew ? '' : `<div class="hint">Last saved 3 Nov 2026, 14:05 by Bobur Tursunov</div>`}
+    </div></section>`;
+    if (!isPage) {
+      side += `<section class="card f" aria-labelledby="${u}-cov"><div class="card-h"><div><h2 id="${u}-cov">Cover image</h2><div class="sub">On cards and at the top of the post. 16:9, at least 1200 × 675.</div></div></div><div class="card-b">${isNew
+        ? `<div class="upl"><span class="pv r169">${ic('img', 20)}</span><div class="meta"><b>No cover</b>Optional. Without it, cards show a plain placeholder.</div><div class="acts"><button type="button" class="btn sm">Choose image…</button></div></div>`
+        : `<div class="upl"><span class="pv r169" style="background:${G[1]};color:rgba(255,255,255,.7)">${ic('img', 18)}</span><div class="meta"><b>termo-cover.webp</b>1600 × 900 · 230 KB</div><div class="acts"><button type="button" class="btn sm" aria-label="Replace cover image">Replace…</button><button type="button" class="btn sm dng" aria-label="Remove cover image">Remove</button></div></div>`}</div></section>`;
+      if (o.type === 'case') {
+        side += `<section class="card f" aria-labelledby="${u}-case"><div class="card-h"><h2 id="${u}-case">Client case details</h2></div><div class="card-b">
+          <div><label for="${u}-cl">Client name</label><input type="text" id="${u}-cl" value="${isNew ? '' : 'Logistika MChJ'}" aria-describedby="${u}-cl-h"><div class="h" id="${u}-cl-h">Leave empty if the client didn't agree to be named.</div></div>
+          <div><label for="${u}-ind">Industry</label><select id="${u}-ind"><option>Retail</option><option selected>Warehouse</option><option>Pharmacy</option><option>Manufacturing</option><option>Logistics</option><option>Other</option></select><div class="h">Used for the industry filter on the shop's Cases page.</div></div></div></section>`;
+      }
+    }
+    const base = isPage ? `/${o.key}` : `/${o.type === 'case' ? 'cases' : 'news'}/${d.slug || '…'}`;
+    side += `<section class="card f" aria-labelledby="${u}-addr"><div class="card-h"><h2 id="${u}-addr">Web address</h2></div><div class="card-b">
+      ${isPage ? `<div class="hint" style="display:flex;gap:6px;align-items:center">${ic('lock', 14)} Fixed address, set by the shop.</div>`
+        : `<div><label for="${u}-slug">Address</label><input type="text" class="mono" id="${u}-slug" value="${esc(d.slug)}" placeholder="from the Uzbek title" autocapitalize="off" spellcheck="false" ${o.err ? `aria-invalid="true" aria-describedby="${u}-slug-e"` : `aria-describedby="${u}-slug-h"`}>${o.err ? `<div class="e" id="${u}-slug-e">Already used by “Zebra ZD421t yangi partiyasi omborda”.</div>` : `<div class="h" id="${u}-slug-h">Lowercase letters, digits and hyphens. Made from the Uzbek title until you change it.</div>`}</div>`}
+      <ul class="urls">${L3.map(l => `<li><span class="l">${l.toUpperCase()}</span>${lst[l] === 'full' ? `<a class="p" href="#" onclick="return false" target="_blank" rel="noopener">${l === 'uz' ? '' : '/' + l}${base}</a>` : `<span class="p off">${l === 'uz' ? '' : '/' + l}${base}</span><span class="off">hidden: not complete</span>`}</li>`).join('')}</ul>
+    </div></section>`;
+    if (ph && !isNew && !isPage) {
+      side += `<section class="card dz"><div class="card-b"><h2>Delete post</h2><p>Removes it in every language. Its address stops working.</p><button type="button" class="btn dng" data-act="${scr}:st:delete">${ic('trash', 15)} Delete post…</button></div></section>`;
+    }
+  }
+  h += `<div class="pe"><div class="pe-main">${main}</div><div class="pe-side">${side}</div></div>`;
+  /* --- command bar --- */
+  let primary;
+  if (isPage) { primary = o.was === 'published' && status === 'hidden' ? 'Hide page…' : o.was !== 'published' && status === 'published' ? 'Publish' : 'Save changes'; }
+  else if (o.was === 'published') { primary = status === 'draft' ? 'Unpublish…' : 'Save changes'; }
+  else { primary = status === 'draft' ? 'Save draft' : (future ? 'Schedule' : 'Publish'); }
+  const dirty = !isNew && (o.mode === 'edit');
+  if (manage) {
+    h += `<div class="cmdbar"><span class="msg ${dirty ? 'dirty' : ''}">${o.err || o.conflict ? 'Not saved' : dirty ? 'Unsaved changes' : isNew ? '' : 'Saved 14:05'}</span><button type="button" class="btn pri" data-act="${scr}:primary">${ic('save', 15)} ${primary}</button><button type="button" class="btn">${ic('eye', 15)} Preview</button>${!ph ? `<span class="hint"><span class="kbd">Ctrl</span>+<span class="kbd">S</span></span>` : ''}${!ph && !isNew && !isPage ? `<button type="button" class="btn dng end" data-act="${scr}:st:delete">${ic('trash', 15)} Delete…</button>` : ''}</div>`;
+  } else {
+    h += `<div class="cmdbar"><button type="button" class="btn">${ic('eye', 15)} Preview</button><a class="btn" href="#${isPage ? 'pg' : 'p1'}">Back</a></div>`;
+  }
+  /* --- modals --- */
+  let m = '';
+  const mid = `${scr}-m-${u}`;
+  if (o.modal === 'link') {
+    m = modal(mid, 'Edit link', `<div class="f"><label for="${u}-lu">Address</label><input type="url" class="mono" id="${u}-lu" value="/find" data-autofocus aria-describedby="${u}-lu-h"><div class="h" id="${u}-lu-h">A shop address (<span class="mono">/catalog/labels</span>) opens in the reader's language. A full <span class="mono">https://</span> address opens another site in a new tab.</div></div>
+      <div class="f"><label for="${u}-lt">Text</label><input type="text" id="${u}-lt" value="qidiruvga printer modelini yozing" lang="uz"></div>`,
+      `<button type="button" class="btn dng left">Remove link</button><button type="button" class="btn" data-act="${scr}:close">Cancel</button><button type="button" class="btn pri" data-act="${scr}:close">Apply</button>`);
+  } else if (o.modal === 'image') {
+    m = modal(mid, 'Add image', `<div class="upl"><span class="pv r169" style="background:linear-gradient(135deg,#F1EEE8,#ddd6c8);color:#8C887F">${ic('img', 18)}</span><div class="meta"><b>ribbon-turlari.jpg</b>1400 × 900 · 310 KB</div><div class="acts"><button type="button" class="btn sm">Replace…</button></div></div>
+      <div class="f"><label for="${u}-ia">Description for screen readers (Oʻzbekcha)<span class="req" aria-hidden="true">*</span></label><input type="text" id="${u}-ia" lang="uz" data-autofocus placeholder="For example: Wax, wax-resin va resin ribbon rulonlari"><div class="h">Say what the picture shows. Not needed for a decorative picture.</div></div>
+      <label class="check"><input type="checkbox"><span>Decorative image<span class="h">Screen readers skip it.</span></span></label>
+      <div class="f"><label for="${u}-ic">Caption (optional)</label><input type="text" id="${u}-ic" lang="uz"></div>`,
+      `<button type="button" class="btn" data-act="${scr}:close">Cancel</button><button type="button" class="btn pri" data-act="${scr}:close">Insert image</button>`);
+  } else if (o.modal === 'delete') {
+    m = modal(mid, `Delete post “${esc(d.title.uz)}”?`, `<p>It is <b>published on the shop</b>. Deleting removes it in every language, and its address stops working.</p>`,
+      `<button type="button" class="btn" data-act="${scr}:close" data-autofocus>Cancel</button><button type="button" class="btn dng-solid">${ic('trash', 15)} Delete post</button>`);
+  } else if (o.modal === 'unpublish') {
+    m = modal(mid, `Unpublish “${esc(d.title.uz)}”?`, `<p>It disappears from the shop in every language and becomes a draft. You can publish it again later; its address stays the same.</p>`,
+      `<button type="button" class="btn" data-act="${scr}:close" data-autofocus>Cancel</button><button type="button" class="btn pri">Unpublish</button>`);
+  }
+  return {main:h, modal:m};
+}
+function rP2(ph) {
+  const st = S.p2.state;
+  const isNew = st === 'new' || st === 'errors';
+  let data = POST;
+  if (st === 'new') { data = {title:{uz:'',ru:'',en:''}, sum:{uz:'',ru:'',en:''}, body:{uz:'',ru:'',en:''}, seoT:{uz:'',ru:'',en:''}, seoD:{uz:'',ru:'',en:''}, slug:''}; }
+  if (st === 'errors') { data = {title:{uz:'Zebra ZD421t yangi partiyasi omborda',ru:'',en:''}, sum:{uz:'',ru:'',en:''}, body:{uz:'',ru:'',en:''}, seoT:{uz:'',ru:'',en:''}, seoD:{uz:'',ru:'',en:''}, slug:'zebra-zd421t-yangi-partiyasi-omborda'}; }
+  return editor(ph, 'p2', {kind:'post', mode: st === 'view' ? 'view' : isNew ? 'new' : 'edit', data, lang:S.p2.lang, type:S.p2.type,
+    status: st === 'unpublish' ? 'draft' : S.p2.status, was: isNew ? 'draft' : 'published', date: isNew ? '' : POST.date, time:POST.time,
+    err: st === 'errors', conflict: st === 'conflict', modal: ['link','image','delete','unpublish'].includes(st) ? st : ''});
+}
+
+/* ================= 5 · Pages ================= */
+function rPG(ph) {
+  const st = S.pg.state;
+  if (st === 'edit' || st === 'hidden') {
+    const contacts = st === 'edit';
+    return editor(ph, 'pg', {kind:'page', mode:'edit', data: contacts ? PAGE_CONTACTS : PAGE_WARRANTY, lang:S.pg.lang, key: contacts ? 'contacts' : 'warranty',
+      status: S.pg.status, was: contacts ? 'published' : 'hidden', contacts});
+  }
+  let h = head('Website / Pages', 'Pages', 'Fixed information pages linked from the shop footer. Their addresses are set by the shop; you edit the text.');
+  const pb = p => p.on ? badge('ok', 'Published') : badge('muted', 'Hidden');
+  const go = p => p.k === 'contacts' ? 'edit' : p.k === 'warranty' ? 'hidden' : 'edit';
+  if (ph) {
+    h += `<div class="card" style="overflow:hidden"><ul class="clist">${PAGES.map(p => `<li class="bcard"><span class="thumb c" style="background:var(--muted-bg);color:#94a3b8;width:40px">${ic('file', 15)}</span><div class="body"><a class="tlink" href="#pg" data-act="pg:go:${go(p)}">${esc(p.t)}</a><div class="meta"><span class="mono">/${p.k}</span>${pb(p)}</div><div class="meta">${langChips(p.L)}</div></div></li>`).join('')}</ul></div>`;
+  } else {
+    h += `<div class="card" style="overflow:hidden"><table class="tbl"><thead><tr><th>Page</th><th>Address</th><th>Languages</th><th>Status</th><th>Updated</th></tr></thead><tbody>${PAGES.map(p => `<tr><td><a class="tlink" href="#pg" data-act="pg:go:${go(p)}">${esc(p.t)}</a><div class="tsub">${p.n}</div></td><td class="mono">/${p.k}</td><td>${langChips(p.L)}</td><td>${pb(p)}</td><td class="num" style="color:var(--ink-soft)">${p.upd}</td></tr>`).join('')}</tbody></table><div class="pager"><span>5 pages</span><span>Hidden pages are left out of the footer.</span></div></div>`;
+  }
+  return h;
+}
+
+/* ================= 6 · Appearance ================= */
+const THEMES = {
+  mylabel:{n:'Mylabel', d:'Warm light background, orange brand. The default.', v:'--m-bg:#F6F5F2;--m-surface:#fff;--m-text:#23262B;--m-border:#DDDAD3;--m-accent:#F26B1D;--m-on-accent:#23262B;--m-dark:#23262B;--m-on-dark:#fff;--m-dark-accent:#F26B1D;--m-link:#C2500F;--m-nbg:#23262B;--m-nfg:#fff;--m-font:"Space Grotesk","Segoe UI",sans-serif'},
+  charcoal:{n:'Charcoal', d:'Dark pages, same orange brand. Good for showrooms and evening use.', v:'--m-bg:#17191C;--m-surface:#23262B;--m-text:#F4F2EE;--m-border:#3A3E45;--m-accent:#F26B1D;--m-on-accent:#17191C;--m-dark:#0E1012;--m-on-dark:#fff;--m-dark-accent:#F26B1D;--m-link:#FF9A5C;--m-nbg:#F4F2EE;--m-nfg:#17191C;--m-font:"Space Grotesk","Segoe UI",sans-serif'},
+  slate:{n:'Slate', d:'Cool light grey, blue accent, plainer headings.', v:'--m-bg:#F3F5F8;--m-surface:#fff;--m-text:#1E2430;--m-border:#D5DAE1;--m-accent:#2563EB;--m-on-accent:#fff;--m-dark:#1E2430;--m-on-dark:#fff;--m-dark-accent:#7FB0FF;--m-link:#1D4ED8;--m-nbg:#1E2430;--m-nfg:#fff;--m-font:Inter,"Segoe UI",sans-serif'},
+};
+function mini(k) {
+  return `<div class="mini" style='${THEMES[k].v}' aria-hidden="true"><div class="m-hdr"><span class="m-logo"></span>MyLabel<span class="m-search"></span><span class="m-btn">Taklif</span></div>
+    <div class="m-hero"><span class="m-ey">Etiketka va ribbon</span><span class="m-h1">Printeringizga mos etiketkani toping</span><span class="m-btn">Topish</span></div>
+    <div class="m-cards"><div class="m-card"><span class="m-badge">Xit</span><div class="m-img"></div>Zebra ZD421t<div class="m-p">5 240 000 soʻm</div><span class="m-l">Batafsil</span></div><div class="m-card"><div class="m-img"></div>Ribbon wax 110<div class="m-p">96 000 soʻm</div><span class="m-l">Batafsil</span></div></div></div>`;
+}
+function rAP(ph) {
+  const st = S.ap.state, manage = st !== 'view', cur = st === 'saved' ? 'charcoal' : S.ap.current, pick = st === 'saved' ? 'charcoal' : S.ap.pick;
+  let h = head('Website / Appearance', 'Appearance', 'How the shop looks to every visitor.');
+  if (st === 'view') { h += `<div class="alert muted" style="margin-bottom:14px">View only. Changing the theme needs the <b>website.manage</b> permission.</div>`; }
+  if (st === 'saved') { h += `<div class="alert ok" style="margin-bottom:14px" role="status">Shop theme changed to Charcoal. Visitors see it now.</div>`; }
+  h += `<section class="card" aria-labelledby="ap-th-${ph}" style="margin-bottom:16px"><div class="card-h"><div><h2 id="ap-th-${ph}">Shop theme</h2><div class="sub">Colours and fonts of the whole shop. Every theme passes the contrast checks (text at least 4.5:1).</div></div></div>
+    <div class="card-b"><div class="themes" role="radiogroup" aria-labelledby="ap-th-${ph}">${Object.keys(THEMES).map(k => `<label class="themecard">${mini(k)}<input type="radio" name="theme-${ph}" value="${k}" ${pick === k ? 'checked' : ''} ${manage ? '' : 'disabled'} data-chg="ap:pick"><div class="tc-b"><span class="rd" aria-hidden="true"></span><div><div class="nm">${THEMES[k].n}${k === cur ? badge('info', 'Current') : ''}</div><div class="ds">${THEMES[k].d}</div><a class="pl" href="#" onclick="return false" target="_blank" rel="noopener">${ic('ext', 13)} Preview on the shop<span class="sr"> (${THEMES[k].n}, opens in a new tab)</span></a></div></div></label>`).join('')}</div>
+    ${manage ? `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn pri" ${pick === cur ? 'disabled aria-describedby="ap-same"' : ''} data-act="ap:apply">${ic('palette', 15)} Apply theme…</button><span class="hint" id="ap-same">${pick === cur ? `${THEMES[cur].n} is already the shop theme.` : `Switches the shop from ${THEMES[cur].n} to ${THEMES[pick].n}.`}</span></div>` : ''}</div></section>`;
+  const tabs = [['Xit savdo','Bestseller',9,'9 products'],['Yangi','New',4,'4 products'],['Tavsiya etamiz','Recommended',0,'Tab hidden: no products']];
+  h += `<section class="card" aria-labelledby="ap-ht-${ph}"><div class="card-h"><div><h2 id="ap-ht-${ph}">Home page product tabs</h2><div class="sub">The “Tanlab oling” block follows product badges: each tab shows visible products with that badge, most popular first, up to 12. Set badges on each product (Products screen, coming in S7).</div></div></div>
+    <div class="card-b" style="padding-top:6px"><table class="ht"><thead><tr><th>Tab</th><th>Badge</th><th>Products with the badge</th><th>On the home page</th></tr></thead><tbody>${tabs.map(([uz, en, n, s]) => `<tr><td><b>${uz}</b>${ph ? `<div class="tsub">${en}</div>` : ''}</td><td>${en}</td><td class="num">${n}</td><td>${n ? badge('ok', s) : badge('muted', s)}</td></tr>`).join('')}</tbody></table>
+    <div class="hint">When all three tabs are empty, the block is hidden on the home page.</div></div></section>`;
+  let m = '';
+  if (st === 'confirm') {
+    m = modal(`ap-m-${ph ? 'p' : 'd'}`, `Switch the shop to ${THEMES[pick].n}?`, `<p>Every visitor sees the new look right away, on every page. You can switch back at any time.</p>`,
+      `<button type="button" class="btn" data-act="ap:close" data-autofocus>Cancel</button><button type="button" class="btn pri" data-act="ap:st:saved">Switch to ${THEMES[pick].n}</button>`);
+  }
+  return {main:h, modal:m};
+}
+
+/* ================= Mount + interactions ================= */
+const R = {b1:rB1, b2:rB2, p1:rP1, p2:rP2, pg:rPG, ap:rAP};
+const ADDR = {
+  b2: () => ({new:'/crm/website/banners/create', errors:'/crm/website/banners/create'})[S.b2.state] || `/crm/website/banners/${S.b2.state === 'limit' ? 6 : 2}/edit`,
+  p2: () => ['new','errors'].includes(S.p2.state) ? '/crm/website/posts/create?type=news' : '/crm/website/posts/1/edit',
+  pg: () => S.pg.state === 'edit' ? '/crm/website/pages/contacts/edit' : S.pg.state === 'hidden' ? '/crm/website/pages/warranty/edit' : '/crm/website/pages',
+};
+function render(scr, focus = false) {
+  [false, true].forEach(ph => {
+    const el = document.getElementById(`${scr}-${ph ? 'ph' : 'desk'}`); if (!el) { return; }
+    const out = R[scr](ph), shell = el.closest('.shell');
+    el.innerHTML = typeof out === 'string' ? out : out.main;
+    shell.querySelectorAll(':scope > .cm').forEach(x => x.remove());
+    if (out.modal) { shell.insertAdjacentHTML('beforeend', out.modal); el.inert = true; if (focus && !ph) { const f = shell.querySelector(':scope > .cm [data-autofocus]'); f && f.focus({preventScroll:true}); } }
+    else { el.inert = false; }
+    if (ph && shell._setOpen) { shell._setOpen(scr === 'b1' && S.b1.state === 'menu', false); }
+  });
+  const a = document.getElementById(`${scr}-addr`); if (a && ADDR[scr]) { a.textContent = ADDR[scr](); }
+  document.querySelectorAll(`[data-seg="${scr}"] button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.st === `${scr}:${S[scr].state}`));
+}
+function setState(scr, st, focus) {
+  S[scr].state = st;
+  if (scr === 'p2') { S.p2.status = st === 'new' ? 'draft' : 'published'; S.p2.lang = 'uz'; S.p2.type = ['new','errors'].includes(st) ? 'news' : 'article'; }
+  if (scr === 'b2') { S.b2.lang = st === 'edit' ? 'ru' : 'uz'; S.b2.plang = S.b2.lang; S.b2.tab = 'form'; }
+  if (scr === 'pg') { S.pg.status = st === 'hidden' ? 'hidden' : 'published'; S.pg.lang = st === 'hidden' ? 'ru' : 'uz'; }
+  if (scr === 'ap' && st === 'normal') { S.ap.pick = 'charcoal'; }
+  if (scr === 'p1') { S.p1.status = 'all'; S.p1.type = ''; S.p1.miss = false; }
+  render(scr, focus);
+}
+document.querySelectorAll('[data-shell]').forEach(buildShell);
+document.addEventListener('click', e => {
+  const segB = e.target.closest('[data-st]');
+  if (segB) { const [scr, st] = segB.dataset.st.split(':'); setState(scr, st, true); return; }
+  const cmdB = e.target.closest('[data-cmd]');
+  if (cmdB && cmdB.tagName === 'BUTTON') {
+    e.preventDefault();
+    const c = cmdB.dataset.cmd, ed = cmdB.closest('.tt').querySelector('.pm'), scr = cmdB.closest('#p2-desk,#p2-ph') ? 'p2' : 'pg';
+    if (c === 'link' || c === 'image') { if (scr === 'p2') { S.p2.state = c; render('p2', true); } return; }
+    ed.focus();
+    const map = {bold:['bold'], italic:['italic'], ul:['insertUnorderedList'], ol:['insertOrderedList'], quote:['formatBlock','blockquote'], undo:['undo'], redo:['redo']};
+    if (map[c]) { document.execCommand(map[c][0], false, map[c][1] || null); }
+    if (['bold','italic','ul','ol','quote'].includes(c)) { cmdB.setAttribute('aria-pressed', cmdB.getAttribute('aria-pressed') !== 'true'); }
+    return;
+  }
+  const t = e.target.closest('[data-act]'); if (!t) { return; }
+  const [scr, act, val] = t.dataset.act.split(':');
+  if (act === 'go') { S[scr].state = val; setState(scr, val); if (location.hash !== '#' + scr) { location.hash = scr; } else { show(); } e.preventDefault(); return; }
+  if (act === 'st') { setState(scr, val, true); return; }
+  if (act === 'close') { setState(scr, scr === 'ap' ? 'normal' : scr === 'pg' ? S.pg.state : 'edit'); return; }
+  if (act === 'lang') { S[scr].lang = val; if (scr === 'b2') { S.b2.plang = val; } render(scr); return; }
+  if (scr === 'b2' && act === 'plang') { S.b2.plang = val; render('b2'); return; }
+  if (scr === 'b2' && act === 'pmode') { S.b2.pmode = val; render('b2'); return; }
+  if (scr === 'b2' && act === 'tab') { S.b2.tab = val; render('b2'); return; }
+  if (scr === 'b1' && act === 'mv') {
+    const [id, dir] = val.split(',').map(Number), o = S.b1.order.filter(x => x !== 5), i = o.indexOf(id), j = i + dir;
+    if (j < 0 || j >= o.length) { return; }
+    [o[i], o[j]] = [o[j], o[i]]; S.b1.order = o;
+    const ph = !!t.closest('.ph'); render('b1');
+    const shell = document.getElementById(`b1-${ph ? 'ph' : 'desk'}`);
+    const nb = shell.querySelector(`[data-act="b1:mv:${id},${dir}"]`); (nb && !nb.disabled ? nb : shell.querySelector(`[data-act^="b1:mv:${id},"]:not([disabled])`))?.focus();
+    shell.querySelector('[role=status]').textContent = `Moved to place ${j + 1}`; return;
+  }
+  if (scr === 'p1' && act === 'status') { S.p1.status = val; render('p1'); return; }
+  if (scr === 'p1' && act === 'miss') { S.p1.miss = !S.p1.miss; render('p1'); return; }
+  if (scr === 'p1' && act === 'clear') { setState('p1', 'normal'); return; }
+  if (act === 'primary') {
+    if (scr === 'p2' && S.p2.status === 'draft' && S.p2.state === 'edit') { S.p2.state = 'unpublish'; render('p2', true); }
+    return;
+  }
+  if (scr === 'ap' && act === 'apply') { S.ap.state = 'confirm'; render('ap', true); return; }
+});
+document.addEventListener('change', e => {
+  const t = e.target.closest('[data-chg]'); if (!t) { return; }
+  const [scr, key] = t.dataset.chg.split(':');
+  if (scr === 'p1') { S.p1[key] = t.value; render('p1'); return; }
+  if (scr === 'ap') { S.ap.pick = t.value; render('ap'); return; }
+  if (key === 'status') { S[scr].status = t.value; render(scr); return; }
+  if (key === 'type') { S[scr].type = t.value; render(scr); return; }
+});
+document.addEventListener('keydown', e => {
+  const tab = e.target.closest('[role=tab]');
+  if (tab && ['ArrowLeft','ArrowRight'].includes(e.key)) {
+    const list = [...tab.parentElement.querySelectorAll('[role=tab]')], i = list.indexOf(tab), n = list[(i + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length];
+    n.click(); setTimeout(() => { const shell = tab.closest('.shell'); shell?.querySelector(`[role=tab][aria-selected=true]`)?.focus(); }, 0); e.preventDefault();
+  }
+  const tb = e.target.closest('[role=toolbar]');
+  if (tb && ['ArrowLeft','ArrowRight'].includes(e.key)) {
+    const items = [...tb.querySelectorAll('button,select')], i = items.indexOf(e.target), n = items[(i + (e.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length];
+    items.forEach(x => x.tabIndex = -1); n.tabIndex = 0; n.focus(); e.preventDefault();
+  }
+  if (e.key === 'Escape') { const cm = e.target.closest('.shell')?.querySelector(':scope > .cm'); if (cm) { const c = cm.querySelector('[data-act$=":close"]'); c && c.click(); } }
+});
+function show() {
+  const id = (location.hash || '#b1').slice(1);
+  const known = ['b1','b2','p1','p2','pg','ap','spec'].includes(id) ? id : 'b1';
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === known));
+  document.querySelectorAll('.mk-nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + known));
+  window.scrollTo(0, 0);
+}
+Object.keys(R).forEach(k => render(k));
+window.addEventListener('hashchange', show);
+show();
+</script>
+</body>
+</html>

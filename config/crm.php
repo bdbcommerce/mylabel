@@ -1,0 +1,155 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| CRM navigation & sections
+|--------------------------------------------------------------------------
+|
+| Drives the /crm sidebar, the per-section routes and their access gates.
+| Labels are translation keys under lang/{locale}/crm.php ("crm.nav.*",
+| "crm.columns.*"). An "ability" of "admin-only" (none today) fails closed
+| to admins for a section with no permission in RolePermissionSeeder yet.
+| A "soon" section renders as a disabled sidebar item and gets no route.
+|
+*/
+
+return [
+
+    /*
+    | Interface languages, in switcher order. Uzbek (Latin) is the default
+    | (APP_LOCALE=uz). Each user's choice is stored in users.locale.
+    */
+    'locales' => ['uz', 'ru', 'en'],
+
+    /*
+    | The app's default language (APP_LOCALE). A fixed copy: config('app.locale') is overwritten by every
+    | App::setLocale() (SetLocale, bot replies), so it holds the current language, not the default.
+    */
+    'default_locale' => env('APP_LOCALE', 'uz'),
+
+    'locale_names' => ['uz' => 'Oʻzbekcha', 'ru' => 'Русский', 'en' => 'English'],
+
+    /*
+    | Carbon locale used for dates under each app locale. Carbon's own `uz`
+    | is Cyrillic, so Uzbek dates use `uz_Latn` while translations stay `uz`.
+    */
+    'date_locales' => ['uz' => 'uz_Latn'],
+
+    /*
+    | Every participant is a `users` row; roles tell them apart. Staff roles
+    | carry `crm.access`; participant roles never do. A user may not hold
+    | roles from both lists at once (enforced in User::assignRole/syncRoles).
+    */
+    'staff_roles' => ['admin', 'sales-manager', 'operator', 'finance', 'delivery', 'technical-service', 'purchase-manager'],
+    'participant_roles' => ['customer', 'supplier'],
+
+    /*
+    | Local-dev login bypass (see App\Http\Middleware\DevAutoLogin). Only
+    | honoured when APP_ENV=local; ignored in every other environment.
+    */
+    'dev_autologin' => (bool) env('CRM_DEV_AUTOLOGIN', false),
+    'dev_user_email' => env('CRM_DEV_USER', 'test@example.com'),
+
+    /*
+    | Which roles see every document of a type (user, 2026-10-17). Anyone else
+    | holding the type's view permission (sales-manager) sees only their own:
+    | manager_id = them OR created_by = them. Out-of-scope records are a 404.
+    */
+    'document_visibility' => [
+        'offers' => ['admin', 'operator'],
+        'orders' => ['admin', 'operator', 'finance'],
+        // Leads (2026-10-23): everyone else with leads.view sees their own plus the unassigned ones.
+        'leads' => ['admin'],
+        // Client invoices (S11 review §7): these roles see every invoice; anyone else with client-invoices.view (sales
+        // managers) sees the invoices of orders they can see (ClientInvoice::visibleTo()).
+        'client_invoices' => ['admin', 'finance', 'operator', 'technical-service'],
+    ],
+
+    /*
+    | Company card edit scope (S8, user 2026-11-04): these roles edit every client card; anyone else with
+    | customers.manage (sales-manager) edits only their own clients (manager = them) and unassigned ones. Every role
+    | with customers.view still sees all clients. Suppliers have no scope (suppliers.manage edits them all).
+    */
+    'company_edit_all' => ['admin', 'operator'],
+
+    /*
+    | Bank account numbers in full (S8 Q4): these roles; everyone else sees the bank and the last 4 digits.
+    */
+    'bank_numbers_visible_to' => ['admin', 'finance', 'purchase-manager'],
+
+    'groups' => [
+        'overview' => ['dashboard'],
+        'leads' => ['leads'],
+        'catalog' => ['categories', 'products', 'brands', 'price-types'],
+        'sales' => ['customers', 'suppliers', 'registrations', 'price-agreements', 'offers', 'orders', 'deliveries', 'tenders'],
+        'operations' => ['tasks', 'payments', 'invoices', 'refunds'],
+        'website' => ['website-banners', 'website-posts', 'website-pages', 'website-appearance'],
+        'integrations' => ['sync-1c', 'telegram'],
+        'team' => ['users', 'settings'],
+    ],
+
+    'sections' => [
+        'dashboard' => ['icon' => 'dashboard', 'ability' => null],
+        // App\Livewire\Crm\Leads\{Index,Show} (2026-10-23): own + unassigned, admin all (document_visibility.leads).
+        'leads' => ['icon' => 'leads', 'ability' => 'leads.view'],
+        // App\Livewire\Crm\Categories\{Index,Form} (Storefront Phase 2a, 2026-10-29): editing needs categories.manage (admin).
+        'categories' => ['icon' => 'categories', 'ability' => 'categories.view'],
+        // App\Livewire\Crm\Products\{Index,Form} (S7, 2026-11-04): editing needs products.manage (admin, operator).
+        'products' => ['icon' => 'products', 'ability' => 'products.view'],
+        'brands' => ['icon' => 'brands', 'ability' => 'brands.manage', 'columns' => ['name', 'products']],
+        'price-types' => ['icon' => 'price-types', 'ability' => 'price-types.view', 'columns' => ['name', 'code']],
+        // S8 (user, 2026-11-05): App\Livewire\Crm\Clients\Index in customers / suppliers mode; the card is crm.clients.show.
+        'customers' => ['icon' => 'customers', 'ability' => 'customers.view'],
+        // Suppliers (S8): in Sales until a Purchasing group exists (S12).
+        'suppliers' => ['icon' => 'truck', 'ability' => 'suppliers.view'],
+        // Telegram Mini App registrations waiting for review (App\Livewire\Crm\Registrations\Index).
+        'registrations' => ['icon' => 'customers', 'ability' => 'registrations.view'],
+        // App\Livewire\Crm\PriceAgreements\{Index,Show} (S8); activating needs price-agreements.activate (admin).
+        'price-agreements' => ['icon' => 'price-agreements', 'ability' => 'price-agreements.view'],
+        'offers' => ['icon' => 'offers', 'ability' => 'offers.view'],
+        'orders' => ['icon' => 'orders', 'ability' => 'orders.view'],
+        'deliveries' => ['icon' => 'deliveries', 'ability' => 'deliveries.view'],
+        'tenders' => ['icon' => 'tenders', 'ability' => 'tenders.view', 'columns' => ['name', 'client', 'deadline', 'status']],
+        'tasks' => ['icon' => 'tasks', 'ability' => 'tasks.view', 'columns' => ['title', 'assignee', 'status', 'due']],
+        // S11 Part B: App\Livewire\Crm\Payments\{Index,Show} (admin, finance); from 1C only.
+        'payments' => ['icon' => 'payments', 'ability' => 'payments.view'],
+        // S11 Part A: App\Livewire\Crm\Invoices\{Index,Show}; creating / issuing / cancelling needs client-invoices.manage.
+        'invoices' => ['icon' => 'invoices', 'ability' => 'client-invoices.view'],
+        'refunds' => ['icon' => 'refunds', 'ability' => 'refunds.view'],
+        // Website group (S6, user 2026-11-04): App\Livewire\Crm\Website\*; editing needs website.manage (admin only).
+        'website-banners' => ['icon' => 'image', 'ability' => 'website.view', 'route' => 'crm.website.banners'],
+        'website-posts' => ['icon' => 'newspaper', 'ability' => 'website.view', 'route' => 'crm.website.posts'],
+        'website-pages' => ['icon' => 'file', 'ability' => 'website.view', 'route' => 'crm.website.pages'],
+        'website-appearance' => ['icon' => 'palette', 'ability' => 'website.view', 'route' => 'crm.website.appearance'],
+        'sync-1c' => ['icon' => 'sync', 'ability' => 'integrations.view'],
+        // Read-only Telegram conversations (App\Livewire\Crm\Telegram\{Index,Show}); admin and sales-manager.
+        'telegram' => ['icon' => 'telegram', 'ability' => 'telegram-conversations.view'],
+        'users' => ['icon' => 'users', 'ability' => 'users.manage'],
+        'settings' => ['icon' => 'settings', 'ability' => 'settings.manage'],
+    ],
+
+    /*
+    | Deliveries (S10 F6): units (as 1C sends them, compared lower-case, trailing dot ignored) whose quantities are
+    | whole numbers only, on a delivery line and on what the client accepted. Every other unit (m, kg, …) allows
+    | 3 decimals.
+    */
+    'whole_number_units' => [
+        'pcs', 'pc', 'piece', 'unit', 'dona', 'шт', 'штука',
+        'roll', 'rulon', 'рулон',
+        'box', 'quti', 'коробка', 'кор',
+        'pack', 'qadoq', 'упаковка', 'упак', 'уп',
+        'set', 'komplekt', 'комплект', 'компл',
+    ],
+
+    /*
+    | Deliveries (S10): a courier sees deliveries assigned to them while pending, and completed or cancelled ones for
+    | this many days after completion / cancellation.
+    */
+    'courier_completed_days' => 30,
+
+    /*
+    | Signed waybill photos on a delivery (F32): at most this many, each up to max_kb, jpg/png/webp, private disk.
+    */
+    'delivery_photos' => ['max' => 3, 'max_kb' => 5120, 'mimes' => ['image/jpeg', 'image/png', 'image/webp'], 'disk' => 'local'],
+
+];

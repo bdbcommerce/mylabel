@@ -1,0 +1,8 @@
+{{-- An invoice's badges (spec §0): status, the separate "Overdue · N days" warn badge, and the 1C state from issue on. --}}
+<x-crm.badge :tone="$invoice->status->tone()" data-invoice-status="{{ $invoice->status->value }}">{{ $invoice->status->label() }}</x-crm.badge>
+@if ($invoice->isOverdue())
+    <x-crm.badge tone="warn" data-overdue>{{ __('invoices.overdue_badge', ['days' => trans_choice('invoices.due.days', $invoice->overdueDays(), ['count' => $invoice->overdueDays()])]) }}</x-crm.badge>
+@endif
+@if (! $invoice->isDraft() && $invoice->sync_state !== null && ! $invoice->needsManualOneCCancel())
+    <x-crm.sync-badge :state="$invoice->sync_state" :awaiting-delivery="$invoice->awaitsDeliveryInOneC()" :awaiting-order="$invoice->awaitsOrderInOneC()" />
+@endif

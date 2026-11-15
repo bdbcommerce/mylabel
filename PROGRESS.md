@@ -1,0 +1,2122 @@
+# Progress Log
+
+Running QA record for this project. Every implementation change gets an entry here, appended by `qa-tester` after verifying it — never overwritten or deleted. See `.claude/agents/qa-tester.md` for the process this follows.
+
+Format per entry:
+
+```markdown
+## YYYY-MM-DD — <phase/change name>
+
+**Changed:** one line on what was implemented.
+**Tested:** what was run (tests, routes, manual checks) and against which roles.
+**Result:** PASS / FAIL, with specifics on any failure.
+**Follow-up:** anything unresolved, handed to whom.
+```
+
+---
+
+## 2026-09-06 — Users + roles/permissions foundation
+
+**Changed:** Installed `spatie/laravel-permission` v8.3.0, published its migration/config, added `HasRoles` to `User` (guard `web`). Added `RolePermissionSeeder` creating 4 roles (admin/operator/finance/delivery) and the full confirmed permission matrix (26 permissions across categories/products/customers/price-agreements/offers/orders/deliveries/payments/invoices/refunds/integrations/users/settings) — admin gets all of them; operator/finance/delivery get the subset per the confirmed role matrix. Wired into `DatabaseSeeder`; the default `Test User` factory record now gets the `admin` role. `users` table left at Laravel's default fields (no phone/is_active — deferred per user's choice). No `customers` (storefront) table yet — out of scope for this pass.
+**Tested:** `php artisan migrate` (clean, all 4 migrations applied), `php artisan db:seed` (clean). New `tests/Feature/RolesAndPermissionsTest.php` (5 tests / 12 assertions): seeder creates the 4 roles; admin gets every permission; finance can view orders/manage payments but cannot manage products/orders; delivery can only update delivery status, not view orders or manage products; a user with **no role assigned gets zero permissions** (fail-closed, confirmed via test + a manual tinker check). Full suite: 7/7 passing. `vendor/bin/pint --format agent`: clean. `route:list` unaffected (no new HTTP routes yet — this phase is data/auth only).
+**Result:** PASS.
+**Follow-up:** Operator's permission set includes `offers.*` and `deliveries.*` (manage) beyond the original literal role-matrix wording ("full order management") — a reasonable extrapolation since Offers/Deliveries didn't exist as separate document types when that matrix was first drafted, but worth the user's explicit confirmation next time roles come up. `customers` (storefront) table, and every other model (Products, Offers, Orders, Deliveries, Price Agreements, ...), still to come one at a time per the user's stated approach.
+
+## 2026-09-12 — Eloquent models for all 32 existing tables (schema-modeling pass)
+
+**Changed:** `laravel-fullstack-dev` added `App\Models\*` classes for every table in `database/migrations/` (31 new + pre-existing `User` = 32 total): Channel, Lead, LeadStatus, Company, Agreement, Brand, PriceType, Category, Item, CompanyItemDiscount, Offer, OfferItem, Order, Price, OrderStatus, OrderItem, Comment, CompanyItemPrice, Stage, Telegram, TelegramMessage, TelegramSource, Product, Group, Bill, Task, TaskStatus, Delivery, DeliveryItem, Tender, TenderItem, OrderAccountStatus. No migrations changed, no factories/seeders (deferred), no controllers/Livewire wired to them yet — pure schema modeling ahead of building features table-by-table.
+**Tested:** (1) Confirmed all 32 files exist in `app/Models/` with correct `$table` overrides where the class name doesn't auto-resolve — `CompanyItemDiscount`→`company_items`, `CompanyItemPrice`→`company_item` — verified against migrations `2024_12_26_123756_create_company_items_table.php` and `2025_04_22_142909_create_company_item_table.php`. (2) Primary-key setup verified by reading every model plus `tinker --execute` instantiating all 32 classes and printing `getTable()`/`getKeyType()`/`getIncrementing()`: `HasUlids` only on `Offer` (ulid PK, migration confirms `$table->ulid('id')->primary()`), `HasUuids` on `Lead`, `Company`, `Item`, `Order`, `Delivery`, `Task` (all uuid PK migrations confirmed), `Telegram` has `$incrementing = false` / `$keyType = 'int'` matching its migration's `unsignedBigInteger('id')->primary()` (no autoIncrement), everything else default auto-increment int. `Agreement::$timestamps = false` and the stub tables (`Group`, `Tender`, `TenderItem` — id + timestamps only) confirmed as pre-existing, not new issues. (3) Spot-checked relation FK arguments against migration columns: `TelegramMessage::telegram()` explicitly uses `telegram_id` (correct, non-conventional FK), `Task::author()` explicitly uses column `author` (correct, and matches the documented `$task->author` attribute-shadowing quirk), `Item`→`category`/`brand`/`company`, `Order`→`agreement`/`offer`/`company`/`user`/`priceType`, `Company`→`lead`/`priceType` all resolve correctly by Eloquent convention against their migration FK columns. Known pre-existing DDL quirks (uuid FK columns pointing at ulid `offers.id` or bigint `users.id`, e.g. `orders.offer_id`/`orders.user_id`) present exactly as flagged — not new regressions, not re-flagged as defects. (4) `vendor/bin/pint --format agent` (full run, not `--dirty`): zero model files needed changes (all 32 already clean); it did reformat 21 pre-existing migration files (whitespace/brace-style only, e.g. `class_definition`, `braces_position`) that had apparently never been run through Pint before — cosmetic only, no logic changed, confirmed by full test suite still passing after. (5) `php artisan test --compact`: 7/7 passing, 14 assertions (no regressions to `RolesAndPermissionsTest`).
+**Result:** PASS. No genuine defects found; nothing required a code fix.
+**Follow-up:** None for this pass. Factories/seeders/tests per-model are deferred to when each model is actually wired into a feature, per the user's one-model-at-a-time approach — this was infrastructure verification only, not feature test coverage.
+
+## 2026-10-15 — /crm shell: routes, layout, login, permission-gated sections, EN/RU
+
+**Changed:** Ported the approved `.claude/crm/index.html` mockup into Blade + Tailwind v4 (palette as `@theme` tokens in `resources/css/app.css`; `layouts/crm.blade.php` sidebar/topbar shell with an Alpine off-canvas sidebar for mobile; `layouts/crm-guest.blade.php`; `x-crm.icon/badge/nav-item/empty-state/lang-toggle` components). Added routes in `routes/web.php`: `/crm/login` (Livewire `Crm\Auth\Login`, rate-limited 5 attempts per email+IP), `POST /crm/logout`, `/crm` dashboard, `/crm/users` (live list of real users + roles, with search, role filter, pagination), and one route per sidebar section driven by `config/crm.php`, each gated with `can:<permission>`. Sections with no table yet render the shared list shell + empty state (`Crm\SectionIndex`). Payments, Client Invoicing, Refunds and 1C Sync stay disabled "Soon" items with no route, as in the mockup. The sidebar hides sections the user can't access. EN/RU are real Laravel localization (`lang/{en,ru}/crm.php`, `GET /locale/{en|ru}` stores the choice in the session, and `SetLocale` middleware is appended to the `web` group). Guests are redirected to `crm.login` and authenticated users to `crm.dashboard`.
+**Tested:** `tests/Feature/Crm/CrmAccessTest.php` (31 tests): guest redirect, login success/wrong password/throttle, logout, admin opens all 16 routed sections, soon sections are unrouted, operator 200 on sales/catalog and 403 on users/settings/leads/tasks/price-agreements/telegram, delivery reaches only deliveries, a no-role user sees only the dashboard (fail-closed), the finance sidebar shows orders/price agreements but not products/users, the RU toggle renders Russian strings, an unsupported locale returns 404, and Users search/role filter. Full suite: 38/38 passing, 112 assertions. `npm run build` is clean. `route:list --path=crm` shows 18 routes. Manual: `php artisan serve`, then `/crm` returns 302 to `/crm/login`, and the login page renders with built CSS/JS.
+**Result:** PASS.
+**Follow-up:** (1) Leads, Brands, Price Types, Tenders and Tasks have no permission in `RolePermissionSeeder`, so they are gated **admin-only** (`admin-only` gate) until the user decides who gets them. Telegram is gated by `integrations.view`. Both are flagged to the user. (2) The topbar global search and the notifications bell are visual only, not wired. (3) Dashboard stats/recent orders/sync status show placeholders until those models exist. (4) **Discrepancy:** the 2026-09-12 entry records 32 models and their migrations, but currently `app/Models` only holds `User.php` and only 5 migrations exist. Those files are no longer in the project, so the schema needs to be (re)built table by table.
+
+## 2026-10-15 — Dev-mode login bypass for /crm
+
+**Changed:** Added `App\Http\Middleware\DevAutoLogin` (in the `web` group, and in the priority list ahead of `auth`). When `CRM_DEV_AUTOLOGIN=true` **and** `APP_ENV=local`, it logs guests in as the real user `CRM_DEV_USER` (default `test@example.com`, admin), so permission gates still apply. In dev mode a "DEV" role switcher in the topbar (`POST /crm/dev/role/{role}`, returns 404 outside dev mode) logs in as the first seeded user holding that role. The new `DevStaffSeeder` creates `operator@` / `finance@` / `delivery@example.com` (password `password`); `DatabaseSeeder` calls it only in `local`, and it was run once now. `.env` has the flag turned on; `.env.example` and `phpunit.xml` pin it to false.
+**Tested:** `tests/Feature/Crm/DevAutoLoginTest.php` (6 tests): the guest is auto-logged in as the dev admin; the flag is ignored in `production`; `local` without the flag still requires login; switching to operator gives 200 on orders and 403 on users; the switch route is 404 when dev mode is off; the switcher only renders in dev mode. Full suite: 44/44 passing, 134 assertions. Pint is clean and `npm run build` is clean. Manual check on `php artisan serve` with no cookie: `/crm` returns 200, and `/crm/users` renders with the DEV switcher and the seeded users listed.
+**Result:** PASS.
+**Follow-up:** In dev mode "Log out" immediately re-logs in as the dev admin (by design). To test the real login form locally, set `CRM_DEV_AUTOLOGIN=false`.
+
+## 2026-10-15 — 8-role model, Telegram-code login, forever sessions + admin revoke, collapsible sidebar
+
+**Changed:** (1) All participants are `users`, told apart by role. This replaced the planned `customer` guard. `RolePermissionSeeder` now has 8 roles (staff: admin, manager, operator, finance, delivery, technical-service; participants: customer, supplier) and the new `crm.access` permission (27 total). Only staff get it. manager and technical-service get only `crm.access` as a placeholder. `User::assignRole`/`syncRoles` reject a staff+participant mix. The `/crm` group requires `can:crm.access`. (2) Migration `2026_10_15_165425_add_phone_and_telegram_to_users_table` (phone, telegram_chat_id, telegram_username, telegram_linked_at). Telegram linking from `/crm/profile` uses a one-time deep link plus the bot's "share contact" (own contact only). Login has a second tab: phone + 6-digit code (`App\Services\Auth\TelegramLoginCode`: hashed, 5 min, 5 tries, 60 s cooldown, no enumeration, throttled). The bot client and update handler are in `app/Services/Telegram`, with `POST /telegram/webhook` (secret-header verified, outside the web group) and `php artisan telegram:set-webhook`. (3) `SESSION_LIFETIME=5256000` and no remember-me. The admin page `/crm/users/{user}` lists device sessions with End session / End all (rotates remember_token) / Unlink Telegram. (4) Sidebar groups are collapsible (Alpine x-collapse, localStorage, the active group always opens). (5) New `.claude/agents/progress-recorder.md`, the only writer of PROGRESS.md/CLAUDE.md; qa-tester.md and pm.md were updated to match. (6) Dev role switcher/`DevStaffSeeder` now cover every staff role.
+**Tested:** Full suite 72/72 passing, 211 assertions (re-run after Pint). New: `TelegramLoginTest` (8: code sent to linked chat + login, local-format phone match, wrong code, burned after 5 wrong, unknown number gives same reply with nothing sent, customer gets no code, resend cooldown, send throttle), `TelegramWebhookTest` (7: bad secret 403, deep link + own contact links, foreign contact rejected, token single-use, phone owned by another user refused, profile deep link, disconnect), `UserSessionsTest` (6: admin sees device sessions, ends one, cannot end another user's session via a mismatched id, ends all + token rotates, unlink Telegram, operator 403). `RolesAndPermissionsTest` is now 9 tests (8 roles, only staff have crm.access, mix rejected by assignRole and syncRoles, participant→staff via syncRoles OK). `CrmAccessTest` updated: no-role user 403 on dashboard, customer/supplier 403, customer refused at login, manager/technical-service dashboard only. Pint clean, `npm run build` clean, migrated + reseeded locally. Manual checks on `php artisan serve`: webhook without secret → 403, `/crm` renders 7 collapsible nav groups, `/crm/profile` → 200.
+**Result:** PASS. Not verified: a real Telegram round trip (no bot token yet), and the collapsible sidebar visually in a browser (markup only).
+**Follow-up:** User to create the bot via @BotFather, set `TELEGRAM_BOT_TOKEN`/`TELEGRAM_BOT_USERNAME`, deploy to public HTTPS and run `php artisan telegram:set-webhook`. Locally, linking needs a tunnel; sending codes doesn't. Open decisions (added to CLAUDE.md): manager/technical-service permissions, storefront sign-in for customers/suppliers. Recorded inline by the implementer this time: `progress-recorder` only becomes callable after a Claude Code restart.
+
+## 2026-10-15 — manager role becomes sales-manager, with a real permission set
+
+**Changed:** `RolePermissionSeeder` adds leads.view/manage, tenders.view/manage and tasks.view/manage (33 permissions total). The `manager` role is renamed in place to `sales-manager` by `renameRole()`, so users who held it keep it. sales-manager gets crm.access, leads/customers/price-agreements/offers/tenders/tasks view+manage, orders view/manage/assign/cancel, and categories.view + products.view only. technical-service is still a placeholder (crm.access only). `config/crm.php`: `staff_roles` lists `sales-manager`, and the Leads/Tenders/Tasks sections are gated by leads.view/tenders.view/tasks.view instead of `admin-only`. Only Brands and Price Types stay admin-only. Operator does not get the new permissions. Role labels are in `lang/en|ru/crm.php` ("Sales Manager" / "Менеджер по продажам"). Local DB reseeded and the dev user renamed to sales-manager@example.com. User decision (2026-10-15): sales-manager sees only their own records. That will be a query scope added with each model, not a permission, and none is built yet.
+**Tested:** `php artisan test --compact` re-run by progress-recorder: 73/73 passing, 226 assertions. The new `CrmAccessTest::test_sales_manager_works_leads_clients_documents_and_views_the_catalog` checks 200 on leads/customers/price-agreements/offers/orders/tenders/tasks/products/categories and 403 on deliveries/brands/price-types/telegram/users/settings, plus products.view yes and products.manage no. `RolesAndPermissionsTest` role-list test now expects the 8 names including sales-manager. The old manager dashboard-only test was replaced by `test_technical_service_reaches_only_the_dashboard_until_its_permissions_are_defined`. Pint clean (implementer report). Tinker: 33 permissions, 8 roles, sales-manager held by sales-manager@example.com.
+**Result:** PASS.
+**Follow-up:** The own-records scope for sales-manager has to be built with each model (Lead, Customer, Offer, Order, ...). Still open for the user: should operator also get leads/tenders/tasks, who gets Brands/Price Types, and the technical-service permission set.
+
+## 2026-10-15 — purchase-manager role, supply-chain-architect agent, Company/status-history/sequencing decisions
+
+**Changed:** New staff role `purchase-manager` ("Purchase Manager" / "Менеджер по закупкам"): added to `config/crm.php` `staff_roles` and to `RolePermissionSeeder`, where it gets `crm.access` only as a placeholder, like technical-service. Labels added in `lang/en|ru/crm.php`. `DevStaffSeeder` loops over `staff_roles`, so it now also creates purchase-manager@example.com. New agent `.claude/agents/supply-chain-architect.md` is review-only: it covers procure-to-pay, order-to-cash, inventory/1C, after-sales service and segregation of duties. It does not edit code, CLAUDE.md or PROGRESS.md, and writes reviews under `.claude/reviews/`. No schema or model changes. User decisions recorded in CLAUDE.md: the technical-service and purchase-manager scopes, client = Company (`companies` table), one polymorphic `document_status_history` table, and the sequencing (review first, then all migrations in one pass).
+**Tested:** progress-recorder re-ran `php artisan test --compact`: 73/73 passing, 229 assertions. `RolesAndPermissionsTest` role list now expects 9 roles including purchase-manager. `CrmAccessTest::test_technical_service_and_purchase_manager_reach_only_the_dashboard_for_now` covers both placeholder roles. Grep confirmed the role in config, the seeder, both lang files and both tests. Pint clean and the local re-seed of RolePermissionSeeder + DevStaffSeeder come from the implementer's report only. progress-recorder did not re-check them.
+**Result:** PASS.
+**Follow-up:** (1) Permission sets for technical-service and purchase-manager wait for the workflow design (pm/user). (2) The supply-chain-architect review is running on a general agent that follows the persona file, because new agent files only become callable after a Claude Code restart. Its "Decisions for the user" go into CLAUDE.md Open Decisions once it is delivered (pm → progress-recorder). (3) Once the review is done, all migrations are written in a single pass (database-engineer).
+
+## 2026-10-15 — Three interface languages (uz default, ru, en), per-user language, users migration folded
+
+**Changed:** `config/crm.php` `locales` = uz/ru/en plus `locale_names`. `APP_LOCALE=uz` (fallback en) in `.env` and `.env.example`. New `lang/uz/{crm,telegram,validation}.php`. en/ru got the profile.language keys, and `lang/ru/validation.php` was rewritten (now has digits/in/max). Language is stored on the user: `users.locale` (nullable, null = app default), and `User` implements `HasLocalePreference::preferredLocale()`. `SetLocale` uses the signed-in user's preferredLocale(), and for guests the session choice. Web middleware order is [DevAutoLogin, SetLocale]. The user picks the language in My Profile (radio buttons, saves and reloads). An admin can set it on `/crm/users/{user}` (gated users.manage). The CRM top-bar language toggle was removed. The UZ/RU/EN switch (`x-crm.lang-toggle`, `GET /locale/{uz|ru|en}`) now only appears on the login page. If a signed-in user hits that route, the choice is also saved to their profile. Telegram login codes are sent in `$user->preferredLocale()`. `UpdateHandler` replies in Telegram's `language_code` (if supported, else uz) until it knows the CRM user, and then in that user's language. The login phone placeholder is now `+998 90 123 45 67`. Migrations: per a user instruction, the users columns (phone, telegram_chat_id, telegram_username, telegram_linked_at, locale) were folded into `0001_01_01_000000_create_users_table.php`. Both add-migrations (2026_10_15_165425…, 2026_10_15_171545…) were deleted, and the local DB was rebuilt with `migrate:fresh --seed`. **Correction:** the 2026-10-15 "8-role model, Telegram-code login…" entry names migration `2026_10_15_165425_add_phone_and_telegram_to_users_table`. That file no longer exists, and its columns now live in the create_users migration.
+**Tested:** progress-recorder re-ran `php artisan test --compact`: 83/83 passing, 256 assertions. The new `tests/Feature/Crm/LanguagePreferenceTest.php` has 10 tests: the login page defaults to uz with 3 switch links, a guest switches to ru, a signed-in user gets their profile language, a user with no saved language gets uz, the CRM top bar has no switch, a profile change saves and redirects, an unsupported language is rejected, an admin sets another user's language, a login code arrives in the user's language (ru), and the bot linking reply uses the user's language (uz) even though Telegram reports en. Grep confirmed the following: the config locales, APP_LOCALE in both env files, lang/uz files, the folded columns in the create_users migration, that only 5 migrations exist (no add_*), `User implements HasLocalePreference`, the web middleware order in `bootstrap/app.php`, `lang-toggle` used only in `layouts/crm-guest.blade.php`, and the +998 placeholder. The following come from the implementer's report only and were not re-checked by progress-recorder: Pint clean, `npm run build` clean, `migrate:fresh --seed` OK, and the manual check that `/crm` renders `<html lang="uz">` with "Boshqaruv paneli" and no locale links and that `/crm/profile` shows "Interfeys tili" with the three options.
+**Result:** PASS.
+**Follow-up:** Durable user instructions recorded in CLAUDE.md: until production, edit the original create_* migration (no add_*/alter migrations) and rebuild with `migrate:fresh --seed`. Every new table ships with a model, relationships, a factory and a seeder with realistic sample data. The supply-chain review (`.claude/reviews/2026-10-15-supply-chain-review.md`) is done, and its "Decisions for the user" are pending with the user (pm). It assumes RUB, but the business is presumably in Uzbekistan, so the currency (UZS?) is now an open decision for the user.
+
+## 2026-10-15 — Supply-chain review decisions answered (decision record, no implementation verified)
+
+**Changed:** Nothing was built. The user answered the §4 decisions of `.claude/reviews/2026-10-15-supply-chain-review.md`, and they are recorded in CLAUDE.md. (1) The currency is UZS for everything. Only purchase orders can be in a foreign currency (imports). That an import PO's supplier invoice and payment share its currency and exchange rate is an assumption the user hasn't confirmed. This resolves the open RUB/UZS question in the previous entry's follow-up. (2) Delivery statuses stay pending/partial/delivered/cancelled, and `in_transit` was rejected. (3) ULIDs cover all ten document types, and Invoice is split into client and supplier invoices. `invoices.*` has not been renamed. (4) The review's other defaults were accepted: client+supplier flags, the company_user pivot, manager_id ownership, stock changed only by the 1C sync, reservation on order acceptance with backorders, PO approval threshold, invoice match rules, and the service/warranty rules.
+**Tested:** Nothing. This is a decision record. No implementation was verified.
+**Result:** N/A (decisions only).
+**Follow-up:** The single migration pass (migrations, models, relationships, factories, sample-data seeders) is in progress, and its results go through qa-tester. The technical-service and purchase-manager permission sets (review §3 matrix) are still waiting for the user's approval (pm).
+
+## 2026-10-17 — Mobile-first /crm (all pages)
+
+**Changed:** Every `/crm` page works at 360px portrait (targets: iOS Safari, Android Chrome). Tablet and desktop look the same as before. Below the breakpoint, touch targets are at least 44px. Inputs are 16px below `sm`, which stops iOS from zooming in on focus. List tables turn into stacked cards below `sm` (cards `sm:hidden`, tables `hidden sm:block`), so there is no horizontal scroll. On phones, the Users role chips become a `<select>`. The top-bar search icon opens a full-width field, which still doesn't search anything. The avatar links to the profile. The drawer has a close button, locks body scrolling, and respects safe-area insets (`viewport-fit=cover`, `env(safe-area-inset-*)`, `min-h-dvh`). The shell breakpoint stays at `min-[901px]`, and page content uses `sm` (640px). `App\Livewire\Crm\Users\Index`: the new `updatedRole()` resets paging, and an unknown `?role=` is now ignored instead of throwing a RoleDoesNotExist 500. New lang key `crm.topbar.close_menu` (en/ru/uz). Files: `resources/views/layouts/{crm,crm-guest}.blade.php`, `resources/views/components/crm/{nav-item,lang-toggle,icon}.blade.php`, `resources/views/livewire/crm/{auth/login,section-index,users/index,users/show,profile,dashboard}.blade.php`, `lang/{en,ru,uz}/crm.php`, new `tests/Feature/Crm/MobileLayoutTest.php`. qa-tester fixed these during QA: the DEV switcher overflowed on phones (label now sr-only, select capped at 6.5rem); the mobile search focused too early (now waits for requestAnimationFrame); lang-toggle links are `h-11` on phones; login dev-account rows are `min-h-11`; the users/show breadcrumb has a larger tap area.
+**Tested:** qa-tester ran `php artisan test --compact`: 209/209 passing, 926 assertions, including `MobileLayoutTest` (5 tests). `npm run build` passed. Pint is clean on the changed files (`--dirty` doesn't work without git). Viewport check in headless Chrome with CDP emulation at 360, 390, 768 and 1280px on `/crm`, `/crm/offers`, `/crm/users`, `/crm/users/1`, `/crm/profile` and `/crm/login`, and at 360px in uz, ru and en. It found no overflow and no input under 16px below `sm`. The drawer's scroll lock engages and releases, and desktop is unchanged. progress-recorder re-ran `MobileLayoutTest` (5/5 passing, 15 assertions), confirmed the `close_menu` key exists in all three lang files and `updatedRole()` in `Users\Index`, and found `viewport-fit=cover`, `min-h-dvh` and the safe-area insets in `layouts/crm.blade.php`.
+**Result:** PASS. Not verified: real devices (only emulated).
+**Follow-up:** (1) Check on real devices, especially iOS Safari scroll lock before iOS 16, notch insets and the on-screen keyboard (user/pm). (2) Uzbek dates render in Cyrillic ("15 окт 2026") because Carbon's `uz` locale is Cyrillic. This predates this change; `uz_Latn` is the likely fix (added to CLAUDE.md Open Decisions). (3) Keyboard and screen-reader users can still reach the closed drawer, because it has no `inert`. (4) If the drawer is open on desktop and the window is narrowed, it stays open. (5) The top-bar search does nothing yet.
+
+## 2026-10-17 — /crm fixes: Latin Uzbek dates, inert mobile drawer, drawer closes at breakpoint
+
+**Changed:** `config/crm.php` gains `date_locales` (`['uz' => 'uz_Latn']`). `app/Providers/AppServiceProvider.php` sets the Carbon/CarbonImmutable/Date locale from that map at boot and on every `LocaleUpdated` event. The app locale stays `uz`. `resources/views/layouts/crm.blade.php`: `isDesktop` follows `matchMedia('(min-width: 901px)')`. The aside has `x-effect="$el.inert = ! isDesktop && ! navOpen"`. Closing the drawer with focus inside it returns focus to the menu toggle. Crossing 901px sets `navOpen=false`. New `tests/Feature/Crm/UzbekDateLocaleTest.php` (4 tests), plus 1 markup test in `MobileLayoutTest.php`. This resolves follow-ups (2), (3) and (4) of the earlier 2026-10-17 "Mobile-first /crm" entry.
+**Tested:** qa-tester ran `php artisan test --compact`: 214/214 passing, 943 assertions. `npm run build` OK, Pint passed. curl as the dev admin: under uz the pages show "15 Okt 2026" and "5 daqiqa avval" with no Cyrillic. ru/en are unaffected. A Livewire search update under uz stays Latin. `users.locale` was restored to NULL afterwards. Headless Chrome CDP at 360px: the closed aside is inert and 60 Tab presses never enter it. When open it isn't inert, focus lands on the close button and scrolling is locked. Esc and the close button return focus to the toggle. At 1280px it is never inert and the sidebar is tabbable. Opening at 360, resizing to 1280 closes it with no scroll lock, and going back to 360 it stays closed. progress-recorder re-ran `UzbekDateLocaleTest` + `MobileLayoutTest`: 10/10 passing, 32 assertions. Grep confirmed `date_locales` in config, the `LocaleUpdated` listener in AppServiceProvider, and `isDesktop`/`inert` in the layout.
+**Result:** PASS. Not verified: real devices (emulation only).
+**Follow-up:** (1) Real-device check still pending (user/pm). (2) The top-bar search still does nothing. (3) ru/en show "0 секунд назад"/"0 seconds ago" for the current session. This is standard Carbon wording, not a defect.
+
+## 2026-10-17 — Single migration pass (schema, models, factories, sample data)
+
+**Changed:** 49 migrations: 5 framework + 44 business `create_*`, with no add/alter migrations. Every business table has a model, relationships, a factory and sample data (`SampleDataSeeder`). ULID primary keys are on exactly the 10 document tables (offers, orders, deliveries, price_agreements, client_invoices, supplier_invoices, purchase_orders, goods_receipts, service_tickets, payments). FKs to documents use `foreignUlid`, and polymorphic ids are `string(36)`. `currency` defaults to UZS, and `exchange_rate` exists only on purchase_orders, supplier_invoices and payments. Order/Delivery/Offer status enums are exactly as recorded (no `in_transit`). Every document has company_id, status and manager_id. company_id is nullable on supplier_invoices and service_tickets. `stock_balances` is unique on (product, warehouse) and has no application writer. Implementer additions: an enforced morph map with stable aliases in `app/Providers/AppServiceProvider.php` (`Relation::enforceMorphMap`, so an unmapped morph throws); `Product::ONE_C_OWNED_COLUMNS` / `CRM_OWNED_COLUMNS` / `SYNC_BOOKKEEPING_COLUMNS`; unique (delivery_id, order_item_id) on `delivery_items`, edited into the original migration; new `tests/Feature/SchemaIntegrityTest.php` (5 tests). Deliberately skipped (review defaults): product_variants, stock_movements, purchase_requests, service_visits, RMA/returns, tender_items.
+**Tested:** qa-tester ran `migrate:fresh --seed` (clean) and `php artisan test --compact`: 219/219 passing, 954 assertions. Pint OK. QA changed no files. QA checked the schema against the decisions above and found morph types stored as aliases. Seed data is consistent: totals, deliveries, manager_id, status history, reservations, and separation of duties on PO approval. Re-running `SampleDataSeeder` is a no-op. With dev autologin, `/crm` and `/crm/users` load, and switching DEV to sales-manager gets 403 on `/crm/users`. progress-recorder re-ran `php artisan test --compact`: 219/219 passing, 954 assertions. It counted 49 migration files with no add/alter names, and confirmed by grep: `enforceMorphMap` in AppServiceProvider, the three column constants on `Product`, the delivery_items unique key, and the SchemaIntegrityTest file.
+**Result:** PASS.
+**Follow-up:** (1) Open questions for the user (pm) were added to CLAUDE.md Open Decisions: unconfirmed status sets for the other document types, nullable company_id, documents with no stored total, ownership of barcode/weight/dimensions/vat_rate, the production DB and FK indexes, product_variants deferred, the import-PO exchange-rate mismatch in the seed (PO 12650, supplier invoice 12680, payment 12710; the test only checks currency), missing `country_of_origin` (ean folded into barcode), "one primary company per contact" not enforced (seed user nodira.rahimova has none), the pre-sale testing setting seeding ["used","refurbished"] when the decision was used only, and the auto-approval convention for POs under the threshold. (2) Minor: `document_status_history` also logs leads and tenders. Running `db:seed` without `fresh` fails on a duplicate test@example.com (this predates the pass). The Sanctum morph alias can't be verified until the 1C service account exists. (3) Notes for building the 1C sync: products are soft-deleted and sku is unique, so the sync must use `withTrashed()` and restore; new SKUs need a generated slug; advance `sync_cursors` only after the batch commits.
+
+## 2026-10-17 — Defaults follow-up: schema/seed changes + §3 permission matrix
+
+**Changed:** The user answered "defaults" (2026-10-17) to all 12 questions the migration pass raised (follow-up (1) of the 2026-10-17 "Single migration pass" entry). They are now recorded in CLAUDE.md as decisions. Built: (a) The review §3 permission matrix in `database/seeders/RolePermissionSeeder.php`: 52 permissions (admin 52, sales-manager 25, operator 22, finance 17, delivery 3, technical-service 14, purchase-manager 14). `invoices.*` is renamed to `client-invoices.*`, and the seeder migrates legacy grants in place. `purchase-orders.approve`, `brands.manage` and `price-types.view` are admin-only. Brands and Price Types sections are now gated by `brands.manage` / `price-types.view` in `config/crm.php` instead of the `admin-only` gate. On purpose, nothing else changed: no sales-manager `deliveries.view`, no change to operator offers/deliveries, no new sidebar sections. (b) `exchange_rate_date` added next to `exchange_rate` on purchase_orders, supplier_invoices and payments. Each document keeps its own rate (null for UZS). (c) `products.country_of_origin` char(2) nullable, CRM-owned. (d) "Exactly one primary company per contact": `company_user.primary_user_id` virtual generated column + unique index, `User::makePrimaryCompany()`, auto-assign/promote hooks on `App\Models\CompanyUser`. (e) The seed setting `service.pre_sale_testing_required_for` is now `["used"]`. (f) Composite indexes: (manager_id,status) and (company_id,status) on the 10 document tables, deliveries (assigned_user_id,status), invoices (status,due_date), leads/tenders (manager_id,status), tasks (assignee_id,status), products (category_id,status). QA fixes: the `document_status_history` index got an explicit name (MySQL 64-char identifier limit), and `company_user.primary_user_id` changed from `storedAs` to `virtualAs`, because MySQL rejects ON DELETE CASCADE on a stored generated column's base column. All schema edits were made in the original `create_*` migrations.
+**Tested:** qa-tester ran `migrate:fresh --seed` clean on SQLite and on MySQL 8.4.4 (OSPanel, throwaway DB dropped afterwards). `php artisan test --compact` gave 236/236 passing, 1032 assertions, on both engines. It verified the indexes above, and a second primary company was rejected (SQLite unique violation, MySQL 1062). Permissions match the matrix, no `invoices.*` is left, and the seeder is idempotent, including the legacy-grant rename. curl per role returned the expected 200/403. MariaDB was not tested. progress-recorder re-ran `php artisan test --compact` (SQLite): 236/236 passing, 1032 assertions. Via tinker it counted 52 permissions, the per-role counts above, and 0 `invoices.*`. Grep confirmed the `virtualAs` primary_user_id, `User::makePrimaryCompany()`, `exchange_rate_date` in the three migrations, `country_of_origin` in `Product::CRM_OWNED_COLUMNS`, the `["used"]` seed setting, and the `brands.manage` / `price-types.view` abilities in `config/crm.php`.
+**Result:** PASS. Not verified: MariaDB.
+**Follow-up:** (1) sales-manager holds `price-agreements.manage`, so it can activate agreements. The review says admin activates. Enforce this in the service layer when it's built (laravel-fullstack-dev). (2) "Nobody approves their own PO" isn't enforced in code yet. The seed only respects it (laravel-fullstack-dev, when PO approval is built). (3) Operator offers/deliveries permissions are still unconfirmed (pm/user). (4) The Client Invoicing, Payments, Refunds and 1C Sync sidebar items are "soon" with no route (404). This is expected. (5) `CompanyUser` hooks don't fire on bulk `detach()` or company cascade deletes. (6) Optional seeder cleanup: date columns use `now()->subDays()` instead of `today()`.
+
+## 2026-10-17 — Piece A (Offers screens) + expanded demo data
+
+**Changed:** (a) Demo data: `database/seeders/SampleDataSeeder.php` rewritten. It seeds 25 clients (6 unassigned, 1 blocked), 4 suppliers (1 also a client), 31 contacts and 64 products. It adds 3 price types (client "Mijoz", integrator "Dasturiy integrator", dealer "Diler"), each with a price for all 64 products. It also seeds 40 offers, 50 orders (12 created from offers), backorders, reservations, price agreements, and leads/tenders/tasks. Extra users: `sales-manager-2@example.com` and `sales-manager-3@example.com` (password `password`). Schema changes, made in the original `create_*` migrations: `vat_amount` on the offer/order/PO/supplier-invoice/client-invoice/service-ticket item tables; `orders.offer_id` is now unique; `product_price_tiers` is removed along with its code; new setting `stock.default_warehouse_id` (TSH-01). (b) Piece A: `App\Services\Documents\{DocumentTotals,OfferWorkflow,OrderWorkflow,SalesLineBuilder,StatusRecorder,TransitionNotAllowed}` and `App\Services\Pricing\{PriceResolver,ResolvedPrice,StockAvailability}`. Visibility: `App\Models\Concerns\HasStaffVisibility` plus `config/crm.php` `document_visibility` (offers: admin, operator; orders: admin, operator, finance). Anyone else with the view permission sees only rows where manager_id = me OR created_by = me. `OfferPolicy` and `OrderPolicy` return 404 for out-of-scope records. `offers:expire` command (`app/Console/Commands/ExpireOffers.php`) is scheduled daily at 00:05 in `routes/console.php`. Livewire `Crm\Offers\{Index,Show,Form}`; Blade components `crm/money`, `crm/document-lines`, `crm/status-timeline`; routes `crm.offers`, `.create`, `.show`, `.edit`; uz/ru/en strings; `Offer::order()` HasOne. `config/app.php` timezone is now `Asia/Tashkent`.
+**Tested:** qa-tester results:
+- `migrate:fresh --seed` ran clean. 306/306 tests passed (3531 assertions), the build succeeded, and all seeded data invariants hold.
+- Roles: admin and operator see all 40 offers. The three sales managers' scoped counts were 17/11/13 of 40. finance gets 403 on offers, and the remaining roles get 403.
+- Full browser flow as sales-manager-2: prices resolve by source, and a manual price can be set. Totals are VAT-inclusive, rounded to whole sum and update live. Sending an offer locks editing. Accepting it creates exactly one order that copies the lines, manager and creator. A second accept is refused.
+- Edge cases: reject works without a reason; an overdue offer can't be accepted; deleting a draft is a soft delete; `offers:expire` works and writes system history entries; tampered requests are refused.
+- Layout and locale: no page-level scroll at 360–1280 px; uz/ru/en keys match; dates display in Tashkent time.
+
+progress-recorder checks: re-ran `php artisan test --compact`, 306/306 passed (3531 assertions). `route:list --name=crm.offers` shows 4 routes. Confirmed in the repo: the service, policy, Livewire and component files above, the `document_visibility` config, the timezone, the schedule entry, the unique `offer_id`, `vat_amount` in the item migrations, the `stock.default_warehouse_id` seed, and that no `product_price_tiers` remains in code or migrations.
+**Result:** PASS.
+**Follow-up:**
+1. Unit codes are not translated.
+2. A few touch targets on phones are 40–43 px.
+3. At tablet width (768), the offers table scrolls inside its card.
+4. Implementer deviations awaiting product sign-off (pm/user): saving a draft re-prices its non-manual lines; the history comment on an order's creation is the offer number; the Accept button is hidden on overdue offers; the seeder doesn't price through `PriceResolver`.
+5. Orders screens (Piece B) are not built (laravel-fullstack-dev).
+6. A scheduler/cron must be set up on the server for `offers:expire` (deploy).
+7. Decided and being built, not yet verified: archiving stale drafts, the archived-product warning, and the right-side panel layout for document pages (see CLAUDE.md).
+
+## 2026-10-17 — Offers follow-ups: draft clean-up, archived products, document page right panel (open/close), fixes
+
+**Changed:** (laravel-fullstack-dev, with QA fixes)
+- Draft clean-up: `offers.archived_at` (index `status, archived_at, updated_at`). The command `offers:prune-drafts` (`app/Console/Commands/PruneDraftOffers.php`) runs daily at 00:15 in `routes/console.php` and deletes before it archives. Settings `offers.draft_archive_days`=30 and `offers.draft_delete_days`=60. Drafts not updated for 30 days are archived: they're hidden from the list and shown under an "Archived" chip/select (`?status=archived`). Restoring is an unarchive action for `offers.manage` within visibility scope, and it restarts the clock. Archived drafts older than 60 days are soft-deleted. An archived draft can't be edited or sent until it's restored. Non-draft offers are never touched. New nullable `event` column on `document_status_history` (enum `App\Enums\DocumentHistoryEvent`: archived/restored/deleted). These rows have from = to = draft and translated labels.
+- Products that are no longer active in a draft keep their quoted price and show a warning: "product archived" if archived, "product no longer available" if soft-deleted or missing (`Product::unavailableReason()`). They can't be added as new lines. Active lines that aren't manually priced re-price on save. Overdue offers show a badge and have no Accept button. The order's first history comment is the offer number, shown as a translated "Created from offer …" link (this goes live once Orders pages exist).
+- Document page layout: reusable `x-crm.document-page`, `panel-section`, `panel-action` and `document-totals` components (`resources/views/components/crm/`). The left side holds only the line items. The right panel holds everything else: number, status, client, contact, manager, created by, dates, price agreement, related document, notes/reject reason, totals, status history and commands. It replaced an earlier collapse-to-rail version.
+  - At 1100px and wider: a sticky 360px column with open/close. When closed, the items take the full width. State is kept in localStorage `crm-document-panel-open` (default open).
+  - Below 1100px: a right-side drawer (overlay; closes with Esc, overlay click or the close button). It has a focus trap (`x-trap`), makes the top bar and sidebar inert through the `crm-doc-drawer` event, locks scroll, respects safe-area insets, and uses `role=dialog` only in drawer mode.
+  - A bar above the items is always visible (number, status, total, Details toggle).
+  - The Details, Totals and History sections each collapse, and each remembers its state (`crm-doc-section-*`).
+  - The create page opens the panel and Details. Validation errors open the panel without overwriting the saved preference. Focus moves with `preventScroll`. Rejected offers show the reject reason.
+- Other fixes:
+  - Unit codes (pcs, pack, box, set, roll, hour, kg, m, l) are translated in uz/ru/en.
+  - Phone breadcrumbs and search inputs are 44px.
+  - Cards use container queries: the offers list shows cards up to 56rem (cards at a ~1100px window, the table from ~1208px).
+  - The past-date message for `validUntil` and the reject-reason attribute are translated.
+
+**Tested:** qa-tester results:
+- 341/341 tests passed (3748 assertions). The build succeeded and `migrate:fresh --seed` ran clean.
+- Headless Chrome at 360–1440px on 11 offer pages:
+  - Layout and keyboard trap: 45 Tab and 25 Shift+Tab presses stayed inside the drawer.
+  - Inert state and scroll lock; resizing across 1100px; persistence; no flash on load.
+  - Every command: send, accept→order, reject with and without a reason, delete, restore, save, save-and-send, and create on a phone.
+  - uz/ru/en and roles.
+- `offers:prune-drafts` verified with backdated drafts.
+
+progress-recorder checks:
+- Re-ran `php artisan test --compact`: 341/341 passed (3748 assertions).
+- `route:list --name=crm.offers` shows 4 routes.
+- Confirmed in the repo:
+  - `PruneDraftOffers` and both schedule entries (00:05, 00:15);
+  - `archived_at` and its index in the offers migration;
+  - the `event` column in the `document_status_history` migration and the `DocumentHistoryEvent` enum;
+  - `Product::unavailableReason()`;
+  - both settings in `SampleDataSeeder` and `OfferWorkflow`;
+  - the four new components and the localStorage keys.
+
+**Result:** PASS.
+
+**Follow-up:**
+1. At 768px with classic scrollbars, opening or closing the drawer shifts the page by ~85–120px. Scroll lock removes the scrollbar. A possible fix is `scrollbar-gutter: stable`, which is a design call (pm/user).
+2. The ru date message says "Срок действия" but the field label says "Действует до" (laravel-fullstack-dev).
+3. Because deleting runs before archiving, a missed run leaves a draft visible as Archived for about one day before deletion (known, accepted behaviour unless pm says otherwise).
+4. The server still needs a `schedule:run` cron for `offers:expire` (00:05) and `offers:prune-drafts` (00:15) (deploy).
+5. Not yet checked on a real device.
+6. Orders screens (Piece B) are not built (laravel-fullstack-dev).
+7. Closes items 1–3 and 7 of the Piece A entry above. Item 4 is settled for three of its deviations (re-pricing, the offer-number comment and hidden Accept were approved by the user). The `SampleDataSeeder`/`PriceResolver` point is still open.
+
+## 2026-10-18 — Document panel: closed by default, ru valid-until wording, side-panel toggle icon
+
+**Changed:** (laravel-fullstack-dev, per user decisions 2026-10-18)
+- `resources/views/components/crm/document-page.blade.php`: the right panel is now **closed by default** on desktop. It opens on load only if localStorage `crm-document-panel-open` holds 'open'. The server renders `data-panel-open="false"`, or `"true"` on the create page. The old 'auto' state is removed.
+- The create page still opens the panel with Details. Validation errors open the panel without saving the preference.
+- `resources/views/components/crm/icon.blade.php`: the Details toggle uses new Lucide-style inline icons, `panel-right-open` when the panel is closed and `panel-right-close` when it is open. `panel-expand` is removed.
+- `resources/css/app.css`: matching style changes.
+- `lang/ru/crm.php`: `offers.form.valid_until_past` now reads "Дата «Действует до» не может быть раньше сегодняшнего дня.", which matches the field label.
+- `tests/Feature/Crm/OfferDocumentPageTest.php`: updated for the new default and icons.
+
+**Tested:** qa-tester results:
+- 341/341 tests passed (3755 assertions) and the build succeeded.
+- Headless Chrome at 390, 1000 and 1280px on draft, sent, create and edit pages, each with nothing, 'closed' and 'open' saved:
+  - Default states were correct.
+  - The page did not flash on load (checked by frame sampling and with JS off).
+  - Growing the window past 1100px kept the saved state.
+  - The create page opened at every width.
+  - A validation error opened the panel without writing to storage.
+  - The icon switched between open and closed.
+  - The ru message was shown.
+- No JS errors.
+
+progress-recorder checks:
+- Re-ran `php artisan test --compact`: 341/341 passed (3755 assertions).
+- Confirmed in the repo:
+  - `panel-right-open`/`panel-right-close` cases are in `icon.blade.php`, and `panel-expand` no longer appears anywhere under `resources/`;
+  - `data-panel-open` is rendered server-side from `$openOnLoad`;
+  - the new ru `offers.form.valid_until_past` string.
+
+**Result:** PASS.
+
+**Follow-up:**
+1. This closes follow-up 2 of the 2026-10-17 "Offers follow-ups" entry (the ru date message mismatch).
+2. It also replaces the "default open" panel state recorded there.
+3. Observation only, no action requested: the separate send-time message `offers.errors.valid_until_past` (ru) still says "срок действия". It is a different message and not the label mismatch that was flagged (pm, if wanted).
+
+## 2026-10-19 — Commercial offer: customer link, accept, PDF, templates, CRM offer UI
+
+**Changed:** (laravel-fullstack-dev, per user decisions 2026-10-18/19)
+- Customer link `/offer/{NUMBER}-{16-char code}`: `app/Http/Controllers/PublicOfferController.php`, `app/Services/Documents/OfferPublicLink.php`. The code is ascii_bin and is the only part checked. Unknown links get the same 404.
+- Offer page has a Public checkbox and Generate/Copy/Regenerate buttons. Send creates the link if missing and copies it.
+- Headers: noindex, no-referrer, no-store, frame deny. `robots.txt` updated.
+- Rate limits: views 30/min (bots excluded), PDF 10/min, accept 5 per 10 min per IP and per code.
+- OG preview tags in the offer's language. No total. Image per template.
+- Separate `offer_session` cookie (2h, path `/offer`).
+- Staff viewing the link see a banner and no Accept button. A staff POST gets 403.
+- Customer page and dompdf PDF (`app/Services/Documents/OfferDocument.php`). DejaVu font: Cyrillic and oʻ/gʻ render. The PDF leaves out notes, price type and ids.
+- Customer accept with name + phone (`app/Services/Documents/CustomerAcceptance.php`):
+  - writes status history meta (source `customer_link`, name, phone, IP, browser);
+  - creates one 'new' order;
+  - queues a Telegram notice to the manager with ids only (`app/Jobs/NotifyManagerOfOfferAccepted.php`).
+- Closed offers show a notice. Templates are always applied as they currently are.
+- Settings has real screens (`app/Livewire/Crm/Settings/{CompanyDetails,OfferTemplates,OfferTemplateEditor}.php`):
+  - company details;
+  - offer templates: contrast ≥4.5:1, uploads, preview. A language is complete when it has a title, payment terms and signatory position. Templates already used can only be hidden.
+- Offer form fields:
+  - language and template;
+  - price type: taken from the client card, required if the card has none, re-pricing asks for confirmation;
+  - recipient: defaults to the company's default contact.
+- Contact roles enum. `companies` default contact. `users.work_phone`, falling back to the company phone.
+- "Create order" replaces the staff Accept button. The reject reason is optional.
+- Print/PDF with watermarks. "Open as customer".
+- Quick view over the dimmed list (`?offer=`).
+- Line items take one row each, with a bottom sheet on phones.
+- `resources/views/components/crm/confirm-modal.blade.php` (`x-crm.confirm-modal`) replaces every `wire:confirm`/`confirm()`.
+- Navigation layout unchanged: fixed sidebar at ≥901px, drawer below. The user reverted the burger/docked experiments on 2026-10-18. The offer panel "Details" toggle is closed by default.
+- Dependencies (user-approved):
+  - added `barryvdh/laravel-dompdf` ^3.1;
+  - security updates `league/commonmark` 2.10.4, `symfony/http-foundation` v8.1.9, polyfills v1.43.0;
+  - `composer audit` is clean.
+
+**Tested:** qa-tester results:
+- 420/420 tests passed and the build succeeded.
+- curl checks and headless Chrome at 360–1440px in uz, ru and en.
+- No native dialogs remain.
+- Roles matrix OK.
+- Verified:
+  - 404 parity;
+  - headers;
+  - rate limits;
+  - double-submit accept and a customer/staff accept race both create the order only once;
+  - PDF Cyrillic and Uzbek glyphs.
+- qa-tester fixed two bugs: the language of the accept phone validation message, and focus return from quick view.
+
+progress-recorder checks:
+- Re-ran `php artisan test --compact`: 420/420 passed (4318 assertions).
+- Confirmed the files listed above exist, plus `.claude/agents/crm-ux-designer.md`, `.claude/web/commercial-offer.html` and `.claude/crm/offers-and-templates.html`.
+- `composer.json` requires `barryvdh/laravel-dompdf` ^3.1.
+
+**Result:** PASS, with minor follow-ups.
+
+**Follow-up:** (owner laravel-fullstack-dev unless noted)
+1. PDF page footer counter reads "Page 1 of 1s". Fix with dompdf `page_text`.
+2. uz/ru validation keys are missing for image/mimes/uploaded, plus attribute names.
+3. After a failed accept, move focus to the first invalid field.
+4. 429 responses on `/offer/*` lack the noindex/no-store/frame headers.
+5. The anti-enumeration rule is not built (pm to decide).
+6. Clipboard copy has no fallback over plain http.
+7. The Send button shows when the template lacks the offer's language. The server refuses the send.
+8. Dates and wording:
+   - ru dates show a doubled period;
+   - uz month names are capitalised;
+   - ru "Срок действия" wording.
+   This partly overlaps follow-up 3 of the 2026-10-18 entry.
+9. Phone touch targets are too small: line buttons 20px, swatches 36px, quick-view link font under 16px (crm-ux-designer).
+10. The Telegram notice links to the offer, because there is no Orders page yet.
+11. Someone else may be using the local DB: an offer was sent by admin during QA (pm to check).
+
+## 2026-10-19 — Commercial offer follow-ups, DB performance batch, anti-enumeration
+
+**Changed:** (laravel-fullstack-dev; closes follow-ups 1–9 of the earlier 2026-10-19 "Commercial offer" entry except where listed below)
+- PDF footer "Page N of M" drawn with dompdf `page_text` (`app/Services/Documents/OfferDocument.php`).
+- uz/ru validation keys for image/mimes/uploaded, plus upload attribute names.
+- A failed customer accept moves focus to the first invalid field.
+- Privacy headers (noindex/no-referrer/no-store/frame deny) on every `/offer/*` 429, via middleware priority in `bootstrap/app.php`.
+- `x-crm.copy-toast` + `window.crmCopyText()` (`resources/views/components/crm/copy-toast.blade.php`): Clipboard API → `execCommand` → "Press Ctrl+C". Never shows a false "copied".
+- Offer panel Send is disabled when the template lacks the offer's language.
+- Wording: no doubled ru period, ru "Действует до", lowercase uz months via `OfferDocument::sentenceDate()`.
+- 44px phone targets on the customer page and the CRM read-only lines.
+- `app/Http/Middleware/BlockOfferEnumeration.php` (user decision 2026-10-19): 20 not-found responses per IP in a clock hour → 429 on all `/offer/*` until the hour ends.
+- DB review fixes (`.claude/reviews/2026-10-18-db-performance-review.md`):
+  - 4 offers list composite indexes (redundant ones dropped);
+  - offer search via `orWhereIn(company_id, Company::search())`;
+  - `whereDate` replaced by plain `where` ranges;
+  - `PriceResolver` scoped queries + `resolveMany()`;
+  - `Setting::lookup()` cached forever with invalidation on save/delete;
+  - offer number taken after pricing;
+  - `DocumentSequence` `insertOrIgnore` + locked read; `documents:prepare-sequences` (scheduled 1 Dec 03:00);
+  - morph type columns `string(32)`;
+  - sessions (user_id,last_activity) index + `sessions:prune-guests` (daily 03:30, guests idle >30 days);
+  - integration_logs (status,created_at) index.
+
+**Tested:** qa-tester results:
+- 452/452 tests passed and the build succeeded. `schedule:list` shows the new commands.
+- curl: enumeration block and headers on 429s.
+- `pdftotext` on 3-page PDFs: footers correct in uz/en/ru. Wording checked.
+- Failed-accept focus at 1280 and 360px. Copy fallback over plain http. Panel Send disabled for a missing language. Upload errors in uz/ru.
+- Search + sales-manager scope. List query count stays constant (new test).
+- Pricing through the form (agreement / price type / manual) saved correctly. Numbering stays gap-free on a refused save.
+- Settings cache invalidation visible. `prune-guests` deletes only guest sessions older than 30 days. No native dialogs.
+- qa-tester fixed one bug: a non-image company logo upload broke the Settings page (`isPreviewable` guard + test).
+
+progress-recorder checks:
+- Re-ran `php artisan test --compact`: 452/452 passed (4614 assertions).
+- `schedule:list`: offers:expire 00:05, offers:prune-drafts 00:15, documents:prepare-sequences `0 3 1 * *` (filtered to December in `routes/console.php`), sessions:prune-guests 03:30.
+- Confirmed in the repo: `BlockOfferEnumeration` (MAX_NOT_FOUND 20, WINDOW_SECONDS 3600) registered on the `/offer` group and in the priority list; `page_text` and `sentenceDate()` in `OfferDocument`; `crmCopyText` in the copy-toast component; `DocumentSequence` insertOrIgnore/lockForUpdate; `Setting` rememberForever + forget hooks; `resolveMany()` used by the offer form and `SalesLineBuilder`; the offers, sessions and integration_logs indexes in their `create_*` migrations; `.claude/integrations/1c-api.md` exists.
+
+**Result:** PASS, with minor follow-ups.
+
+**Follow-up:**
+1. Offer edit form: line-name buttons are 20px on phones, plus the form's own Send button and the "Save and send" copy result. Waits for the two-step New offer redesign (laravel-fullstack-dev / crm-ux-designer).
+2. Manager card tel/mailto links are 22px (a 44px Call button exists) (crm-ux-designer).
+3. Settings file inputs are ~20px on phones (crm-ux-designer).
+4. ru shows only the "must be an image" message on a bad upload. Cosmetic.
+5. `CACHE_STORE=database` limits the settings-cache benefit (infra, pm).
+6. Still open from the earlier 2026-10-19 entry: follow-up 10 (Telegram notice links to the offer until Orders exist) and 11 (shared local DB, pm).
+7. New user decisions recorded in CLAUDE.md, not built: sales contracts, 1C sync settings page, work queue order, Telegram assistant bot.
+
+## 2026-10-20 — 1C sync page + Offers → 1C push
+
+**Changed:** (laravel-fullstack-dev)
+- `/crm/sync-1c` (route `crm.sync-1c`, Integrations → 1C sync), Livewire `App\Livewire\Crm\Integrations\OneCSync`. 13 lines, one per `App\Enums\OneCSyncType`: price types, warehouses, products, prices, stock, companies, create company by STIR, orders, offers, purchase orders, goods receipts, supplier invoices, payments. Each shows direction, last run (Tashkent time), result, counts and "Sync now" (confirm modal). The page needs `integrations.view`; "Sync now" needs the `admin-only` gate, since no `integrations.manage` permission exists. "Not configured" banner/lines, offers counts, 30 s refresh.
+- `config/one_c.php` (auth styles, timeouts, retries, date format/timezone, idempotency header, field mappings — mappings still TODO) and `ONE_C_*` placeholders in `.env`.
+- `App\Services\OneC\{OneCClient,SyncRunner,OfferSync,SyncResult,OneCException}` and `Handlers\*` (importers + pushers):
+  - `OneCClient` retries connection errors and 5xx.
+  - `SyncRunner` writes one `integration_logs` row per run (trigger, user, timing, counts). `sync_cursors` advance only after the batch commits.
+  - Inbound importers write only `Product::ONE_C_OWNED_COLUMNS`, restore soft-deleted products (`withTrashed`), create new SKUs as draft with a slug. Stock changes only through the stock sync. Companies get only the fields 1C sends.
+  - Outbound pushers send pushable statuses only: orders accepted/delivered; POs approved and later; goods receipts posted; supplier invoices approved/partially paid/paid. Create-company-by-STIR sends companies that have a STIR but no 1C id.
+- `App\Jobs\RunOneCSync` (unique per type) is scheduled per type in `routes/console.php`, only when configured: stock every 15 min, prices hourly, products/companies/payments every 30 min, outbound documents every 5 min, offers every minute (only while one is due), price types/warehouses daily. Create-company has no schedule.
+- Offers → 1C (`App\Jobs\PushOfferToOneC`, `OfferSync`, `OffersPusher`):
+  - Every offer change (not link settings) marks it "Waiting for 1C". The latest version is pushed, coalesced.
+  - The first push (POST) stores the 1C id/number. Later pushes use PUT with that id. Deleting a synced draft sends DELETE (nothing if it was never synced).
+  - Retries after 1/5/15 min, then hourly. After 24 h unsynced it shows "1C sync problem". Badges in the list, quick view and offer page. Nothing is blocked.
+  - Idempotency key `offer:{id}:v{n}`. When 1C isn't configured, the offer stays waiting and no jobs or logs are created.
+  - The internal note (`notes`) is excluded from the payload, along with link/template fields.
+
+**Tested:** qa-tester results:
+- Build OK. `schedule:list` shows the per-type jobs.
+- Page at 360 and 1280px in uz/ru/en. Roles: admin only. No native dialogs.
+- Fake 1C server round-trip:
+  - a product import error keeps the cursor, and success advances it;
+  - only 1C-owned columns are written; soft-deleted products are restored; a new SKU becomes a draft with a slug;
+  - stock changes only through the sync.
+- Offers: coalesced push, POST stores the id, PUT carries the id, a 422 schedules a retry, "Sync now" retries, DELETE on a synced draft.
+- The token never appears in logs, `integration_logs` or jobs.
+- The full suite was temporarily red during QA because of the parallel offer-form build (two-step New offer), not because of 1C.
+
+progress-recorder checks:
+- Re-ran `php artisan test --compact --filter=OneCSync`: 31/31 passed (194 assertions). This covers `tests/Feature/Crm/OneCSyncPageTest.php`, `tests/Feature/OneCSyncRunTest.php` and `tests/Feature/OfferOneCSyncTest.php`. `--filter=OfferOneCSync`: 12/12 passed (63 assertions).
+- `route:list`: `GET crm/sync-1c` → `crm.sync-1c`. There are no `/api` routes: the CRM polls 1C rather than receiving pushes.
+- Confirmed in the repo: the `authorize('integrations.view')` + `authorize('admin-only')` pair on the run action; the cron per type in `OneCSyncType::schedule()`; `notes` in the offer payload exclusion list (`OfferSync.php`).
+- Full suite not re-run, because of the parallel offer-form work.
+
+**Result:** PASS (1C sync page and Offers → 1C push). The full suite was not green at QA time, for an unrelated reason (see above).
+
+**Follow-up:**
+1. Sync error text is stored in the language of the run, not shown per viewer (laravel-fullstack-dev).
+2. Payments from 1C aren't linked to invoices yet (wait for invoices/payments screens).
+3. Company manager mapping from 1C is TODO (pm, needs the user's 1C details).
+4. `config/one_c.php` mappings and `.claude/integrations/1c-api.md` endpoints are mostly TODO. §8 (POs, goods receipts, supplier invoices) still says "direction: TODO", although the user has now decided CRM → 1C (pm to update the doc with the user).
+5. Re-run the full suite once the two-step New offer build is in (qa-tester).
+
+## 2026-10-21 — Two-step New offer redesign (+ notes not sent to 1C)
+
+**Changed:** (laravel-fullstack-dev)
+- **Step 1, header**: `/crm/offers/create` → `App\Livewire\Crm\Offers\Create`, with the header logic shared via `Concerns\EditsOfferHeader`.
+  - Every field is pre-filled. The client is required. The recipient defaults to the default contact, shown as cards with role (a select when there are more than 6). Valid until = today + default days. The language follows the recipient until changed by hand. The default template is picked, with a warning if it lacks the language. The price type comes from the client card, and is required with a link if the card has none. Internal note.
+  - Error summary with `role=alert`, plus aria inline errors.
+  - "Continue to lines" creates the numbered draft (a refusal burns no number) and replaces the URL with `…/edit?step=header`, so Back returns to the draft. The leave guard arms only after a change.
+- **Step 2, lines**: `/crm/offers/{offer}/edit` (`Form`).
+  - Stepper (✓, `aria-current`) and a header summary.
+  - "Edit header" opens the editable header in the right panel. Apply/Cancel are disabled until something changes. Apply validates, and a client/price-type change with lines asks to re-price. Cancel restores. Applied edits stay unsaved until Save.
+  - Product combobox with keyboard support. Client and product search start at 3 characters (name/STIR/SKU), with at most 20 results. They cover oʻ/gʻ spelling variants, Cyrillic case variants and ё=е (`App\Services\Search\SearchTerm`, `MIN_LENGTH` 3, `LIMIT` 20). Stale results are greyed out and can't be clicked while loading. Adding the same product again raises its qty by 1, with a message and highlight.
+  - The sticky bar is the only place for commands. Save draft stays on the page (Ctrl/⌘+S). Send saves, opens the recipient picker, and carries the `crmCopyText` result to the offer page. Send is disabled with reasons (no lines, no contacts, template lacks language), with fix buttons.
+  - `x-crm.unsaved-guard`: a confirm modal on link navigation, and `beforeunload` only for tab close/reload. Confirm modals focus the reason field, or else Cancel/"Keep editing".
+  - Phones: 44px line rows, 16px inputs, bottom sheet.
+- **1C**: saves still mark the offer "Waiting for 1C" through `OfferWorkflow`. The internal note is never sent (`OfferSync` excludes `notes`). A notes-only change is not a 1C change: `Offer::NOT_SYNCED_COLUMNS` includes `notes`, and `OfferWorkflow::update` rebuilds lines only when they actually changed.
+- The sales-manager client picker stays "any active client".
+- QA fix: "Edit header" and the fix buttons threw `openPanel is not defined`. `form.blade.php` now calls `Alpine.$data(document.querySelector('.doc-page')).openPanel()`.
+
+**Tested:** qa-tester results (first run 2026-10-20, re-check 2026-10-21):
+- 507/507 tests, build OK.
+- Headless Chrome at 360–1440px in uz/ru/en as admin, operator and sales-manager. Finance gets 403.
+
+progress-recorder checks:
+- Re-ran `php artisan test --compact`: 507/507 passed (5035 assertions). `tests/Feature/Crm/OfferTwoStepEditorTest.php`: 22/22 (184 assertions). `--filter=OfferOneCSync`: 13/13 (67 assertions).
+- `route:list --name=crm.offers`: `crm.offers`, `.create`, `.show`, `.edit`, `.pdf`, `.print`.
+- Confirmed in the repo: `Create::continueToLines()`; the `EditsOfferHeader` trait; `SearchTerm::MIN_LENGTH = 3` and `LIMIT = 20`; `notes` first in `Offer::NOT_SYNCED_COLUMNS` and in the `OfferSync` payload exclusions; the `beforeunload` + `$store.confirm.ask` pair in `unsaved-guard.blade.php`; the `Alpine.$data(...).openPanel()` call in `form.blade.php`.
+- Not re-checked by me: the browser runs (qa-tester's word, backed by its run).
+
+**Result:** PASS.
+
+This closes the 2026-10-20 1C-entry follow-up 5 (full suite re-run). It also closes these parts of follow-up 1 in the "Commercial offer follow-ups, DB performance batch, anti-enumeration" entry (2026-10-19): the form's own Send button, the "Save and send" copy result, and the 20px line tap targets.
+
+**Follow-up:**
+1. On non-SQLite databases (production MySQL), case-insensitive matching beyond the generated variants depends on the column collation (laravel-fullstack-dev / database-engineer to check on MySQL).
+2. Next in the work queue: Orders screens (two-step New order, sales contracts, stock reservation on accept, Mark as delivered, cancel, "Created from offer" link), then the Telegram assistant bot (pm).
+
+## 2026-10-21 — Orders screens + sales contracts
+
+**Changed:** (laravel-fullstack-dev; approved mockup `.claude/crm/orders-and-contracts.html`, approved 2026-10-21)
+- **Orders list** `/crm/orders` (`App\Livewire\Crm\Orders\Index`): search from 3 characters, including contract number and 1C number. Status chips plus "Backorder" and "1C problem" filters. Cards below 56rem. Quick view `?order=`.
+- **Two-step New order**: step 1 `/crm/orders/create` (`Create`) is the header: client, contact, price type, language, payment terms, delivery address, note. Continue creates a numbered `new` order, assigns its contract and opens `/crm/orders/{id}/edit` (`Form`). The client is fixed after Continue. Orders can't be deleted. The editor has stock hints, same product → +1 qty, and a sticky Save/Accept bar.
+- **Order page** (`Show`): Short / Was short flags, a Stock section, the contract, history.
+- **Workflow** (`App\Services\Documents\OrderWorkflow`):
+  - Accept: preview, then a server re-check under lock. Full-qty reservations go into the default warehouse. A short line is only flagged backorder.
+  - Cancel: reason required, releases reservations, refused if a delivery or client invoice exists. Not sent to 1C. A "cancel in 1C by hand" reminder shows when 1C already had the order.
+  - Mark as delivered: consumes reservations. Short lines give a warning only, plus the manual-1C warning.
+- **Print/PDF** (`OrderDocument`, routes `crm.orders.print` / `.pdf`): in the order's language, with "Contract No. N of DD.MM.YYYY". Watermark only on cancelled orders.
+- **Sales contracts**:
+  - `companies.contract_type` (`annual` | `per_order`) is set on a minimal client card `/crm/clients/{company}` (`App\Livewire\Crm\Clients\Show`; changing it needs `customers.manage` and a confirm).
+  - New `sales_contracts` table and `App\Models\SalesContract`. `App\Services\Documents\SalesContracts` assigns a contract when an order is created: annual creates the year's contract on the first order of the calendar year and reuses it later, per_order creates a new one each time.
+  - Global numbering restarts on 1 January through `DocumentSequence` `sales_contract`. `documents:prepare-sequences` creates next year's row.
+  - Settings → Contracts (`App\Livewire\Crm\Settings\Contracts`, `ContractNumberFormat`): format tokens, validation, live preview, yearly counters that can't go ≤ the last issued number, skip-ahead confirm.
+  - A cancelled order's contract stays issued.
+- **1C**:
+  - Contracts → 1C through an offer-style queue (`App\Jobs\PushSalesContractToOneC`, `App\Services\OneC\ContractSync`, `Handlers\SalesContractsPusher`). There's a "Contracts" line on the 1C sync page, plus `config/one_c.php` `sales_contracts` and `.claude/integrations/1c-api.md` §7c.
+  - The order push sends the contract, omits the internal note (`OrdersPusher` excludes `notes`, `sales_contract_id`) and skips cancelled orders.
+  - Orders show "1C problem" on the first failed push (`Order::oneCProblem` scope on `sync_state = failed`). "Waiting for 1C" is set at accept and at delivered, and cleared if the order is cancelled before 1C had it.
+- The offer's "Open order", the "Created from offer" timeline link and the manager's Telegram accept notice now open the order page.
+- Developer choices, accepted implicitly by the user when reported: an order created from an accepted offer for a client with no contract type gets a per-order contract, and the card stays unset; new orders open at `/crm/orders/{id}/edit`; the client card is minimal.
+
+**Tested:** qa-tester results:
+- 546/546 tests, build OK.
+- Headless Chrome at 360–1440px in uz/ru/en.
+- List search and filters checked against the DB. Roles: admin/operator see all orders; sales-manager sees own; finance is view-only (Print/PDF); others get 403. Settings → Contracts and 1C sync are admin-only.
+- Client card contract type.
+- Two-step create, including annual reuse (45/2026 three times) and per-order (46/2026).
+- Accept with stock changed between preview and confirm.
+- Cancel guards, reservation release, and no 1C job on cancel. Deliver. Locked lines.
+- Offer → order links.
+- Settings → Contracts validation, counters, skip-ahead.
+- `pdftotext` shows the contract line in en/ru/uz and the watermark on cancelled orders.
+- 1C sync page "Contracts" line. No native dialogs, no JS errors.
+
+progress-recorder checks:
+- Re-ran `php artisan test --compact` twice: 546/546 passed (5328 assertions). `tests/Feature/Orders` (`OrderWorkflowTest`, `OrderPagesTest`, `ContractSettingsAndSyncTest`): 39/39 (288 assertions).
+- `route:list`: 6 `crm.orders*` routes (index, create, show, edit, print, pdf) and `crm.settings.contracts`, the latter inside the `can:settings.manage` group. `crm.clients.show` needs `customers.view`.
+- Confirmed in the repo: the files listed above; `lockForUpdate` in `OrderWorkflow::accept` and on cancel; `HasStaffVisibility::visibleTo` (manager_id OR created_by) with `config/crm.php` `document_visibility.orders` = admin, operator, finance; `Order::needsManualOneCCancel()`; `OneCSyncType::SalesContracts` (every minute while due); `companies.contract_type` in the `create_companies` migration; `ContractType` enum (`annual`, `per_order`).
+- Not re-checked by me: the browser and PDF runs (qa-tester's word, backed by its run).
+
+**Result:** PASS, with minor follow-ups.
+
+This closes the 2026-10-21 "Two-step New offer" follow-up 2 (Orders screens).
+
+**Follow-up:** (laravel-fullstack-dev, being fixed next, unless noted)
+1. The Settings → Contracts preview for "first of next year" ignores a saved counter.
+2. The order step-1 price-type error says "offer".
+3. Re-showing the Accept dialog loses focus.
+4. Lower-case Cyrillic search doesn't match an upper-case 1C number ("зк-000379").
+5. The quick-view client and source-offer links are 17–19px tall on phones.
+6. The uz wording of the Backorder label ("Buyurtma asosida") is under review (pm/user).
+7. A tinker `preg_replace` notice could not be reproduced. No action unless it comes back.
+8. Minor: the comment in `config/one_c.php` labels the contracts block "7d", but the doc section is `1c-api.md` §7c.
+9. Next in the work queue: the Telegram assistant bot (pm).
+
+## 2026-10-23 — Telegram assistant bot (part 1) + Orders follow-ups
+
+**Changed:**
+- **Telegram Business on the main account**: webhook `POST /telegram/webhook` now also takes business updates (`App\Services\Telegram\{BusinessUpdateHandler,ConversationRecorder,MessageParser}`). Every message type is stored with its Telegram file id only, plus edits, deletes and outgoing messages from the main account. Only connections listed in `TELEGRAM_BUSINESS_ACCOUNT_IDS` are trusted. An unknown sender gets one lead (source `telegram_main_profile`) and exactly one greeting with the assistant bot's t.me link. A known client is saved with no reply. Dedup on `update_id`.
+- **Assistant bot** (`POST /telegram/assistant/webhook`, `AssistantChatHandler`, `TelegramBots`): share-contact flow. Typed or foreign contacts are refused. The user's own contact creates a no-role user with a verified phone and no email.
+- **Mini App**: `GET /mini-app` plus stateless `/api/mini-app/{state,sections,stir/{stir},registration,offers,orders,purchase-orders}` (`MiniApp\MiniAppController`), verified by `VerifyTelegramInitData` (`InitData`, TTL `TELEGRAM_INIT_DATA_TTL`), rate-limited (`mini-app`, `mini-app-submit`, `mini-app-stir`), sections gated by `EnsureMiniAppSection`. Registration (`App\Services\Registrations\RegistrationSubmitter`): a new STIR creates a pending company, an existing STIR joins it as a pending contact, one pending registration per user. STIR lookup goes through `App\Services\Stir\StirLookup` (no driver configured yet).
+- **Registrations queue** `/crm/registrations` (`App\Livewire\Crm\Registrations\Index`, `App\Services\Registrations\RegistrationReview`, `App\Jobs\NotifyRegistrationReviewed`): Approve…/Reject… use `x-crm.confirm-modal`. The manager defaults to the approver. A join keeps the existing manager. Approve assigns the role, converts the lead and queues notices. The reject reason is stored.
+- **Telegram conversations** `/crm/telegram`, `/crm/telegram/conversations/{conversation}` (`App\Livewire\Crm\Telegram\{Index,Show}`) and the file proxy `crm.telegram.files.show` (`TelegramFileController`, throttle `telegram-file`).
+- **Schema**: `telegram_business_connections`, `telegram_accounts`, `telegram_conversations`, `telegram_messages`; `company_registrations` (`CompanyRegistration`); `companies.is_transport`, `is_other`, `registration_status` (default `approved`). Pending companies are left out of the client pickers and the 1C company push (`CompanyCreatePusher`).
+- **Permissions**: `registrations.view`, `registrations.approve`, `telegram-conversations.view` (admin + sales-manager). 55 in total.
+- **Search**: `SearchTerm::like()` escapes `%`, `_` and `!` (with escape character `!`) for every search.
+- **Orders follow-ups (from 2026-10-21)**: B1 the contracts preview honours a saved counter. B2 the order step-1 price-type error no longer says "offer". B3 the Accept dialog's focus returns, also after the stock-changed alert. B4 lower-case Cyrillic search finds upper-case 1C numbers ("зк-000379" finds "ЗК-000379"). B5 44px quick-view links. B8 the `config/one_c.php` comment says §7c. Confirm-modal focus now returns to its trigger.
+- `.env.example`: `TELEGRAM_ASSISTANT_BOT_TOKEN/_USERNAME`, `TELEGRAM_ASSISTANT_WEBHOOK_SECRET`, `TELEGRAM_BUSINESS_ACCOUNT_IDS`, `TELEGRAM_MINI_APP_URL`, `TELEGRAM_INIT_DATA_TTL`, `STIR_LOOKUP_DRIVER/_URL/_TOKEN/_TIMEOUT`.
+- Tests: `tests/Feature/Telegram/{BusinessWebhookTest,AssistantBotTest,MiniAppApiTest,RegistrationReviewTest,TelegramFileTest,TelegramConversationsPageTest}`, plus qa's `TelegramQaCoverageTest`.
+
+**Tested:** qa-tester results:
+- First pass 2026-10-22: 623/623.
+  - Roles in the browser: admin and sales-manager get 200. Operator, finance, purchase-manager, delivery and technical-service get 403 with no nav. Guests are redirected to login.
+  - Webhook simulation: secret check, lead + a single greeting, dedup, all message types, edits/deletes, outgoing messages, known client gets no reply, untrusted connection ignored, garbage bodies safe, XSS escaped.
+  - Share-contact refusals.
+  - Mini App: 401 for missing, wrong-token, tampered, expired and future initData. 409 before the phone is shared. New vs existing STIR. 422 on a second pending registration. Sections follow the approved type.
+  - Approve/reject manager rules. Layout at 360 and 1280px in uz/ru/en.
+  - Orders: B1, B2, B4 and B5 by tests, B3 in the browser, B8 by reading.
+  - The 3 earlier failing tests were fixed (pending company excluded from approved-client counts; Telegram users have no email by design).
+- Re-verification 2026-10-23: 631/631 (5730 assertions).
+  - MySQL 8.4.4 throwaway `migrate:fresh --seed` clean: index names `tg_messages_conversation_message_unique` and `tg_conversations_account_last_message_index`; 55 permissions, 10 conversations, 42 messages. SQLite clean.
+  - Webhook times at 21:30 on 22 Oct and 00:30 on 23 Oct (Tashkent) land under the right day headings.
+  - Registrations dialogs: focus and Esc return to the row's button, 44px at 360px, no native dialogs, no JS errors. The tel: link is 44px.
+  - ru/uz Mini App validation is translated.
+  - The search regression check is identical on SQLite and MySQL (apostrophes, Cyrillic case, ё=е, literal %/_, message-text search).
+
+progress-recorder checks:
+- `php artisan test --compact`: **630/631** (5729 assertions). The one failure is `SchemaIntegrityTest::test_every_model_has_a_morph_alias`: `App\Models\TelegramConversationRead` has no morph alias. That model and its `create_telegram_conversation_reads` migration were written at 07:17 today, after qa's re-verification, as part-2 work in progress (unread markers). They are not part of what qa verified.
+- `route:list`:
+  - `crm.telegram` and `crm.telegram.show` need crm.access + `telegram-conversations.view`.
+  - `crm.registrations` needs crm.access + `registrations.view`.
+  - `crm.telegram.files.show` needs auth + `throttle:telegram-file`.
+  - 7 `api/mini-app/*` routes use the api group + `VerifyTelegramInitData` + throttle.
+  - Also present: `telegram.webhook`, `telegram.assistant.webhook`, `mini-app`.
+- Seeded DB: 55 permissions. admin 55, sales-manager 28 (including registrations.view/approve and telegram-conversations.view), operator 22, finance 17, delivery 3, technical-service 14, purchase-manager 14.
+- Confirmed in the repo: the `companies` migration columns, `SearchTerm::like()` escaping, the `.env.example` keys, `LeadSource::TelegramMainProfile` and the files named above.
+- Not re-checked by me: the browser, MySQL and webhook runs (qa's word, backed by its runs).
+
+**Result:** PASS with follow-ups for part 1, based on qa-tester's 631/631 re-verification. My own re-run gives 630/631, and the only failure comes from the part-2 file added after QA (see Follow-up 1).
+
+User decisions (2026-10-23):
+- Every sales manager and admin sees all Telegram conversations. There is no own-records scope, by design.
+- The Approve dialog for a buyer registration will get a price type select, defaulting to Client ("Mijoz"). Decided, not built.
+- The user chose to build the remaining mockup gaps now, as part 2, before the bot counts as done (see Follow-up 4).
+
+This closes the 2026-10-21 "Orders screens + sales contracts" follow-ups 1–5 and 8.
+
+**Follow-up:**
+1. `TelegramConversationRead` needs a morph alias in `AppServiceProvider` (or the test needs a deliberate exception). The suite stays red until then (laravel-fullstack-dev, part 2).
+2. uz messages for the distinct/required rules start with a lower-case attribute (laravel-fullstack-dev).
+3. The Mini App's top-level `message` keeps the English "(and N more errors)" suffix in ru/uz (laravel-fullstack-dev).
+4. Part 2, in progress (laravel-fullstack-dev, then qa-tester):
+   - lead page conversation + Take + panel actions (Create company from lead / Link to company / Mark as lost);
+   - unread markers/counts, a "New messages" divider, open at the newest message;
+   - in-place file states ("Opening…", errors on the attachment, "Open in Telegram" for >20 MB, stickers without a file button);
+   - Registrations extras (quick view, STIR lookup badge + "Check STIR again", Case column, oldest first, "Also add type" on joins);
+   - the price type select on buyer Approve.
+5. Still open from 2026-10-21: the uz Backorder label wording (pm/user). Live use needs the bot tokens, both webhooks, the Business connection and a STIR lookup driver.
+
+## 2026-10-23 — Telegram assistant bot part 2 (lead page, per-user unread, file states, Registrations quick view, price type on approve)
+
+**Changed:** (laravel-fullstack-dev)
+- **Lead page** `/crm/leads/{lead}` (`crm.leads.show`; `App\Livewire\Crm\Leads\Show`, `App\Services\Leads\LeadWorkflow`). Visibility: `config/crm.php` `document_visibility.leads` = `['admin']`. Anyone else with `leads.view` sees their own leads plus unassigned ones. Out of scope gives 404.
+  - The conversation covers both channels, with channel tags.
+  - Commands:
+    - Take: row lock, status stays `new`.
+    - Assign… (admin).
+    - Create company from lead…: an approved client with the Client price type. The manager is the lead's manager, else the actor. It also creates a contact user with no email, the customer role and the Telegram link.
+    - Link to existing company….
+    - Mark as lost…: reason required.
+    - Open registration.
+  - A pending registration disables Create and Link.
+  - Timeline events: registration submitted/approved/rejected, lead converted, lead lost. The conversation page links to the lead and shows the registration status.
+- **Per-staff-user unread**: new migration `2026_10_21_090005_create_telegram_conversation_reads_table` (`TelegramConversationRead`, morph alias `telegram_conversation_read`) plus `telegram_conversations.last_inbound_message_id`.
+  - A "New messages" divider. The conversation opens at the divider, or at the newest message.
+  - Unread counts on the list, plus an Unread chip.
+  - Sidebar badges: Telegram (one query) and Registrations (pending count).
+  - Code: `App\Services\Telegram\{UnreadMessages,NavBadges}`.
+- **File states**: JSON route `crm.telegram.files.status` (`TelegramFileController@status`) reuses the getFile result for 50 min.
+  - Opening… and the 410/413/502 errors show in place and are localised.
+  - Files over 20 MB get "Open in Telegram".
+  - Stickers are labelled and have no button.
+- **Registrations**:
+  - `?registration=` quick view.
+  - STIR badge plus "Check STIR again" (`App\Services\Registrations\StirCheck`).
+  - Columns Submitted/Person/Company/Types/Case/Status. Pending registrations are listed oldest first.
+  - Approve/Reject are only in the quick view. Joins get "Also add type".
+  - Approving a new buyer company shows a price type select (`App\Services\Pricing\DefaultPriceType`, code `client`). A join keeps the company's own price type.
+- `x-crm.confirm-modal` now supports selects and checkboxes.
+- uz validation messages start with a capital. The Mini App's top-level message is now just the first error. This closes 2026-10-23 part-1 follow-ups 2 and 3.
+- Incident: the developer accidentally wiped and reseeded the local `database/database.sqlite` (there is no `.env.testing`). qa-tester confirmed it is reseeded and healthy.
+
+Developer decisions (reported to the user, not objected to):
+- Take keeps the status `new`.
+- A pending registration blocks both Create and Link.
+- The manager select appears only when it's needed.
+- New contact users have no email.
+- The Leads list is still a placeholder: Take works only on the lead page, and there is no Leads sidebar badge.
+
+**Tested:** qa-tester results:
+- Suite: 673/673 (5941 assertions).
+- `migrate:fresh --seed` runs clean on a throwaway MySQL 8.4.4 and on SQLite. New index names: `tg_reads_user_conversation_unique`, `tg_reads_conversation_index`.
+- Lead visibility per role:
+  - admin: all leads 200, a missing id 404.
+  - SM1 and SM2: own and unassigned 200, the other's 404.
+  - operator and finance: 403.
+  - guest: redirected to login.
+- Take race (SM1 vs SM2): exactly one winner. The loser sees "Allaqachon olingan: …". There is one history event and the status stays `new`.
+- Create/Link/Lost/Assign: validation, results and history checked in the DB.
+- Unread:
+  - The badges match the DB.
+  - The divider shows and stays put across the 30 s poll.
+  - "Show earlier" keeps the position.
+  - Each user's unread state is separate.
+- File states (status mocked):
+  - A success downloads in place.
+  - The 410/413/502 errors are localised in uz/ru/en.
+  - The >20 MB and sticker cases are correct. Targets are 44px.
+- Registrations:
+  - Columns, chips and sorting are correct.
+  - Quick view focus and Esc work.
+  - STIR "not configured" is stored.
+  - Approving with a picked price type (dealer) applied it.
+  - A join with "Also add type: Supplier" set `is_supplier` and kept the price type and manager.
+  - The reject reason is stored.
+- Layout in uz/ru/en at 360 and 1280px: no horizontal scroll, 44px/16px, no JS errors, no native dialogs.
+- Confirm-dialog regression at 1280px: all existing dialogs OK.
+- Not exercised: two staff opening the same conversation for the first time at once.
+
+progress-recorder checks:
+- `php artisan test --compact`: **673/673 (5941 assertions)**, the same as QA. This means the part-1 entry's morph-alias failure (Follow-up 1 there) is fixed.
+- `route:list`: `crm.leads.show` (`crm/leads/{lead}`) and `crm.telegram.files.status` (`crm/telegram/messages/{message}/file/status`) are present.
+- Repo:
+  - The migration `2026_10_21_090005` exists with both index names.
+  - `AppServiceProvider` maps `telegram_conversation_read`.
+  - `config/crm.php` `document_visibility.leads` = `['admin']`.
+  - `DefaultPriceType::CLIENT_CODE` = `client`.
+  - The service classes named above exist.
+- Not re-checked by me: the browser, MySQL and race runs (qa's word, backed by its runs).
+
+**Result:** PASS with follow-ups. This closes Follow-ups 1–4 of the 2026-10-23 part-1 entry, and the buyer Approve price type select is now built.
+
+**Follow-up:**
+1. laravel-fullstack-dev, being fixed now:
+   - Medium a11y: a confirm modal opened inside the document drawer (<1100px) or the Registrations quick view gets no focus, and Esc doesn't close it until Tab is pressed.
+   - Settings → Contracts "Skip numbers?": focus goes to the body after Esc.
+   - The timeline of a lead converted by an approved registration shows "Lead converted: —".
+   - The sidebar drawer's profile link is 20px tall.
+   - Seeded bot messages contain literal `<b>` tags.
+2. Mockup gaps still open (pm/user):
+   - the Leads list screen: unread dot/count, last message + channel, Lang, Unassigned, Take from the list, Leads badge, message-text search;
+   - the converted panel doesn't link the contact;
+   - a reject reason list with a prefilled message;
+   - the "I checked this company exists" tick;
+   - a preview of the Telegram message the person will get;
+   - live "Approved by X" refresh;
+   - company card screen 4: types card, registration card, Telegram contacts.
+3. Carried over: the uz Backorder label wording (pm/user). Live use still needs the bot tokens, both webhooks, the Business connection and a STIR lookup driver.
+
+## 2026-10-24 — Telegram assistant bot: part-2 follow-up fixes + mockup gaps
+
+**Changed:** the 5 follow-up fixes from the 2026-10-23 part-2 entry (confirm-modal focus/Esc in the drawer and quick view, focus return on Settings → Contracts, the converted-lead company name, the 44px profile link, no `<b>` in seeded messages), plus the mockup gaps:
+- the Leads list (`App\Livewire\Crm\Leads\Index` + `LeadQuery`: last message + channel, unread count, Unassigned/Mine/Unread chips, message-text search, Take from the list) and the Leads sidebar badge (`NavBadges`);
+- "Open contact" on a converted lead;
+- the Reject dialog (reason list `App\Enums\RegistrationRejectReason`: verify/not_business/duplicate/other, message prefilled in the person's language, preview);
+- the Approve dialog (STIR "I checked this company exists" tick, stored as `stir_confirmed_by/_at`, + message preview);
+- 30 s refresh on Registrations with a "decided meanwhile" notice;
+- Types / Registration / Telegram contacts cards on the company card.
+New `company_registrations` columns: `stir_confirmed_by`, `stir_confirmed_at`, `rejection_reason_code` varchar(16).
+
+**Tested:**
+- qa-tester: suite 716/716 (6196 assertions), including the developer's LeadsListTest (9), RegistrationDialogsTest (11), RegistrationQueueExtrasTest (11). QA added `tests/Feature/Telegram/LeadsListQaTest.php` (5 tests, 22 assertions): guest → `crm.login`; operator/finance/delivery/technical-service/purchase-manager get 403 and no Leads badge; a sales-manager can't Take another manager's lead or a lost/converted one; Take keeps `new`; admin badge count. `tests/Feature/Telegram/` = 165/165. Total 721.
+- `migrate:fresh --seed` on throwaway MySQL 8.4.4 and SQLite: OK; the developer's `database/database.sqlite` untouched (md5 matched).
+- Seeded data: 0 messages with `<b>` on MySQL and SQLite (42 messages).
+- Badge vs DB (MySQL): sales-manager 5 = 4 new unassigned + 1 own with unread; sales-manager-2 4 = 4 + 0. List counts match raw visibility (11 and 7).
+- Take race (MySQL): 3 concurrent `LeadWorkflow::take` → exactly one winner, others got "Already taken by <winner>", status `new`, 1 `assigned` history row.
+- Browser: confirm modal from the quick view (360/1280) and lead drawer (1000px) takes focus, one Esc closes it, the container stays open, focus returns; Contracts "Skip numbers?" focus back on Save after Esc/Cancel at 360/1280; a registration approval converted lead 16 with comment "Qodirov Print MChJ" and "Open contact" links to `/crm/clients/29#contact-41`; drawer profile link 44px at 360 in uz/ru/en. Reject reasons shown, uz message prefilled, preview updates, a rejection stored `duplicate` + the message. Not-found STIR: without the tick the dialog errors and stays pending, with it the registration is approved and `stir_confirmed_*` set; a found STIR shows no tick; the ru preview has the Mini App button. Decided meanwhile: after the 30 s poll the quick view showed "Rejected by … 28 seconds ago" with Approve/Reject disabled. Take from the list at 360: 44px, notice, manager set, status `new`.
+- Roles: operator and finance get Forbidden on `/crm/leads` and `/crm/registrations`; finance sees the three company cards with no save; sales-manager can save types and sees only own + unassigned leads with Take.
+- Layout uz/ru/en at 360 and 1280 (Leads list, lead pages, Registrations + quick views, company cards, Telegram, Settings → Contracts): no horizontal scroll, nothing under 44px or inputs under 16px at 360, 0 JS errors, 0 native dialogs.
+
+progress-recorder checks:
+- `php artisan test --compact`: **746/746 (6417 assertions)**. That is 25 more than QA's 721. The extra tests come from laravel-fullstack-dev's parallel, unverified offer template VAT / order template work (e.g. `OfferVatDisplayTest`, `OrderDocumentTemplateTest`, `DocumentTotalsTest`, `OfferTemplatesAndSettingsTest` changed); that work is not recorded here. `tests/Feature/Telegram` alone: 165/165 (853 assertions), matching QA.
+- `route:list`: `crm.leads` (`crm/leads`) and `crm.leads.show` present.
+- Repo: `RegistrationRejectReason` has cases verify/not_business/duplicate/other; `CompanyRegistration` casts `rejection_reason_code` and `stir_confirmed_at`; `NavBadges` uses `LeadQuery`.
+- Not re-checked by me: browser, MySQL and race runs (qa's word, backed by its runs).
+
+**Result:** PASS. Closes Follow-ups 1 and 2 of the 2026-10-23 part-2 entry. The user confirmed on 2026-10-24 that they keep all of this work.
+
+**Follow-up (low, not blocking):**
+1. The sidebar Registrations badge doesn't update on the Registrations page's 30 s poll (rendered by `NavBadges` in `layouts/crm.blade.php`, outside the polled component); it updates on the next page load.
+2. By design (`app/Services/Leads/LeadWorkflow.php:49-50`): Take on a lead the sales-manager can't see returns "Already taken by <name>", revealing the other manager's name. pm to confirm.
+3. The 3 seeded converted leads (Referral/Phone/Site) have a null history comment; `ConversationLog.php:195` would show "Lead converted: —" for them (not visible today).
+4. Carried over: the uz Backorder wording (pm/user). Live use still needs bot tokens, both webhooks, the Business connection and a STIR lookup driver.
+
+## 2026-10-24 — Offer template VAT display (Price/Amount incl/excl/both) + order print follows a template
+
+**Changed:** Offer templates have Price and Amount column settings: incl. VAT (default), excl. VAT, or both (excl. then incl.). They're stored as `columns.price_vat` / `columns.amount_vat` (`App\Enums\VatDisplay`, `OfferTemplate::vatDisplay()`). Excl. values are display only: `DocumentTotals::netUnitPrice()` (price × 100/(100+rate), whole sum, half up) and `netLineTotal()` (line_total − vat_amount). They apply to the CRM offer print/PDF, the customer `/offer/…` page and its PDF, and the editor preview, through the shared `resources/views/offer-document/lines-table.blade.php` (`d-wide` for 9 or more columns with an excl. column). Order print/PDF uses the source offer's template, else the default template, else the old look (`OrderDocument::template()`). It takes accent, logo (falling back to Company details), the sku/unit/discount/VAT toggles and the Price/Amount settings. Order title, contract line, terms and the cancelled watermark are unchanged. No migration. Developer choices (reported to the user): (a) the phone layout of the customer page shows excl. values only for an excl.-only column, "both" shows incl., and the caption names the mix; (b) the order discount column needs the toggle and a discounted line; (c) the bold amount is incl. in both-mode and excl. in excl.-only mode; (d) the totals block is unchanged (no "Total excl. VAT" row).
+**Tested:** qa-tester ran `php artisan test --compact`: 748/748 passing, 6430 assertions. It added 2 tests: exact-.5 half-up with excl. amounts adding up to the subtotal on a 12%/0% offer (`OfferVatDisplayTest`), and the cancelled templated order watermark (`OrderDocumentTemplateTest`). Pint is clean. By hand: 112→100, 1 290 000→1 151 786, 14→13, 2 800 014→2 500 013, 999 999 999→892 857 142; 0%/null rate unchanged; mixed 12%/0% excl. amounts sum to the subtotal 7 750 049. On a throwaway seeded SQLite DB with headless Chrome:
+- CRM print in uz/ru/en with the widest setup (SKU + unit + both + both + discount + VAT, lines up to 114 197 530 866): no number wraps, and headers are translated.
+- Real dompdf PDFs (offer and order, uz/ru/en), viewed in Chrome's PDF viewer: each fits one A4 page with no wrapped numbers.
+- Customer page in 7 mode pairs at 360 and 1280 in uz/ru: no horizontal scroll and no JS errors. The phone caption matches the mode.
+- Template editor: selects are 44px / 16px at 360 and the preview updates live; saving/validation (`Rule::enum`) is covered by tests.
+- Seeded templates without the setting print as before.
+- Orders: from an offer they use that offer's template (accents #0F766E, #7C3AED verified), a direct order uses the default, a deactivated source template is still used, and with no active template a direct order shows the old `name_sku` look with #1E3A8A.
+- Roles unchanged (editor needs `settings.manage`, finance can download the order PDF); no new routes.
+- Recorder re-ran `php artisan test --compact` on 2026-10-24: 748/748 passing, 6430 assertions, matching QA. Repo check: `App\Enums\VatDisplay`, `OfferTemplate::vatDisplay()`, `DocumentTotals::netUnitPrice()/netLineTotal()` and `offer-document/lines-table.blade.php` exist. Browser/PDF checks not re-run by the recorder (qa's runs).
+**Result:** PASS.
+**Follow-up (low, older, not caused by this change):** the customer page's compact table cuts off 9+ digit prices and 10+ digit totals at 360px (`resources/views/offer-public/lines.blade.php:14`, `.lt` styles); the template editor preview runs past the page edge at about 1280px (`offer-template-editor.blade.php:188`); hyphenated SKUs wrap onto two lines in narrow SKU columns; template intro texts saying "prices include VAT" aren't adjusted for excl.-only templates (template content the admin edits). Unassigned; pm to schedule.
+
+## 2026-10-25 — Storefront Phase 1 (foundation)
+
+**Changed:**
+- **Shop shell:** the public shop at `/` (`App\Livewire\Shop\Home`) and a placeholder `/catalog/{slug}` (`App\Livewire\Shop\Category`), built from the approved `.claude/web/shop.html`.
+  - Header, Katalog drawer and footer are built from DB categories.
+  - UZ/RU/EN switch and a mobile menu drawer.
+  - Themes mylabel/charcoal/slate, chosen by the `shop.theme` setting (`App\Services\Shop\Storefront`).
+  - Its own `layouts/shop.blade.php` + `resources/css/shop.css` + `resources/js/shop.js`.
+- **CRM-owned product specs:**
+  - `product_attributes`, `category_product_attribute`, `product_attribute_values` (indexed attribute→value→product);
+  - `label_printer_specs`, `label_specs`, `ribbon_specs`;
+  - `product_compatibility` extended to point at a product or a free-text model;
+  - `categories.icon`.
+  - Code: `Product::syncSpecValues()`, `Category::effectiveSpecAttributes()`, `LabelSpec/RibbonSpec::fitsPrinter()`, `config/shop.php` `label_geometry`.
+  - 6 morph aliases.
+- **Sample catalog:** replaced with 72 Auto-ID products (16 brands, 37 categories). All documents are moved to the new SKUs.
+- **DevAutoLogin:** limited to crm/* and Livewire requests.
+
+**Tested:**
+- **Suite:** `php artisan test --compact` 770/770 (6606 assertions). ProductSpecs, ShopLayout, SampleDataSeeder, SchemaIntegrity and OneCSyncRun also pass on MySQL 8.4.4 (50/50, 2572 assertions).
+- **Migrations:** `migrate:fresh --seed` is clean on throwaway MySQL 8.4.4 and SQLite, with the same counts. Index names are verified. EXPLAIN of an attribute filter uses `pav_attribute_text/number_product_index` as a covering index.
+- **Catalog:**
+  - no office products in seeders or factories;
+  - every product has 3 prices and a leaf category;
+  - document lines, totals and reservations stay consistent;
+  - geometry: 100/2 → 47.5, 58 → 61, 3×30 → 97, and the column limits hold;
+  - label/ribbon fit against the 11 printers is correct.
+- **1C sync:** a faked 1C products payload leaves specs, values and compatibility untouched.
+- **Browser** (headless Chrome at 360/1280, uz/ru/en, 3 themes, `/` and a category page):
+  - no sideways scroll, main controls 48px, 16px input, no JS errors;
+  - the drawers open, trap focus, close on Esc and backdrop, and return focus;
+  - the language switch works, and an unknown theme falls back to mylabel;
+  - brand contrast is OK: charcoal on orange 4.98, #C2500F on white 4.72, #A9450C on #F6F5F2 5.44;
+  - only the shop bundle loads.
+- **CRM:** dashboard, offer and order pages return 200 with the CRM bundle. Dev auto-login works on `/crm`, and `/` stays a guest page.
+- **Pint:** clean on the 49 changed files.
+- Recorder re-ran `php artisan test --compact` on 2026-10-25: 770/770 passing, 6606 assertions, matching QA. Repo check: `route:list --name=shop` shows `shop.home` (`/`) and `shop.category` (`catalog/{category:slug}`); the 6 spec migrations, the four spec methods, `config/shop.php` `label_geometry` and the `DevAutoLogin` `crm`/`crm/*`/`livewire*` match exist. MySQL, browser and EXPLAIN checks not re-run by the recorder (qa's runs).
+
+**Result:** PASS, with minor follow-ups.
+
+**Follow-up:**
+- (D1, medium) Receipt printers/paper are seeded under "Etiketka va ribbonlar", but the mockup has "Chek printerlari" top-level. pm/user.
+- (D2) Footer links are 40px and breadcrumbs 32px at 360 (copied from the mockup), below 44px. ecommerce-frontend-designer.
+- (D3) Drawer focus is moved in `$nextTick` and can miss when the layer isn't shown yet; real clicks and Enter pass. laravel-fullstack-dev.
+- (D4) Office sample lines remain in the offer template preview (`OfferTemplateEditor.php:248-250`) and in `EquipmentFactory` ('Canon LBP2900'). laravel-fullstack-dev.
+- (D5) Category names are uz only, so the ru/en shop shows Uzbek names. pm/user.
+- (D6) LabelSpec doesn't recompute the width when `columns` changes and doesn't enforce 1–6. Fix with the spec editor. laravel-fullstack-dev.
+- Note: DevAutoLogin's `livewire*` match will sign in a local guest once the shop has Livewire actions.
+
+## 2026-10-25 — Shop Katalog mega menu redesign (+ Phase 1 D2/D3)
+
+**Changed:** the storefront Katalog is now a mega menu.
+
+- **From 1024px:** a non-modal drop-down.
+  - Left: groups with icon, name and count. The active group has an orange bar, a tint and bold text.
+  - Right: the group's panel with "Hammasi · N", "Turlari" sub-categories in 2 columns, up to 6 brands and a promo slot.
+  - It closes on Esc, an outside click, a page scroll of more than 48px, or Tab past the last link.
+  - Hover intent waits 70 ms, or 320 ms when the pointer is aiming at the panel.
+  - The group list is one Tab stop with arrow keys. It's a `nav` with disclosure buttons.
+- **Below 1024:** a full-screen 2-level dialog with Back/Close, 60/52 px rows, brand chips, a promo, scroll lock and safe-area insets. Crossing 1024 closes it.
+- **Empty states:** empty groups are muted and show the shop phone; empty sub-categories are hidden.
+- **Data:** `Storefront::catalogMenu()` runs 3 queries and is cached 300 s. Saving or deleting a category or brand clears the cache (`AppServiceProvider`); product counts can lag up to 5 min. Promos come from `config/shop.php` `menu_promos` (Labels & ribbons → custom-labels placeholder).
+- **Phase 1 follow-ups:**
+  - D2: footer and breadcrumb links are 48 px.
+  - D3: focus waits until the layer is visible (up to 12 frames), and Tab pulls escaped focus back.
+- Mockup `.claude/web/shop.html` updated.
+- Tests: `tests/Feature/Shop/CatalogMenuTest.php` (7).
+
+**Tested:**
+- **Suite:** `php artisan test --compact` 777/777 (6645 assertions). Pint clean on the changed files.
+- **Setup:** throwaway seeded SQLite + headless Chrome (CDP).
+- **Sweep:** 360/768/1023/1024/1280/1280×600 × uz/ru/en × mylabel/charcoal/slate (54 configs).
+  - No sideways scroll, no JS errors, 16 px input, targets 48 px or more (except the 44 px promo placeholder).
+  - Lowest text contrast per theme: mylabel 5.88, charcoal 6.07, slate 5.48.
+  - At 1280×600 both columns scroll inside the drop-down and the page doesn't.
+- **Desktop** (real CDP mouse/keys):
+  - A straight hover switches groups; a diagonal from a clean approach holds the group.
+  - Every keyboard path, the Tab order, Esc focus return, outside click, scroll close (30 px stays, 60 px closes) and the breakpoint close pass.
+  - ARIA updates correctly.
+- **iPad-like 1024 touch:** taps switch panels without navigating, and links work.
+- **Below 1024** (360/768/1023): drill-down, Back, Esc and Close with focus return; the focus trap, including pulling escaped focus back; scroll lock; row sizes.
+- **Data** (modified seed with draft/archived/deleted products, an inactive sub-category and group, an empty group):
+  - Counts match the DB, and the top-6 brands are right.
+  - The empty group is muted.
+  - 3 queries cold; brand and category edits clear the cache.
+- **Links:** all 63 menu/footer links return 200 (brand links show the group page); the promo has no href.
+- **D2/D3:** programmatic `.click()` and `Alpine.$data(body).open()` put focus inside. D2 is 48 px at 360.
+- **CRM:** the /crm dashboard, offer and order pages return 200 with the CRM bundle only.
+- Recorder re-ran `php artisan test --compact` on 2026-10-25: 777/777 passing, 6645 assertions, matching QA (no count change from the parallel designer work at that time). Repo check: `Storefront::catalogMenu()` with `config/shop.php` `menu_cache_seconds` 300 and `menu_promos` (`labels-ribbons` → `custom_labels`), cache cleared via `Storefront::forgetCatalogMenu()` on saved/deleted in `AppServiceProvider`, `CatalogMenuTest.php` has 7 tests. Browser/CDP checks not re-run by the recorder (qa's runs).
+
+**Result:** PASS, with minor follow-ups.
+
+**Follow-up** (ecommerce-frontend-designer, via pm):
+- (low-medium) Hover intent switches groups on a diagonal toward the panel when the pointer's last moves before stopping went left or up (e.g. returning from the panel). The trail has no time limit (`resources/js/shop.js:385-423`).
+- (low) The promo placeholder CTA is 44 px (`shop.css:334`).
+- (low, design) The mylabel active bar is 2.79:1 on #F6F5F2. It isn't the only signal.
+- (low, design) Level-2 Hammasi is full width only below 640 px (`shop.css:341`).
+- Not checked on a real iOS/Android device.
+- Decisions recorded with this entry (user, 2026-10-25; CLAUDE.md): category-name translations uz/ru/en in Phase 2 (resolves D5 from the Phase 1 entry, pm's reading of the user's reply); new categories Servers, PCs, SaaS, self-service kiosks, banknote counters, bill validators (mockup being updated, not seeded); SaaS server calculator (not built); no configurator for physical servers.
+
+## 2026-10-29 — Katalog mega menu: hover-intent time window (follow-up from 2026-10-25)
+
+**Changed:**
+- `resources/js/shop.js` (edited 2026-10-25 12:48, not recorded until now): only pointer positions from the last `trailWindowMs` = 120 ms count, plus the last older point, which is where the pointer stopped (`megaRecordPoint` / `megaPruneTrail`).
+- `megaTrackPointer` re-checks the aim on every move while a switch is waiting, and switches between the short wait (70 ms) and the long one (320 ms). `megaAimingAtPanel` uses the pruned trail; a long wait can be renewed at most twice (`maxAimingWaits` = 2).
+- Mockup `.claude/web/shop.html` updated 2026-10-25 12:49: catalog screens for servers/PCs/banknote counters/bill validators/kiosks, SaaS catalog + calculators + product page, home SaaS banner, Quote List SaaS line, and a CRM SaaS pricing form preview. **Awaiting the user's approval (not yet approved).** Not verified by QA (mockup only).
+
+**Tested:**
+- Code read: the oldest trail point is at most where the pointer rested, so a left/up move from more than ~120 ms earlier can't decide the aim.
+- Build: `public/build` from 12:48:54, after the source edit; no `public/hot`; http://mylabel/ loads `shop-BNtuz2I7.js` with the new code.
+- Hover in headless Chrome (CDP, real mouse moves) at 1280 and 1024 (uz), 20/20 checks on each of 3 runs:
+  - diagonal from a clean start keeps group 0;
+  - the follow-up case (back from the panel left onto group 0, pause 600 ms / 30 ms / 2 s with a slow diagonal, plus up-left variants) keeps group 0;
+  - straight down switches after 71–83 ms, straight up after 77–82 ms;
+  - a diagonal stopping on group 4 switches after ~325 ms.
+- Negative control: with `megaPruneTrail` replaced by a no-time-limit version, the follow-up case fails (group 1 opens) at both widths, and the stop-on-group-4 switch slows to 987 ms.
+- Keyboard at 1280/1024: Enter opens with focus on group 0; arrows, End/Home, wrap, Right/Left into/out of the panel, Enter on a group, Shift+Tab to Katalog keeping it open, Tab past the last link to `#shop-search` closes it.
+- Closing: Esc (focus back to Katalog), outside click, 300 px scroll, Katalog toggle; clicks inside the panel/groups keep it open.
+- No JS errors. `php artisan test --compact tests/Feature/Shop`: 18 tests, 121 assertions, passed.
+- Recorder check: `trailWindowMs = 120`, `maxAimingWaits = 2`, `megaRecordPoint`, `megaPruneTrail` present in `resources/js/shop.js`; file times shop.js 12:48:47, shop.html 12:49:38 (2026-10-25). Tests and browser checks not re-run by the recorder (qa's runs).
+
+**Result:** PASS. Resolves the 2026-10-25 low-medium hover-intent follow-up (Katalog mega menu entry).
+
+**Follow-up** (ecommerce-frontend-designer, via pm):
+- Real mouse/trackpad not checked (headless only).
+- (low, note, not a defect) Pointer positions are recorded only over `ul.mega-groups`, not over the panel. All return-from-panel cases passed.
+- Mockup `.claude/web/shop.html` SaaS/new-category screens await the user's approval (pm).
+
+## 2026-10-29 — User decisions: storefront mockup additions approved; Partner price API
+
+**Changed:** No code recorded in this entry (decision record only).
+- The user approved the 2026-10-25 additions to `.claude/web/shop.html`: catalog screens for servers, PCs, banknote counters, bill validators and kiosks; server product page; SaaS catalog, SaaS calculators (VPS, 1C hosting) and SaaS product page; home SaaS banner; Quote List SaaS line; CRM SaaS pricing form preview. Resolves the "awaiting the user's approval" follow-up in the 2026-10-29 hover-intent entry. SaaS calculator rules stay as recorded in CLAUDE.md.
+- New standing decision "Partner price API" (user, 2026-10-29), recorded in CLAUDE.md → Architecture Decisions. Work has started (e.g. `app/Models/PartnerFeed.php`, `app/Models/ProductImage.php`, `app/Livewire/Crm/Clients/PartnerApi.php` exist in the repo).
+
+**Tested:** Nothing run; user decisions, not a QA result.
+
+**Result:** N/A (decision). Partner price API is in progress and not QA-verified.
+
+**Follow-up:** Partner price API and product images to qa-tester once implemented (pm). The 06:00 Tashkent daily rebuild time is pm's default.
+
+## 2026-10-29 — User decisions: Partner price API deferred; Storefront Phase 2 sub-order
+
+**Changed:** No feature code recorded in this entry (decision record only).
+- Partner price API moved to the last phase of the project, after Storefront Phase 4 (user). The design in CLAUDE.md stays as agreed. This updates the "in progress" status in the earlier 2026-10-29 decision entry.
+- Product images (`product_images` + CRM upload) continue now, reused by the storefront product page.
+- Storefront Phase 2 order (user): 2a catalog + product page (category uz/ru/en names, top-level "Chek printerlari" group with receipt printers and receipt paper, new categories seeded, simple CRM Categories screen); 2b search + consumables finder + Compare; 2c SaaS calculator + CRM SaaS pricing form. Category page: brand/stock/price-range/spec filters, sort popular/price/newest, 24 per page + Show more, state in the URL. Resolves open decision D1 (2026-10-25).
+
+**Tested:** Nothing run (decisions). Recorder check of the repo: the partner classes, migrations, factories, seeder, lang files, view and tests are in `.claude/parked/partner-api/`, and `app/Models/PartnerFeed.php` / `app/Livewire/Crm/Clients/PartnerApi.php` are gone from `app/`. But the app still references them: `routes/api.php` (PartnerProductsController, AuthenticatePartnerToken), `routes/web.php` (`crm.clients.partner-api`), `routes/console.php` (`partner-feeds:rebuild` at 06:00), `database/seeders/DatabaseSeeder.php` (PartnerFeedSeeder), `app/Models/Company.php` (PartnerFeed relation), `config/crm.php` (`partner_api` visibility), `RolePermissionSeeder` (`partner-api.manage`).
+
+**Result:** N/A (decision). Parking is incomplete as of this check, so the app may fail to boot or route until those references are removed.
+
+**Follow-up:** laravel-fullstack-dev (via pm): finish parking (remove/stub the references listed above, decide whether `partner-api.manage` stays seeded), then `route:list` + test suite to qa-tester. Product images to qa-tester once implemented.
+
+## 2026-10-30 — Product images (live) + Partner price API parked
+
+**Changed:**
+- Product images: `product_images` table (virtual `main_product_id` = product_id when `is_main`, unique → one main photo per product, cascade FK), `App\Models\ProductImage` (`url()` absolute), `Product::images()` (main first), `App\Services\Products\ProductImages`, Livewire `App\Livewire\Crm\Products\Images` on routes `crm.products.photos` / `crm.products.images` (`can:products.manage`). jpg/png/webp, 5 MB, 20 per upload; product force delete removes `products/{id}/` files. `ProductImageSeeder` (local only, fixed `seed-N.png` names, never deletes).
+- Partner price API parked: code in `.claude/parked/partner-api/`, app references removed. Resolves the "parking incomplete" follow-up in the second 2026-10-29 entry.
+- History: 2026-10-29 FAIL (Upload did nothing: `upload` is a reserved `$wire` name in Livewire 4.4.3; renamed to `savePhotos`, plus a guard test reading vendor `livewire.js`). 2026-10-30 retest FAIL (a second file pick appended, 2+2 → 4 photos; seeder clean-up wiped the shared public disk, deleting the dev DB's files). Fixes: `$wire.$uploadMultiple(..., false)` (replace, not append) with "Uploading…", Upload disabled during upload, field emptied after save; seeder never deletes, fixed names.
+
+**Tested** (qa-tester, final retest 2026-10-30):
+- `tests/Feature/Crm/ProductImagesTest.php` 24/24 (110 assertions): role gates (admin/operator allowed; sales-manager, finance, purchase-manager, delivery, technical-service 403; guest → `crm.login`; actions re-check), validation, one-main invariant incl. DB refusal, renumbering, file removal, soft vs force delete, reserved-name guard, second selection replaces first, seeder never deletes.
+- Full suite 847 tests: 843 pass, 4 errors, all in `tests/Feature/Crm/DevAutoLoginTest.php` (parallel DevAutoLogin work, missing `EndpointResolver` class), not this change.
+- Real browser (headless Chrome, 360 and 1280): two picks then Upload → exactly the second pair, first one main, "2 ta rasm qoʻshildi."; single pick; pick-upload-pick-upload; GIF refused; no JS errors, no sideways scroll. Layout uz/ru/en at 360/768/1280: controls ≥44px, inputs 16px.
+- Seeder: a throwaway-DB seed changed/removed 0 existing files; reseed overwrote only its own.
+- MySQL 8.4.4 (2026-10-29): `migrate:fresh --seed` clean, generated column + unique index + cascade FK verified, 43/43 related tests. SQLite clean.
+- Partner API parked (2026-10-29): no partner routes, grep clean, 55 permissions (admin 55, sales-manager 28), no `partner*` tables, client card without the Partner API card, parked README lists 22 files + 12 wiring steps, all present.
+- Recorder check: routes, `virtualAs` + unique on `main_product_id`, `savePhotos` / `$uploadMultiple(..., false)`, `Product` `forceDeleted` hook and `ProductImageSeeder` wiring present; grep for "partner" in `app/`, `routes/`, `config/` empty. Tests not re-run by the recorder.
+
+**Result:** PASS (product images and Partner API parking).
+
+**Follow-up:**
+- `DevAutoLoginTest` 4 errors: Categories/DevAutoLogin developer (parallel work).
+- 40px search input on the placeholder `/crm/products` list (`section-index.blade.php`): Categories developer.
+- 16 orphan placeholder files in `products/1..8/` from an old-seeder run left in place; the developer may delete them.
+- Partner price API stays deferred to the last phase (user, 2026-10-29).
+
+## 2026-10-30 — Storefront Phase 2a: catalog + product page
+
+**Changed:**
+- Category page `shop.category` (`/catalog/{category:slug}`, `App\Livewire\Shop\Category`): filters brand, stock (single choice), price range, category specs (number specs as tick boxes; single-option spec filters hidden); sort popular/price/newest; 24 per page + "Show more" (`?page=`); filter/sort state in the URL, bad values ignored. Chip row = the group's sub-categories with counts; facet counts over the whole category; no-results shows "Clear filters" + shop phone.
+- Product page `shop.product` (`/product/{product:slug}`, `App\Livewire\Shop\Product`); visibility through `App\Services\Shop\Catalog::isVisible()` / `whereVisible()` (active product in an active category whose parent is active too), anything else 404, also for compatibility links.
+- Category names: `categories.name_translations` (ru/en; uz = `name`) + `Category::displayName()`; mega menu cache one entry per locale (`Storefront::catalogMenuCacheKey()`).
+- Guest pricing: `PriceResolver` without a company uses the storefront price type, `DefaultPriceType::forStorefront()` (Client). "Price on request" when no price; "/ oy" suffix for `unit = month`.
+- SEO: `config/shop.php` `seo_content_locale = 'uz'` (category SEO uz-only; ru/en get the translated name + a generic description, no keywords); product SEO fields in every language; custom `structured_data` overrides. Product JSON-LD Offer per the user's 2026-10-30 decision (Client price, UZS, `priceValidUntil` today + `shop.json_ld_price_valid_days` (30), `valueAddedTaxIncluded`, SaaS `referenceQuantity` 1 MON, no `offers` without a price).
+- Catalog restructure in demo data: top-level "Chek printerlari" (`/catalog/receipt`) with "Printerlar" and "Chek lentasi"; new categories seeded; 107 products, 59 categories, 30 brands, 16 images.
+- Developer decisions (reported to the user, not objected to): popular = order lines of non-cancelled, non-deleted orders in the last 12 months, ties newest; services count as available; cards show only "Details"; "Add to quote" inactive with a call button until Phase 3.
+- History: first QA PASS with 3 defects: (a) category SEO leaked into ru/en because `config('app.locale')` is overwritten by `App::setLocale()`; (b) "Show more" JS TypeError, focus lost; (c) compatibility links to products in inactive categories → 404. Lows: tap targets 20–44px, SaaS without per-month suffix, single-option facets shown, JSON-LD without price. All fixed before retest.
+- Not in this entry: the DevAutoLogin fix and the CRM Categories screen (own QA).
+
+**Tested** (qa-tester):
+- First QA: full suite 820/820; `migrate:fresh --seed` clean on SQLite and MySQL 8.4.4 with identical counts; all 59 categories cross-checked against raw SQL on both DBs (products, Client prices, stock pills, counts, brand facets; 259 facet checks), 0 mismatches; bad URL values ignored; hidden products 404; query count flat (36–38 per category page at 7 and 44 cards); headless Chrome sweep 17 URLs × 3 themes × 3 locales (mylabel 360/768/1024/1280, others 360/1280): no sideways scroll, no JS errors, contrast ≥4.5, no #F26B1D on white, 16px inputs, no stock quantities, every price labelled an estimate incl. VAT; filter dialog modal behaviour at 360; mockup comparison 2a/3/12a/13a/13d.
+- Retest: full suite 859/859 (7248 assertions); Shop + seeder tests 62/62; all 7 items verified (category SEO per locale; Show more 24→43 cards, `?page=2`, focus to card 24, no JS errors; visibility on 9 related product pages, plain-text "fits devices"; tap targets ≥48 at 360/1024/1280 except the leftovers below; per-month suffix; single-option facets hidden and restored by link; JSON-LD on 6 products valid, price = page = DB Client price, validUntil 2026-11-29, VPS MON, no `offers` for unpriced Godex G500); regression sweep 18 URLs × 3 locales × 360/1024/1280.
+- Recorder check: routes `shop.category` / `shop.product`, `Catalog::isVisible()` / `whereVisible()`, `Category::displayName()`, `DefaultPriceType::forStorefront()`, per-locale menu cache key, `shop.seo_content_locale` / `json_ld_price_valid_days` and the JSON-LD fields in `Shop\Product` present. Tests not re-run by the recorder.
+
+**Result:** PASS (Storefront Phase 2a, excluding the CRM Categories screen). Not checked on a real device.
+
+**Follow-up:**
+- ecommerce-frontend-designer (low): filter price inputs 44px at 1024; breadcrumb "Home" 39px wide on en at 360.
+- pm/user (SEO, question with the user now): session-based language means only uz is indexed and there is no hreflang; product `seo_title` is Uzbek on ru/en pages.
+- content-manager: slugs drop "×" (58×40 → 5840).
+- laravel-fullstack-dev: mega menu counts lag up to 300 s after 1C bulk writes.
+- Minor: SaaS JSON-LD `unitText` is "oy" in every language.
+- Not built yet: badges, compare checkbox, mobile sticky price bar, label-size widget, custom-label banners, other-sizes block, SaaS calculator (2c).
+
+## 2026-10-30 — CRM Categories screen + DevAutoLogin memo.path fix + default-locale fix
+
+**Changed:**
+- CRM Categories screen (completes Storefront Phase 2a): routes `crm.categories` (`/crm/categories`, `categories.view`), `crm.categories.create` and `crm.categories.edit` (`/crm/categories/{category}/edit`, `categories.manage`, admin only; no permission changes). `App\Services\Categories\CategoryManager`, Livewire `Crm\Categories\{Index,Form}`, `lang/{uz,ru,en}/categories.php`, `config/shop.php` `category_icons` (26). The categories `columns` placeholder was removed from `config/crm.php`.
+- Developer decisions (reported to the user, not objected to): uz name required (= `name`), ru/en optional with a missing-translation badge; two levels only; slug generated from the uz name (oʻ/gʻ apostrophes dropped) until edited, a-z0-9 with single hyphens, amber warning when a saved slug changes; earlier/later among siblings (10, 20, 30), hidden while searching; icon from the curated list or none; delete only from the edit page via confirm modal, blocked by non-deleted products or children, re-checked under row lock, refusal is one full sentence (`CategoryManager::refusal()`) on page and modal; own spec attributes add/remove/order/filter flag, parent's shown read-only; description + SEO editable, `external_1c_id` hidden; counts own + group total; search from 3 chars across uz/ru/en + slug, group kept as context; no unsaved-changes guard; "Open in the shop" link; save/move/delete clears the Katalog menu cache for all locales.
+- DevAutoLogin: a `/livewire*` request signs in only if it is a POST with components and every component's `memo.path` is `crm` or starts with `crm/`; uploads/assets never sign in. Resolves the 2026-10-25 follow-up about the `livewire*` match.
+- Default language: new `config('crm.default_locale')` (`APP_LOCALE`, fallback uz) replaces `config('app.locale')` as "the default language" (`App::setLocale()` overwrites `app.locale`) in `User::preferredLocale()` fallback, `RegistrationSubmitter` placeholder company name, `BusinessUpdateHandler` lead note and the Telegram `UpdateHandler` pre-user language.
+- History: first QA PASS with D1 (`wire:model.blur` sends nothing in Livewire 4, so the slug was not live and the slug-change warning never showed) + a minor (modal refusal was a fragment). Fixed with `wire:model.live.blur` and `CategoryManager::refusal()`; retest PASS.
+
+**Tested** (qa-tester):
+- First round: full suite 847/847; layout list/create/edit at 360/768/1280 × uz/ru/en; real flows (create with translations/icon/attributes, reorder, rename → shop follows per locale, en falls back to uz, hide → shop 404 + menu drop, delete blocked/allowed/race, modal focus). Roles: admin full; sales-manager/operator/technical-service/purchase-manager view only (create/edit 403); finance/delivery 403; forged `$wire.move()` 403. DevAutoLogin: shop Livewire filter requests stay guest, `/offer/*` guest, `/crm` still auto-signs-in, `APP_ENV=staging` → login.
+- Retest: D1 with real Tab blurs at 1280/360 ("Gʻaltak oʻrovchi" → `galtak-orovchi`; warning appears/clears); refusal sentences in uz/ru/en incl. the race case; default locale: a user with no language after a ru login page gets uz, Telegram unknown `language_code` gets uz; `TelegramWebhookTest::test_link_token_works_only_once` expectation change judged correct (it previously passed only via the locale leak). Targeted 53/53 + 64/64. QA's full suite 858/859 (a `ProductImagesTest` flake from parallel runs sharing `Storage::fake('public')`); pm re-ran the full suite alone 2026-10-30: 859/859 (7248 assertions).
+- Recorder check: the three `crm.categories*` routes in `routes/web.php`, `CategoryManager::refusal()`, `Crm\Categories\{Index,Form}`, `lang/*/categories.php`, `config/shop.php` `category_icons`, `config/crm.php` `default_locale` and its use in the four classes, `memo.path` check in `DevAutoLogin` present. Tests not re-run by the recorder.
+
+**Result:** PASS. Storefront Phase 2a is now fully done. Not checked on a real device.
+
+**Follow-up:**
+- laravel-fullstack-dev (low): parallel test runs share the `Storage::fake('public')` folder, so `ProductImagesTest` is flaky when suites run concurrently.
+
+## 2026-10-30 — User decision: per-language shop URLs (SEO)
+
+**Changed:** decision only, nothing built. The shop gets per-language URLs: Uzbek stays at `/` (e.g. `/catalog/receipt`), Russian at `/ru/…`, English at `/en/…`, with hreflang tags. Built at the start of Storefront Phase 2b (Phase 2b = language URLs + search + consumables finder + Compare). Resolves the 2026-10-30 Phase 2a follow-up "session-based language → only uz indexed, no hreflang".
+**Tested:** n/a (decision).
+**Result:** n/a (decision recorded).
+**Follow-up:** still open: product `seo_title` is Uzbek on ru/en pages (pm/user).
+
+## 2026-10-30 — User decisions: Storefront Phase 2b (language bar, search, Compare, finder by size)
+
+**Changed:** decisions only, nothing built; Phase 2b is now being built. (1) Per-language URLs: no automatic redirect; a visitor whose earlier choice or browser language differs from the URL sees a small dismissible bar offering the other-language version; shared links and Google always get the language from the URL. (2) Search: products (name, SKU, barcode, brand) + categories (uz/ru/en names) + printer models from the compatibility list ("ZD421" → the printer plus "consumables for ZD421"); suggestions while typing + a full results page. (3) Compare: up to 4 products, same category only, list kept in the visitor's browser, shareable compare-page link, "show only differences". (4) Consumables finder by size: the buyer types ONE label's width × height; results show each roll's columns and total roll width, and only rolls that fit the chosen printer. Resolves the 2026-10-25 open decision on the finder's "roll width / label width" switch; the stored label geometry rule (typed width = total roll width split into N columns) is unchanged.
+**Tested:** n/a (decision).
+**Result:** n/a (decision recorded).
+**Follow-up:** implementation and QA of Phase 2b (pm → laravel-fullstack-dev / ecommerce-frontend-designer, then qa-tester).
+
+## 2026-10-30 — Team reorganisation (11 → 6 agents) + CLAUDE.md slimmed
+
+**Changed:** maintenance/decision entry, no app code. User decision: the agent team goes from 11 to 6 (old files moved to `.claude/agents-archive/`):
+- `pm` — unchanged role (clarifying questions first, one at a time with a default; delegates; reuses agents via SendMessage for fixes/retests).
+- `laravel-fullstack-dev` — now also schema/migrations (was `database-engineer`) and all Telegram work (was `telegram-bot-developer`).
+- `ecommerce-frontend-designer` — now also content, taxonomy and SEO (was `content-manager`).
+- `crm-ux-designer` — unchanged.
+- `business-analyst` — new review-only agent merging `supply-chain-architect` + `crm-workflow-expert`.
+- `qa-tester` — now also the only writer of PROGRESS.md (append only) and CLAUDE.md (was `progress-recorder`).
+CLAUDE.md slimmed from 96,075 to ~60.7 KB (user-approved): history narrative, attributions, test counts and back-stories removed, duplicates merged, Implementation Status shortened, Team & Workflow rewritten, follow-ups re-assigned to the new owners. The full previous text is archived verbatim in `CLAUDE-history.md` (with a 3-line header; not auto-loaded). The `<laravel-boost-guidelines>` block is byte-identical.
+**Tested:** n/a (documentation/maintenance). Checked: boost block identical to the archive; grep for removed agent names in `.claude/agents/*.md` and CLAUDE.md.
+**Result:** n/a (maintenance recorded). Size target ~40 KB not reached: cutting further would have dropped current rules, which the user ranked as worse than missing the target.
+**Follow-up:** pm — decide whether to cut CLAUDE.md further (e.g. move the technical follow-up list or per-screen UI details out to PROGRESS.md/CLAUDE-history.md).
+
+## 2026-10-31 — Storefront Phase 2b: per-language URLs, search, consumables finder, Compare (QA FAIL)
+
+**Changed:** (developer report)
+- **Per-language URLs:** every shop route is registered once per language as `{locale}.shop.*`: uz has no prefix, ru is under `/ru/…`, en under `/en/…` (`App\Services\Shop\ShopLocale`, `App\Http\Middleware\SetShopLocale`, a persistent Livewire middleware). `route('shop.*')` resolves to the current language through the missing-route resolver.
+- **Language bar:** the visitor's saved language is taken in this order: `shop_locale` cookie, then profile, then session, then Accept-Language. The bar is dismissible (localStorage, hidden before first paint).
+- **SEO tags:** hreflang uz/ru/en plus x-default on indexable pages, and a canonical per language.
+- **New routes:**
+  - `shop.search`: noindex.
+  - `shop.search.suggest`: JSON, throttle 120/min/IP, `X-Robots-Tag: noindex`.
+  - `shop.find` / `shop.find.labels` / `shop.find.ribbons` (`App\Livewire\Shop\{Search,Finder,Compare}`, `App\Services\Shop\{ShopSearch,ConsumablesFinder}`).
+  - `shop.compare`: noindex.
+- **Compare:** a localStorage list with a floating bar on every shop page except /compare.
+- **2a leftovers:** breadcrumb links and price inputs raised to 48px.
+
+**Tested:** (private DB and port, headless Chrome)
+- **Test suite:** `php artisan test --compact` gave 893/893 passing (7467 assertions). `tests/Feature/Shop`: 80/80.
+- **Routes:** `route:list` shows 33 shop routes (11 × 3 languages).
+- **URL status:** `/uz/…`, `/de/…`, `/ru/crm` and `/en/offer/x` return 404. `/crm`, `/mini-app`, `/offer/*` and `/locale/{l}` are unchanged.
+- **SEO tags:**
+  - Home, category, product and `/find` have hreflang uz/ru/en plus x-default and a canonical per language.
+  - Filtered category, `/search`, `/find?model=…`, `/find/labels?…` and `/compare` are noindex with no hreflang.
+- **Search data:** 16 queries checked against an independent matcher over raw DB data, 0 differences. Queries included multi-word, exact SKU, ru category in upper case, oʻ/' variants, `100%`, `xp-365`. Exact SKU sorts first.
+- **Suggest endpoint:**
+  - Group limits hold: up to 4 models, 4 categories and 6 products, plus "All results".
+  - 4 app queries per call (plus session and cache).
+  - The throttle gives 120 × 200 then 429 with `retry-after`, checked with a persistent cache store.
+- **Finder data:** 22 cases checked against the label_specs / ribbon_specs data, all correct:
+  - ±1 mm exact and ±5 mm near (closest first); core and material filters; comma decimals.
+  - Range errors listed; "wider than the printer" message.
+  - Ribbons: exact, and near up to +40 mm; type and winding filters.
+  - Fit to a chosen printer.
+  - By model: ZD421t gives 7 labels, 4 ribbons and 2 parts; ambiguous input gives "Which model?"; unknown gives the shop phone.
+- **Compare (server side):** the page uses only the first 4 ids, removes duplicates, drops hidden and unknown ids, and drops other-category ids with a notice.
+- **Browser flows:**
+  - Language: Accept-Language ru on a uz page shows "Русская версия →" with the query kept. A cookie beats Accept-Language. Dismissal persists and is hidden before paint (`data-lang-bar=off`).
+  - A brand filter click on `/ru/…` stays ru. The switch to en keeps `?brand=zebra` and sets the cookie.
+  - Search combobox at 1280 and 360: aria-expanded, ↑/↓ with aria-activedescendant, Esc closes, Enter opens the highlighted item, Enter with nothing highlighted goes to `/ru/search?q=ЧЕКОВ` (5 results).
+  - Finder forms: 16px, 48px fields; label and ribbon submits and popular chips all work.
+  - Compare:
+    - The 5th tick is refused with a visible and a screen-reader message.
+    - An other-category tick opens a dialog with focus on "Start a new list"; Esc keeps the list and returns focus to the tick; Replace starts a new list.
+    - Cross-tab sync works.
+    - "Show only differences" leaves 11 of 14 rows; differing rows are labelled "(differs)".
+    - A shared link adopts the list on clean storage.
+    - The product page has a tick.
+  - CRM "Open in the shop" (Categories form) follows the staff member's language (`/`, `/ru/…`, `/en/…`).
+- **Layout sweep:** 19 URLs × uz/ru/en × 360/1024/1280 (mylabel), plus charcoal and slate at 360 in uz.
+  - No JS errors, no stock quantities, every price labelled, contrast 0 failures, no input under 16px.
+- **Array query params** (`?q[]=x`, `brand[]`, `f[dpi][]`, `w[]`, `ids[]`), loaded and followed by a Livewire update: 200 and no error. They leave junk such as `?brand.=x` in the URL. Low.
+
+**Result:** FAIL, on 2 medium defects plus 2 smaller ones.
+- **D1, medium, ecommerce-frontend-designer: compare page widens the phone layout.** At 360 `/compare` with 3–4 products widens the page by 194–227px (all locales and themes).
+  - The `sr-only` spans in the table are `position: absolute`, and `.cmp-wrap` (overflow-x auto) is `position: static`, so they escape the scroller.
+  - The layout viewport becomes 578px, which zooms out or scrolls sideways on phones.
+  - Likely fix: `position: relative` on `.cmp-wrap`.
+- **D2, medium, ecommerce-frontend-designer: wrong counts shown.**
+  - The compare bar shows "2 ta mahsulot" / "2 items" for 3 or 4 products.
+  - The search live region says "5 suggestions" / "5 подсказок" for any 5 or more (9 shown).
+  - Cause: `pluralLabel()` (`resources/js/shop.js:611`) receives strings already rendered by `trans_choice` for 0/1/2/5 (`compare-layer.blade.php`, `search-box.blade.php`), so `:count` is never replaced. ru plural forms beyond 4 are also wrong.
+- **D3, low/medium, laravel-fullstack-dev: hyphenated model input skips the printers we sell.**
+  - "ZD-421T" finds nothing, while "zd421t" works.
+  - "zd-421" resolves straight to the free-text "Zebra ZD421d" (parts only) and never offers the ZD421t we sell, while "zd 421" lists both.
+  - Cause: devices are matched by the literal words of the name in `ShopSearch::models()` / `ConsumablesFinder::resolveModel()`, not by the normalised model key.
+- **D4, low, ecommerce-frontend-designer: price inputs still 44px.** The category filter price inputs are 44px tall at 1024 (fine at 360 and 1280); the 2a leftover was reported as fixed.
+
+**Follow-up:**
+- D1–D4 to the owners above, then retest.
+- **Low, ecommerce-frontend-designer:**
+  - Finder errors are not aria-linked to the fields, and focus doesn't move to the error summary.
+  - The suggest "model" detail says "Printer model" for a scanner (DS2278).
+- **Low, laravel-fullstack-dev:**
+  - Every anonymous suggest call starts and writes a session (web group).
+  - The 429 response has no `X-Robots-Tag`.
+  - Array query params leave junk keys in the URL.
+- **Still open:**
+  - Product `seo_title` is Uzbek on ru/en pages (pm/user).
+  - Slugs drop "×" (ecommerce-frontend-designer).
+  - Menu counts lag after 1C bulk writes (laravel-fullstack-dev).
+  - Not checked on a real device.
+- CLAUDE.md is not updated until the retest passes.
+
+## 2026-10-31 — Storefront Phase 2b retest (fixes for D1–D4 + lows; QA PASS)
+
+Retests the FAIL entry "2026-10-31 — Storefront Phase 2b … (QA FAIL)" above.
+
+**Changed:** (developer report)
+- **D1, compare page on phones:** `.cmp-wrap` gets `position: relative`.
+- **D2, wrong counts:** plural arrays now keep `:count`, and `pluralLabel()` uses `Intl.PluralRules` (ru zero/one/few/many/other). ru `finder.found_count` is now "Подходящих товаров: :count".
+- **D3, model matching:** devices we sell are matched by the normalised model key (`ShopSearch::visibleDevices()` / `devicesMatching()`, `ConsumablesFinder::resolveModel()`). Developer choice: devices we sell rank ahead of free-text models, unless a free-text model is an exact key match.
+- **D4, tap targets:** the filter tick/radio rows (`.fgroup .check`) are 48px at every width.
+- **Finder errors:** fields get `aria-invalid` and `aria-describedby`; the error summary has links to the fields and takes focus (developer choice: no `role=alert`).
+- **Suggestion label:** "Device model".
+- **Suggest endpoint:** a `NoIndexHeader` middleware adds the header to the 429 response too. The suggest route skips sessions and CSRF, and `SetLocale` checks `hasSession()`.
+
+**Tested:** (private DB and port, headless Chrome)
+- **Test suite:** `php artisan test --compact` gave 898/898 passing (7502 assertions). `tests/Feature/Shop`: 85/85.
+- **D1:** `/compare` with 4 products at 360, in uz/ru/en × mylabel/charcoal/slate:
+  - `innerWidth` 360, page overflow 0;
+  - the table scrolls inside `.cmp-wrap` (now `position: relative`).
+- **D2:**
+  - The compare count reads correctly for 0, 1, 2, 3, 4, 5, 11, 21, 22, 25 and 101: ru "1 товар / 2 товара / 5 товаров / 21 товар / 22 товара / 101 товар"; uz "N ta mahsulot"; en "N products".
+  - The real bar shows "3 товара" / "3 products" / "3 ta mahsulot" with 3 ticked.
+  - The search screen-reader status matches the real number of suggestions (5, 8, 10, 13) in all 3 languages.
+  - ru finder shows "Подходящих товаров: 13".
+- **D3:**
+  - "ZD-421T" and "zd421t" open the ZD421t model page (7 labels, 4 ribbons, 2 parts).
+  - Suggest for "ZD-421T" returns the model and the product; `/search?q=ZD-421T` finds product 12.
+  - "zd-421", "zd 421" and "ZD421" show "Which model?" with ZD421t first, then ZD421d; suggestions in the same order.
+  - "zd-420" resolves to the free-text ZD420 parts.
+- **D4:** 31 filter rows, inputs and buttons measure exactly 48px at 360, 1024 and 1280.
+- **Finder errors:** bad width/height mark both fields `aria-invalid`; their `aria-describedby` includes the error text. The summary takes focus, and its links `#pf-w` / `#pf-h` move focus to the field.
+- **Suggest endpoint:** no Set-Cookie, `X-Robots-Tag: noindex` and `Cache-Control: max-age=60, private`. After 121 calls (database cache store) the 429 carries `retry-after` and `X-Robots-Tag: noindex`. Shop pages still set cookies.
+- **Regression sweep:** 11 URLs × uz/ru/en × 360/1024/1280 (mylabel). No overflow, no small targets, contrast 0 failures, all inputs 16px, prices labelled, no stock quantities, no JS errors. The only logged errors were photo URLs pointing at the default `APP_URL` of my test server, an environment artefact.
+
+**Result:** PASS. Storefront Phase 2b (roadmap S1) is done. Not checked on a real device.
+
+**Follow-up:**
+- **Low, ecommerce-frontend-designer (pre-existing, not 2b):** ru interval plurals are wrong from 21 up in `products_count`, `filters.show` and `product.months` (e.g. "21 товаров").
+- **Low, ecommerce-frontend-designer:** array query params (`?brand[]=x`) leave junk keys like `?brand.=x` in the URL after a Livewire update (no error).
+- **Still open:**
+  - product `seo_title` Uzbek on ru/en pages (pm/user);
+  - slugs drop "×" (ecommerce-frontend-designer);
+  - menu counts lag after 1C bulk writes (laravel-fullstack-dev);
+  - not checked on a real device.
+
+## 2026-10-31 — Storefront 2a leftovers (roadmap S2): badges, phone price bar, label widget, Other sizes, shop fixes
+
+**Changed:** (developer reports)
+- **Backend (laravel-fullstack-dev):**
+  - `products.badge` is nullable and cast to `App\Enums\ProductBadge` (hit / new / recommended). It is CRM-owned and the 1C import ignores it. 13 badges are seeded.
+  - `App\Services\Shop\Slug::from()` keeps sizes: "58×40" gives `58x40`. Seeded slugs were regenerated, with no redirects.
+  - `FlattenShopQuery` returns a 301 for list-shaped params (`?brand[]=a&brand[]=b` → `?brand=a,b`) on every shop page except suggest.
+- **Storefront (ecommerce-frontend-designer):**
+  - `x-shop.badge` appears on product cards (category, search, finder, compatible) and in the product gallery, but not in Compare.
+  - Phone price bar on product pages below 901px. `syncBottomBars()` stacks it under the Compare bar, and a ResizeObserver sets the body padding.
+  - `x-shop.label-widget` comes in 3 forms: a banner on home, a compact strip on label/ribbon categories, and a small strip on label product pages.
+  - Other sizes chips come from `ConsumablesFinder::otherSizes()`.
+  - ru plural fixes in `lang/ru/shop.php` and `lang/ru/offer_document.php`.
+
+**Tested:** (private SQLite DB, port 8829, headless Chrome on CDP; all cleaned up)
+- **Test suite:** `php artisan test --compact` gave 934/934 passing (7738 assertions). The 7 S2 test files gave 36/36 (236 assertions).
+- **Layout matrix:** 15 URLs × uz/ru/en × 360/768/1280 × mylabel/charcoal/slate, 405 page loads in total. Strips were opened, and a 3-item Compare list was filled in.
+  - URLs: home, labels-ribbons, thermal-labels, ribbons, search, finder by model and by size, label/ribbon/SaaS/no-price/printer product pages, compare.
+  - 0 sideways overflow, 0 JS errors, 0 targets under 48px, 0 inputs under 16px, 0 contrast failures, 0 orange text on white. Lang and theme were correct on every page.
+- **Badges:**
+  - Category cards: thermal-labels shows 2 hit + 1 new; `/ru/catalog/ribbons` shows Хит продаж + Новинка.
+  - Search, finder (model and labels) and the product gallery show badges; `/compare` shows none.
+  - Labels per language: Xit savdo / Хит продаж / Best seller.
+  - The 1C import keeps the badge (test with a faked 1C payload that sends `badge`).
+- **Phone price bar:**
+  - Shown at 360/768/900 and hidden at 901/1280, in uz/ru/en.
+  - Content: price + "taxminiy, QQS bilan" (ориентировочно, с НДС / estimate, incl. VAT), and a 48px Call button linking to `tel:+998712004545`.
+  - "Narxi soʻrov boʻyicha" / "Цена по запросу" when there is no price; "/ oy", "/ мес.", "/ month" on the SaaS product.
+  - Not present on home, category, search or compare.
+- **Bar stacking with 3 products in Compare:**
+  - 360: the Compare bar is at 579–675 and the price bar at 675–740, with no overlap and nothing covered at the end of the page. Body padding is 161px.
+  - 768: padding is 130px. 1280: only the Compare bar shows, padding 65px.
+  - A live resize 1280 → 600 → 1280 re-measures the padding correctly.
+- **Label widget:**
+  - Defaults: 61/40/1 column, "≈ 58 mm", and an SVG preview.
+  - Errors on home at 360 and 1280 in all 3 languages: the summary takes focus after a real mouse click and after Enter, and its links move focus to the roll and height fields. `aria-invalid` and `aria-describedby` are set.
+  - Roll 20 with 6 across gives the "too narrow (1,2 mm)" error on the Columns field.
+  - "97,0" with 3 across, h 20, core 40, thermal gives "≈ 30 mm". Find goes to `/{ru,en}/find/labels?w=30&h=20&core=40&mat=thermal`, and the result is the 3-across 30×20 roll.
+  - The product strip is prefilled. Its toggle opens and closes (aria-expanded true/false, 48px). Find gives `w=58&h=40&core=40&mat=thermal`, with product 23 first.
+  - The compact strip is collapsed with a toggle at 360 and 899, and open with no toggle at 900 and 1280. It is present on labels-ribbons, thermal-labels, ribbons and polypropylene-labels, and absent on label printers and receipt.
+  - Widget input survives a Livewire filter update.
+  - "Order a custom print" is a tel link.
+- **Other sizes:** I added 13 visible 58×N thermal / 40 mm clones plus a draft, an archived and a soft-deleted clone.
+  - Product 23 shows exactly 12 chips, nearest first (39, 41, 38, 42 … 32).
+  - The 3 hidden clones and the 13th-nearest are excluded.
+  - The block is hidden on products with no match (TT 100×150/76, PP 100×50/76, 30×20/25), on ribbons and on printers.
+- **FlattenShopQuery:**
+  - `?brand[]=zebra&brand[]=godex` → 301 `?brand=zebra,godex`, and the page shows only Zebra and Godex.
+  - The ru prefix is kept. `f[label_width][]` → `f[label_width]=58,100`.
+  - The same works on `/search`, `/find/labels` and `/compare`. `f[a][b][]` is dropped. The suggest endpoint and `/crm` are untouched.
+  - After a brand click the URL is `?brand=zebra,godex&sort=price_asc`, with no `.=` keys. The language switch keeps the filters (uz→ru, ru→uz).
+- **Slugs:** `…-58x40-mm-…`, `…-100x150-…`, `ribbon-wax-110-mm-x-300-m-out`. A Cyrillic "58х40" also gives `58x40`.
+- **ru plurals:** checked for 0, 1, 2, 5, 11, 12, 14, 21, 22, 25, 101, 111, 112 and 121 in products_count, filters.show, product.months, days_left and compare_page.intro. Examples: 21 товар / 22 товара / 25 товаров / 111 товаров; 21 месяц.
+
+**Result:** PASS. Roadmap S2 is done. Not checked on a real device.
+
+**Follow-up:**
+- **Low, ecommerce-frontend-designer (out of S2 scope):** ru `{0}`-first / `[5,*]` plural strings in `lang/ru/categories.php:18`, `lang/ru/crm.php` (~5, 6, 38–40) and `lang/ru/telegram.php` (~92, 135).
+- **Low, laravel-fullstack-dev:**
+  - `ProductSpecs::attributesFor()` runs one query per category on card lists.
+  - `Slug::from()` drops a decimal comma and `*` ("58,5×40" → `585x40`, "58*40" → `5840`). Only matters if 1C sends such names.
+- **Still open:**
+  - Product `seo_title` is Uzbek on ru/en pages (pm/user).
+  - Menu counts lag after 1C bulk writes.
+  - Not checked on a real device.
+
+## 2026-10-31 — Storefront 2c / roadmap S3: SaaS calculator + CRM SaaS pricing form (QA FAIL)
+
+**Changed:** `App\Services\Pricing\{SaasPricing,SaasPricingValidator,SaasQuote,SaasCalculator}`, `App\Services\Shop\SaasShowcase`, `App\Livewire\Crm\Products\SaasPricing` (`crm.products.saas-pricing`, `admin-only` gate, non-SaaS → 404), shop partials `saas-calculator`/`saas-periods`, `x-shop.saas-banner`, `x-shop.saas-strip`, `shopSaasCalc` (`shop.js`), CRM-owned `products.saas_pricing` + `saas_from_price`, `config/shop.php` `saas_units`/`saas_banner_sku`, `lang/*/saas.php`. Seeded from prices: VPS 286 000, 1C hosting 590 000, Backup 180 000.
+
+**Tested:**
+- Full suite 974/974 (8318 assertions). Added `tests/Feature/Crm/SaasPricingQaTest.php` (3 tests): all 11 mutating actions plus a type change give 403 for a user demoted from admin after mount, with nothing saved; guest/customer/supplier/no-role refused; an offer line for a calculable product uses the 1C price (290 000), not the calculator. The SaaS/1C/seeder subset is 67/67. Pint clean on app code. `npm run build` OK.
+- `SaasCalculator::quote()`: VPS 4/16/160/Backup/Windows ×12 = 910 800 a month, 10 929 600 total (VAT 1 171 029). "Web sayt" ×1 = 262 000. 1C 12/3/100/Backup ×6 = 1 372 750. Backup 1000 GB/30 d ×12 = 846 000. The from prices match by hand. Refused: off-range, off-step, unknown option, unknown key, "2.5", "yes", 3 months. A physical server is not calculable.
+- Browser (headless Chrome, private DB copy, port 8131):
+  - The designer's `saas-check.mjs` was re-run: all four checks above match on the page, and the phone bar matches. Presets, the ± buttons, typed values snapping to the step ("150" → 160 with a note) and "abc" all behave.
+  - 45 random configurations clicked in the browser equal the server quote exactly (monthly, total, VAT, configuration text).
+  - Locales and widths: uz/ru/en × 360/768/1280 on home, `/catalog/saas`, `cloud-servers`, the 3 products, a rack server and `rack-servers`. Banner on home only; strip on SaaS categories only; calculator only on the 3 SaaS products. The phone bar shows at 360/768 and is hidden at 1280. No console errors and no raw lang keys.
+  - Banner one_c_10 ×12 → Hisoblash → `?preset=one_c_10&months=12` shows 954 000. A stale or bogus preset in the URL falls back to the defaults.
+  - At 360 the Compare bar sits at 579–675 and the price bar at 675–740, with body padding 161px.
+  - JSON-LD: 286 000, MON, en `unitText` "month".
+- CRM form in a real browser as admin, with real mouse clicks:
+  - Cards are collapsed on load; expand and collapse toggle `aria-expanded` and `hidden`.
+  - Focus after each action: add → new key field; remove → next toggle, or "+ Surgich" if none; move → the moved card's button, announced "2-oʻringa surildi", first Up disabled; add/remove period → months field / "+ Muddat"; the 1-month remove is disabled ("Majburiy"); add/remove preset → label / "+ Toʻplam".
+  - Removing a filled resource and "Turn off" open the confirm modal with focus on Cancel; Esc returns focus to the opener.
+  - Error summary: focused on save and again on a second failed save; its links focus the field; `aria-invalid` + `aria-describedby` are set. The sticky status shows "Saqlanmagan…", then "Saqlanmadi · N ta xato".
+  - The unsaved guard asks on the breadcrumb link.
+  - Saving vCPU 50 000 with max 2 → "Saqlandi · 1 ta toʻplam doʻkonda koʻrinmaydi". The status link focuses Presets. The badge stays after reload. The shop drops preset one_c_10 (home and product), and the card and banner show 296 000.
+  - Turning off Backup → the shop shows the 1C price 180 000 / oy with no calculator.
+  - Widths and languages: 360/768/1280 in uz/ru/en, no overflow. At 360 there are no targets under 44px and no inputs under 16px.
+- 1C: `OneCSyncRunTest` sends `saas_pricing`/`saas_from_price` in the fake product payload, and both stay unchanged.
+
+**Result:** FAIL. There is one layout defect; every price, role, focus and integration check passed.
+- **D1 (ecommerce-frontend-designer):** en product cards at 360px overflow the page by 6px, so the page scrolls sideways. To reproduce, open `/en/catalog/saas`, `/en/catalog/cloud-servers` or `/en/catalog/one-c-hosting` at 360: scrollWidth is 366 and the card's "from UZS 590 000 / month" `.price-per` ends at x=366. Cause: `.price-val { white-space: nowrap }` (`resources/css/shop.css:450`) on `resources/views/components/shop/price.blade.php:9`. The uz/ru cards fit, and 390px fits. Probably the same on en search/compare cards (extrapolated, not checked).
+
+**Follow-up:**
+- D1, owner ecommerce-frontend-designer. Retest D1, plus en cards at 320/360 on category, search and compare.
+- Lows for laravel-fullstack-dev:
+  - The remove-resource confirm says "…0 ta toʻplamdan ham olib tashlanadi" when there are no presets (1C hosting); it should drop the sentence at 0.
+  - The resource summary unit isn't pluralised for the range: ru "1–32 ядро", en "1–32 core".
+  - Min > max also gives "boshlangʻich qiymat 50 va 32 oraligʻida" next to the max/min error.
+- Low, ecommerce-frontend-designer: with `?preset=&months=`, the server HTML renders the default price until Alpine applies the preset.
+- Not checked on a real device.
+
+## 2026-10-31 — S3 retest (D1 + lows; QA PASS)
+
+Retest of "Storefront 2c / roadmap S3 … (QA FAIL)" above.
+
+**Changed:**
+- D1 (ecommerce-frontend-designer): `resources/views/components/shop/price.blade.php` wraps the amount in a nowrap `.price-amt`, and `.price-val` now wraps (`resources/css/shop.css:450-451`). `?preset=&months=` is applied on the server for the first paint, with validation (`App\Livewire\Shop\Product::saasPayload()`). The `CategoryPageTest.php:358` regex was adjusted and is still strict.
+- Lows (laravel-fullstack-dev): the remove confirm drops the presets sentence at 0 presets; the ru/en summaries pluralise the range unit; min > max now gives only the max error.
+
+**Tested:**
+- Full suite 981/981 (8390 assertions), including `SaasPricingQaTest`. Pint passed; `npm run build` OK.
+- Browser (headless Chrome, private DB copy, port 8133), uz/ru/en at 320 and 360:
+  - Pages: `/catalog/{saas,cloud-servers,one-c-hosting,cloud-backup}`, `/search?q=bulutli`, `/search?q=SAAS`, `/compare?ids=105` and `/compare?ids=105,106,107`.
+  - At 360, scrollWidth is 360 everywhere. At 320, en is 320 everywhere; uz is +3 from the header "Menyu" only, and the ru category pages are +13 from the sort row only. Both are pre-existing and out of scope per pm.
+  - The amount stays on one line in every card; "/ month" wraps under it. No console errors.
+- Deep link, server HTML:
+  - `?preset=web&months=12` = 235 800 / 2 829 600 / "…60 GB SSD · Linux · 12 oy (−10%)". `?preset=one_c_10&months=6` = 1 007 000.
+  - `months=12` = 257 400. `preset=bogus&months=7` and `months=12abc` fall back to 286 000 / 1 oy.
+  - After Alpine, uz/ru/en keep the same figures, with "web" pressed and 12 checked.
+- CRM lows in uz/ru/en:
+  - 1C hosting remove confirm: "«1C bazalari» resursi oʻchiriladi. Saqlash bosilmaguncha…", with no presets sentence. The VPS still says "3 ta toʻplamdan" / "наборов (3)" / "3 presets".
+  - Summaries: "1–32 ядра", "1–100 пользователей", "1–20 баз", "1–32 cores", "1–20 databases".
+  - vCPU min 50 > max 32 gives only "Max Min dan kichik boʻlmasin" / "Макс не может быть меньше Мин" / "Max cannot be less than Min" (1 error).
+
+**Result:** PASS. D1 and all three lows are fixed. Roadmap S3 is done.
+
+**Follow-up:**
+- **Low, ecommerce-frontend-designer:** at 320px in ru the product-page calculator's "Ориентировочная цена" card is 3px too wide; its right-hand amounts ("286 000 сум") and the card border are cut at the screen edge. Seen on the VPS, 1C and Backup pages. uz/en at 320 and all languages at 360 fit.
+- **Low, laravel-fullstack-dev:** the ru/en remove confirm names the resource by its uz label ("Ресурс «1C bazalari»"). Not checked whether the seeded resource lacks a ru/en label or the confirm always uses uz.
+- **Parking lot (pm):** header "Menyu" +3px at 320 on every uz page; ru category sort row +13px at 320.
+- Not checked on a real device.
+
+## 2026-11-03 — Roadmap S4: Quote List → Request details → draft Offer (QA FAIL)
+
+**Changed:** Shop: `App\Services\Shop\{QuoteList,QuoteRequest}`, `App\Livewire\Shop\{QuoteHub,Quote,RequestDetails,RequestSent}`, routes `shop.quote`, `shop.quote.request`, `shop.quote.sent` (per language, noindex), `x-shop.quote-button` on cards, product page, phone price bar and SaaS calculator; header counter and phone Quote List bar. CRM: `App\Services\Registrations\{RegistrationReview (setStir, mergeInto),WebsiteDrafts,StirCheck}`, `company_registrations.source` + nullable `tax_id`, `offers.source/delivery_*/contact_preference/requester_user_id`, "From website" filter + Offers sidebar badge (`NavBadges`), pending-company banner and blocked Send, "Waiting for client verification" sync badge, `OfferSync` guard for pending companies, `NotifyStaffOfWebsiteRequest`. Operator gets `registrations.view` (23 permissions).
+
+**Tested:**
+- Full suite 1052/1052 (8841 assertions). Pint passed on all S4 PHP files; `npm run build` OK. S4 tests exist: `QuoteListTest` (8), `QuoteRequestTest` (21), `QuoteFlowPagesTest` (16), `WebsiteRequestsCrmTest` (18).
+- Added `tests/Feature/Crm/WebsiteRequestsQaTest.php` (5, pass): approve → company created in a fake 1C, then the draft pushed with `company_external_id` = the new id (sync queue, `Http::fake`); a pending-company draft edited 25 h later is never sent or flagged; finance refused (pages, Livewire, service); operator direct approve/reject/recheck calls → 403, operator has 23 permissions; a Mini App join that approves a pending website company runs the draft hooks (manager, due for 1C).
+- Shop, headless Chrome (private SQLite, port 8141), uz/ru/en × 360/768/1280: "Add to quote" on category/search cards, product page, phone price bar (<901) and SaaS product; no overflow anywhere. Header counter 0→1→2→3 without reload; same product again = "quantity raised", still 1 line; product page qty 3 + bar button → 6; same SaaS configuration twice = one line. Phone Quote List bar shown at 360/768, hidden at 1280. Quote page: qty input capped at 4 digits, 0 → "1 dan 9 999 gacha" error.
+- Request details: empty submit → focused summary (name, phone, delivery, consent) with `aria-invalid`; "deliver to address" shows region + address (required), pickup shows the Company details address; bad phone / 10-digit STIR refused; 9- and 14-digit STIR accepted; no consent → refused, nothing saved; honeypot → fake "OFR-2026-844817" and no row; 6th submit from one IP → "Too many requests… 8 min" + shop phone. Inputs 16px. Sent screen shows the real number (OFR-2026-000047…51) in all languages; header resets to 0.
+- DB after submits: drafts `source=website`, URL language, delivery/region/address/contact preference, visitor note → customer notes, IP + language → internal note; unknown visitors → pending company + site lead + website registration + user (no email, `phone_verified_at` null, no role) with a pending primary link; known STIR (305123456) → company 1, manager 2, no lead, pending contact flagged in the note.
+- CRM as admin, sales-manager, operator, finance (uz/ru/en, 360/768/1280): admin/operator see the Offers badge (6) and unassigned markers; sales-manager sees only own website offers and gets 404 on an unassigned one; finance 403 on offers and registrations. Pending-company offer: banner + "Open registration" link, Send disabled, "Waiting for client verification". Quick view (reg 10): source Website, "Call the client …", phone "not verified", draft link; operator sees no approve/reject/STIR/merge. Admin by real clicks: STIR "123" refused, 305123456 refused (belongs to a client), 309777111 saved → approve dialog (manager, price type, tick) → company approved, manager 1, draft manager 1 + waiting for 1C, lead converted, contact active + customer role. Reject (reg 9) → company rejected, draft soft-deleted, lead lost. Merge (reg 11) into Yunusobod → draft moved to company 2 with manager 2, contact active, lead converted, pending company deleted. Confirm pending requester as sales-manager at 360 → link active + customer role.
+
+**Result:** FAIL. The flow works end to end; three defects.
+- **D1 (medium, laravel-fullstack-dev):** if the 1C company create fails, the drafts are still pushed, without the company's 1C id. `WebsiteDrafts::queueOneC()` (`app/Services/Registrations/WebsiteDrafts.php:157-170`) chains `RunOneCSync(CompanyCreate)` → `PushOfferToOneC`, but `SyncRunner::run()` catches every failure and returns normally (`app/Services/OneC/SyncRunner.php:54-70`), so the chain continues. `OfferSync::dueQuery()` (`app/Services/OneC/OfferSync.php:64`) also only checks "approved", so retries push too. Repro: in `WebsiteRequestsQaTest::test_approve_creates_…` make `/companies` return 500 → requests are companies ×3, then `/offers`. Expected (roadmap follow-ups, BA review §4): drafts wait until the company exists in 1C. Actual: the offer reaches 1C with `company_external_id` null.
+- **D2 (low, laravel-fullstack-dev):** the Offers sidebar badge reads the raw key "crm.nav.badge.offers" to screen readers. `resources/views/components/crm/nav-item.blade.php:26` uses `trans_choice('crm.nav.badge.'.$section)`, and `lang/{uz,ru,en}/crm.php` `nav.badge` (around line 37-41) has no `offers` entry. Repro: sign in as admin or operator and read the sr-only text of `[data-nav-badge=offers]`.
+- **D3 (low, laravel-fullstack-dev, pm to confirm):** a sales-manager reviewing a website registration whose drafts are unassigned sees "No open website requests" (`App\Livewire\Crm\Registrations\Index::websiteDrafts()` filters by `visibleTo()`, `app/Livewire/Crm/Registrations/Index.php:153-163`). Repro: sales-manager@example.com → `/crm/registrations?registration=<website reg>` → the Website requests section says none, though admin sees OFR-…049. Expected: the reviewer sees that drafts exist (number/total, link only if visible). Actual: wrongly says there are none.
+
+**Follow-up:**
+- D1–D3 to laravel-fullstack-dev; retest in a new entry.
+- Low copy: `/crm/registrations` intro still says only "Telegram Mini App" people (`lang/uz/crm.php:805`, ru/en likewise).
+- Seeded SaaS product names contain a fixed configuration ("… 80 GB SSD, 1 oy"), so the Quote List line shows the name plus a different chosen configuration (seed data, not S4 code).
+- Untested: the STIR/phone lock under real concurrency; the phone limit (3/h) only by unit test; the 50-line limit only by unit test. Not checked on a real device.
+
+## 2026-11-03 — S4 retest (D1–D3 + registrations intro; QA PASS)
+
+Retest of "Roadmap S4: Quote List → Request details → draft Offer (QA FAIL)" above.
+
+**Changed (laravel-fullstack-dev):**
+- D1: a website offer is never sent to 1C without its company's `external_1c_id` (`Offer::awaitsCompanyInOneC()`, guard in `OfferSync::push()`, back-off without the 24 h flag). The approve job queues only the company create; `CompanyCreatePusher` → `OfferSync::companyReady()` then pushes the drafts. The scheduled `OffersPusher` retries the company create first. New badge "Waiting for the client in 1C" (`data-sync-state="awaiting_company"`).
+- D2: `crm.nav.badge.offers` added in uz/ru/en. The `/crm/registrations` intro now covers website requests.
+- D3 (user decision): the registration quick view lists every website draft (number, status, total); it is a link only when `OfferPolicy` view passes, otherwise `data-website-draft-unlinked`.
+
+**Tested:**
+- Full suite 1062/1062 (8941 assertions). `WebsiteRequestsQaTest` now also covers: failed company create → no `/offers` call and no flag after 25 h, then a later run creates the company and pushes with `company_external_id` C-777; "Sync now" company create pushes the waiting drafts; D3; D2 labels; intro.
+- Browser (headless Chrome, fresh private SQLite, port 8142):
+  - D3, reg 7 (unassigned draft OFR-…046), uz/ru/en at 360/1280: sales-manager sees the draft as plain text, unlinked, with status and total, 44px tall at 360. Admin (uz/ru/en) and operator (en, 768) see it as a link. No overflow and no raw keys.
+  - D2: the sr text reads "tayinlanmagan 2 ta sayt soʻrovi" / "2 заявки с сайта без менеджера" / "2 unassigned website requests" for admin and operator; sales-manager gets no Offers badge. The intro is correct in all 3 languages.
+  - D1 badge: reg 7 approved by real clicks (tick required) → company approved with no 1C id, offer manager = admin, `sync_state` pending, attempts 0. "Waiting for the client in 1C" / "Mijoz 1Cda yaratilishi kutilmoqda" / "Ждёт создания клиента в 1С" appears on the offers list, show and edit pages at 360/768/1280. Other rows keep "Waiting for 1C" / "Waiting for client verification" / "Synced". No overflow and no console errors.
+
+**Result:** PASS. D1, D2, D3 and the intro are fixed. Roadmap S4 is done.
+
+**Follow-up:**
+- Seeded SaaS product names include a fixed configuration (seed data).
+- Untested in the browser: the STIR/phone lock under real concurrency; the phone limit and the 50-line limit have unit tests only. Not checked on a real device.
+
+## 2026-11-03 — Roadmap S4b: fluid shop + compact header (QA PASS)
+
+**Changed (ecommerce-frontend-designer):** `resources/views/components/shop/header.blade.php` rewritten as one compact row: logo, Katalog (icon + word, dark), search, then icon buttons Get offer (inert until S5), Call (tel: link; number visible from 1280px, hours in the tooltip), Quote List, Compare (count badges, muted "0"), and Menu below 901px. Names come from sr-only text or aria-label; tooltips are CSS-only, aria-hidden, shown on hover/focus-visible and hidden on Esc (`shop.js`). Below 901px the row wraps (logo + Call + Quote List + Menu, then Katalog + search), and only the Katalog + search line stays pinned (`--hdr-row1`, `--hdr-sticky`). `resources/css/shop.css`: `--maxw` 1600px, larger grids. Also: icon sprite, `request-details.blade.php`, `lang/*/shop.php`. New `tests/Feature/Shop/ShopHeaderTest.php` (5).
+
+**Tested:**
+- Full suite 1069/1069 (9016 assertions). `npm run build` OK.
+- Headless Chrome (private SQLite, port 8143), uz/ru/en × 320/360/768/1024/1280/1600/1920 on home, category, product, search, finder, compare (`ids=1,2`) and Quote List:
+  - No sideways scroll anywhere, except ru 320 category +13px from the sort row (pre-existing, Parking lot). The old uz 320 "Menyu" +3px is gone.
+  - No header or bar target under 44px. No broken images, no raw lang keys, no console errors.
+  - Header icons: Call, Quote List and Menu below 901px; Get offer, Call, Quote List and Compare at 901px and up. The number shows from 1280px.
+- Request details and Sent screen, all 7 widths × 3 languages: no overflow, no target under 44px. Real numbers OFR-2026-000047…51.
+- Phone bars at 320/360/768: Compare bar above the Quote List bar, body padding equal to both (188px / 130px); at 1024 only the Compare bar shows. Neither covers content.
+- Keyboard (uz 360/1280/1600):
+  - Tab order at 360: skip link → language bar → logo → Katalog → search → Call → Quote List → Menu. At 1280: … UZ/RU/EN → logo → Katalog → search → Get offer → Call → Quote List → Compare.
+  - Tooltips show on keyboard focus and hide on Esc. Mouse hover on the 4 icons (ru 1280) shows them inside the viewport, and Esc hides them.
+  - Accessible names: "Qoʻngʻiroq qilish: +998 71 200 45 45" (contains the visible number), "Taklif roʻyxati, boʻsh", "Solishtirish, Mahsulot yoʻq".
+- Sticky header after scrolling: at 360 the logo row scrolls away and Katalog + search stay at the top (header top −56). At 1280/1600 the whole row stays at top 0.
+- Mega menu after scrolling 900px at 1024 (ru), 1280, 1600 (en) and 1920 (uz): opens right under the header (body 74–875 px), full width ≤ `--maxw`, groups scroll inside. Screenshots checked.
+- Themes mylabel/charcoal/slate at 360/1280: contrast of header text/icons 13.6–19.1:1, muted "0" badge 6.7–7.4:1, tooltip 13.6–15.6:1, top bar 7.5–8.5:1. No overflow.
+- Product photos: `public/storage` is a valid junction to `storage/app/public`, and the files exist. `ProductImage::url()` builds absolute URLs from `APP_URL` (local `.env` = `http://localhost:8000`). With `APP_URL` matching the served host, no image was broken at any width. The local breakage comes from opening the site on a different host or port than `APP_URL`; it is not caused by S4b.
+
+**Result:** PASS. All 7 designer choices checked; none blocks.
+- Choices 1, 3, 5, 6 and 7 are fine as built.
+- Choice 4 (phones: focus goes logo → Katalog/search on the second line → back up to Call/Quote List/Menu): DOM order differs from visual order. The meaning is kept and it is minor, but it is a WCAG 2.4.3 point for pm/user to accept.
+- Choice 2 (phones pin Katalog + search, not logo/Menu): after scrolling, Menu and the header Quote List link are off-screen until you scroll up. The phone Quote List bar covers the list; the Menu does not. Usability note for pm.
+
+**Follow-up:**
+- pm: accept or reject choices 2 and 4 (notes above).
+- Low, ecommerce-frontend-designer: in ru at 1024 the mega menu group names break mid-word ("Купюроприёмник-и", "самообслуживани-я") in the 300px column. Not checked whether this predates S4b.
+- Local dev: open the site on the host in `APP_URL`, or set `APP_URL`, to see product photos.
+- Not checked on a real device.
+
+## 2026-11-04 — Roadmap S5: shop forms → Leads, dealer mark, newsletter (QA PASS)
+
+**Changed (laravel-fullstack-dev):** `App\Services\Leads\WebsiteLeadIntake` (forms → Lead: source site, `kind` `App\Enums\LeadKind` offer_request/custom_label/repair/callback, `details` JSON, `matched_company_id`/`matched_user_id`, unassigned, status new; honeypot + own rate limits 5/10 min per IP, 3/h per phone; phone +998, consent), `App\Jobs\NotifyStaffOfWebsiteLead` (admins + sales managers with Telegram). Shop: `App\Livewire\Shop\{OfferModal,CallbackModal,ServicePage,CustomLabelPage}` + `Concerns\SendsWebsiteLead`, routes `shop.service` (/service), `shop.custom` (/custom, noindex with query parameters). The offer modal with "include Quote List items" ticked runs the S4 `QuoteRequest` (delivery "agree", contact by phone, text → customer notes) and opens the Sent page; otherwise it creates an offer_request Lead. "Become a dealer" = `t.me/<bot>?startapp=dealer` (`Storefront::dealerUrl()`) → `company_registrations.wants_dealer_prices` from the signed `start_param`; with no bot username it falls back to the call-back modal, prefilled. Newsletter = `SHOP_TELEGRAM_CHANNEL_URL` (`config/shop.php` `telegram_channel_url`, https://t.me/ only). CRM: "Website request" section on the lead page, dealer badge in `/crm/registrations` (list + quick view), Leads badge counts unassigned form leads. Phone header focus order now follows the screen.
+
+**Tested:**
+- Full suite, first run: 1106/1107. The only failure was `SchemaIntegrityTest::test_every_model_has_a_morph_alias`, caused by S6 models (Banner, Page, Post) that appeared in the tree at 16:04 while the run was going; it passes alone. `LabelWidgetTest` passed. Second run: 1071/1107. All 36 failures come from S6 work in progress (CRM layout links `crm.website.banners`, a route not defined yet), not from S5. S5/S4/shop scope on the current tree: `tests/Feature/Shop` + `WebsiteFormLeadsCrmTest` + `WebsiteRequestsCrmTest` + `WebsiteRequestsQaTest` = 259/259. `npm run build` OK. New tests: `WebsiteLeadFormsTest` (23), `WebsiteFormLeadsCrmTest` (10), including the signed Mini App `start_param=dealer` payload and the notice job.
+- Browser (headless Chrome, private SQLite, port 8144), runs uz 360, ru 768, en 1280, en 320, ru 1920, uz 1920:
+  - Call-back modal: opens with focus on Name; scroll locked; 25 Tab + 6 Shift+Tab never leave it; Esc closes it and focus returns to the opener; bottom sheet at 320/360, 560px box from 768.
+  - Every form (call-back, offer modal, /service, /custom): empty submit → focused summary + `aria-invalid`; bad phone → "+998 and 9 digits"; valid → thank-you box takes focus. No sideways scroll and no console errors at any width.
+  - /custom: `?roll=100&h=30&cols=2&core=40&mat=thermal` prefills the widget and the Livewire state (`100|30|2|40|thermal`); robots "noindex, follow" with parameters, "index, follow" without. A 300 mm roll is refused (13–250); 6 across on a 100 mm roll is accepted (label 14.5 mm ≥ 10).
+  - Offer modal: "include" hidden with an empty list. With 1 item it is shown and ticked → OFR-2026-000047 draft, `source=website`, delivery agree, contact phone, note kept → Sent page.
+  - Spam: honeypot → fake success, no row; 5th form → saved; 6th → "Too many requests… 9 min" + shop phone.
+- Leads created: kind, unassigned, status new; `details` hold the fields + page/language/IP; the offer request with STIR 305123456 → `matched_company_id` 1, `company_name` = the client's name.
+- CRM as admin (1280) and sales-manager (360/1280): leads list shows all 12 QA leads; the Leads badge counts them. The lead page shows the "Website request" rows (custom: roll, label width 14.5, height, columns, core, material "Termo") and the "matched to client … not converted" note. Take is shown. A fault text with `<b>`/`<script>` is shown as text (no injected elements). No overflow, no raw keys.
+- Dealer mark: shown as a badge in the list and the quick view for admin and sales-manager (row flagged in the DB; the signed Mini App path is covered by tests).
+- Newsletter + dealer link: with the channel and bot env set, the home block and footer link → https://t.me/mylabel_news, and the dealer links → `https://t.me/mylabel_test_bot?startapp=dealer` (uz/ru/en). With both unset, the block and footer link are hidden, and the dealer links open the call-back modal with "Diler / integrator narxlarini olmoqchiman." / "Хочу получать дилерские / интеграторские цены." prefilled and focus on Name.
+- Phone header focus order (ru 320/360/768): skip link → logo → Call → Quote List → Menu → Katalog → search → search button, which matches the screen (decision carried from S4b).
+
+**Result:** PASS for S5. No developer choice breaks a user decision, CLAUDE.md, accessibility or security. Own rate counters, delivery "agree" on the modal path, `matched_*` instead of `company_id`, the leaner fields (repair matches the decision exactly), the Leads badge, the home dealer band and noindex /custom are all accepted.
+
+**Follow-up:**
+- **pm:** the working tree has S6 in progress and the full suite is red (36 failures, `crm.website.banners` not defined). It needs a clean full run before S6 is reported.
+- Low, ecommerce-frontend-designer: when no bot username is configured, the home dealer band still says "Become a partner in Telegram" / "Sign up in the Telegram bot in 3 minutes" but opens the call-back form (`lang/*/forms.php` `dealer.button`/`points`).
+- Low, laravel-fullstack-dev: the form error summaries list name/phone/consent before the form's own fields (e.g. device and fault on /service, roll width on /custom), so the order differs from the page.
+- Deploy: the "Become a dealer" link needs the bot's Main Mini App set in BotFather. Set `SHOP_TELEGRAM_CHANNEL_URL`.
+- Not checked on a real device.
+
+## 2026-11-04 — Roadmap S6: CRM "Website" group + shop rendering (QA FAIL)
+
+**Changed (laravel-fullstack-dev / ecommerce-frontend-designer):**
+- Packages: `@tiptap/core`, `starter-kit`, `pm` 3.32 (separate `rich-text-editor` chunk, 385 kB, CRM editors only) and `symfony/html-sanitizer` 8.1 (`App\Services\Website\RichText`).
+- Tables banners, posts, post_translations, pages, page_translations. Permissions `website.view`/`.manage`, admin only (57).
+- CRM `crm.website.*` (`App\Livewire\Crm\Website\{Banners,Posts,Pages}\{Index,Form}`, `Appearance`), `x-crm.rich-text`, `x-crm.image-upload`, `x-crm.lang-chips`.
+- Shop: hero slider, badge tabs, home cases/news, `/news`, `/news/{slug}`, `/cases`, `/cases/{slug}`, 5 info pages (`shop.page`), staff `?theme_preview=` bar, neutral dealer text without a bot.
+
+**Tested:**
+- Full suite 1185/1185 (9783 assertions). Pint passes. `npm run build` OK; Tiptap is only in the dynamic chunk.
+- Sanitizer probed with 9 payloads, all cleaned:
+  - `<script>`, `onerror`/`onload`/`onclick`, `javascript:` (mixed case, leading space, tab entity), `data:`, `//evil`, `/\evil`, svg/math/iframe/style, class/style attributes, foreign and non-`website/` images, `../`.
+  - Word `<b>`/`<h1>`/`<h4>`/tables are mapped or unwrapped; external links get `rel="noopener nofollow" target="_blank"`.
+- Browser (headless Chrome, private SQLite, port 8145), CRM as admin:
+  - New post: title → slug `qa-sinov-yangiligi`; typing and Ctrl+B in Tiptap; editor `role=textbox`, `aria-multiline`, label/lang set; toolbar roving tabindex with aria-pressed.
+  - Pasted HTML with an onerror image, a script and a `javascript:` link: nothing runs in the editor, and the saved body is clean.
+  - XSS sent straight through `$wire.set('texts.uz.body', …)` is stored as `<p>srvjlbs</p><p>style</p>`.
+  - Image dialog: focus on the file field, "Rasm tanlang." without a file. A real upload → `<figure><img src="/storage/website/posts/10/….png" alt="Sinov rasmi"><figcaption>`, saved.
+  - ru link dialog: focus on Address, `javascript:` refused with a message and `aria-invalid`, Tab trapped (0 leaks), `https://example.com` inserted, focus back in the editor.
+  - Unsaved guard: confirm on a sidebar link with focus on "Davom etish". Conflict between two sessions: role=alert "Test User … 19:47 …" with "Reload theirs" / "Save mine anyway" (confirm) → saved.
+  - Max-5: enabling the 5th slide → "Slider full (5 / 5)". A new slide starts off with the info line. Re-enabling an ended slide is refused with the 5 titles as links. A `javascript:` banner link is refused.
+  - Appearance: Apply → confirm (focus on Cancel) → role=status "…Slate…", and a guest then gets `slate`. `?theme_preview=charcoal`: staff see charcoal plus the bar, a guest keeps the default.
+- View-only (finance + `website.view`): all Website screens show "View only"; no save/publish/delete/new/apply buttons, toolbar, uploads or enabled inputs. The create routes give no page. Direct `$wire.call('save' | 'applyTheme' | 'delete')` are refused, and nothing changed in the DB.
+- CRM Website screens in uz/ru/en at 360/768/1280/1920: no overflow, no raw keys, 16px inputs at 360. Only the visually hidden file inputs and an inline text link are under 44px.
+- Shop, uz/ru/en at 360/768/1280/1920, 17 URLs each:
+  - Published posts and pages render. Draft, scheduled (11-07), hidden (warranty, privacy) and untranslated items → 404. A case slug under /news → 404.
+  - hreflang lists only the translated languages + x-default; canonical is per language; `?page=2` and `?industry=` are `noindex, follow` with the canonical on the list. No broken images and no raw keys.
+- Slider (uz 1280, ru 360, en 1920): `aria-roledescription` carousel/slide "2 of 4", dots with `aria-current`, other slides inert. Autoplay advances after ~7 s; hover, keyboard focus inside, the Pause button and `prefers-reduced-motion` all stop it. Next works.
+
+**Result:** FAIL.
+- **D1 (high, laravel-fullstack-dev): the Uzbek text's link dialog is broken on every post and page editor.**
+  - Cause: `x-crm.rich-text` renders its link and image dialogs as `<form role="dialog">` (`resources/views/components/crm/rich-text.blade.php`, 2 forms around lines 123 and 148). These sit inside the editor's outer `<form>` (`resources/views/livewire/crm/website/posts/form.blade.php:69`, `pages/form.blade.php:57`, through `partials/text-panel.blade.php:59`). HTML doesn't allow nested forms, so the parser drops the first inner `<form>` (the uz link dialog). Its `</form>` then closes the OUTER form early.
+  - Repro: open `/crm/website/posts/{id}/edit` → in the Oʻzbekcha body select a word → Ctrl+K or the Link button. In the DOM there is no `form[aria-labelledby=post-texts-uz-body-link-title]` (5 of 6 dialog forms exist). The dialog fields render as loose text over the page with no box, focus stays in the editor, there is no focus trap or role=dialog, and the javascript: check can't be submitted. On Pages the uz link fields belong to the outer `wire:submit="save"` form.
+  - Expected: a working modal like the ru/en ones.
+  - Fix hint: render the dialogs outside the outer form (teleport) or use a `div role=dialog` with an explicit submit handler. Add a browser or DOM test.
+- **D2 (medium, ecommerce-frontend-designer): the home page scrolls sideways between 701 and ~960px when the hero slider is live.**
+  - Cause: `.hs-slide { grid-template-columns: 45% 55%; aspect-ratio: 3 / 1; min-height: 320px; }` in `@media (min-width: 701px)` (`resources/css/shop.css:1118-1119`). min-height 320 × 3 forces a 960px width.
+  - Repro: `/`, `/ru`, `/en` at 768px → scrollWidth 960 vs 753 (also 820 and 900; 1000+ fine).
+- **D3 (low, not blocking on its own; ecommerce-frontend-designer with laravel-fullstack-dev): on a post or page with no translation, the UZ/RU/EN switch and the language bar link to a 404.**
+  - Repro: `/news/ish-vaqti-bayram-kunlarida` (uz only) → RU = `/ru/news/ish-vaqti-bayram-kunlarida` (404), EN likewise. Source: `x-shop.lang-switch` (`resources/views/components/shop/lang-switch.blade.php:8`) and the lang bar in `layouts/shop.blade.php`.
+  - hreflang is already correct (only translated languages), so search engines are not affected; people get a 404.
+  - Suggested: for a missing translation, link to that language's list (`/ru/news`, `/ru/cases`) or the home page.
+
+**Follow-up:**
+- D1, D2, D3 → retest in a new entry (D1 in a real browser: uz link dialog, Enter-to-apply, focus trap, Esc returns focus, plus the Pages editor).
+- Low: in the link dialog the error text isn't in the Address field's `aria-describedby` (only the hint is). Seen in ru.
+- Low: Tiptap turns pasted `<h1>` into a paragraph; the server maps h1 → h2. Fine, but the paste loses the heading.
+- Seeding the private DB writes cover images into the shared `storage/app/public/website/` (as the dev seed does). The QA upload `website/posts/10/` was removed.
+- Not checked on a real device.
+
+## 2026-11-04 — S6 retest (D1–D3 + 2 lows; QA PASS)
+
+Retest of "Roadmap S6: CRM "Website" group + shop rendering (QA FAIL)" above.
+
+**Changed (laravel-fullstack-dev / ecommerce-frontend-designer):**
+- D1: the `x-crm.rich-text` link and image dialogs are now `<div role="dialog" aria-modal>`. Enter applies, `x-trap` keeps focus, Esc returns focus to the opener. The link error is linked via `aria-describedby` + `aria-invalid`.
+- Pasted h1 → h2, h4–h6 → h3 (`rich-text-editor.js`).
+- D2: `.hs-slide` at ≥701px is a grid with `min-height: clamp(260px, 33.33vw, 560px)`, no aspect-ratio (`shop.css`).
+- D3: a post or page without the visitor's language links the switch and the language bar to that language's list (news/cases) or home page (`WebsiteSeo`, `PostPage`, `InfoPage`, `lang-switch`, `layouts/shop`).
+
+**Tested:**
+- Full suite 1224/1224 (10154 assertions; the tree includes S7 work in progress). `npm run build` OK.
+- Real browser (headless Chrome, private SQLite, port 8147), admin, Posts (`/crm/website/posts/1/edit`) and Pages (`/crm/website/pages/about/edit`), Oʻzbekcha body, at 1280 and 360:
+  - Ctrl+K on a selected word opens a 460×288 dialog (360×315 bottom sheet at 360) with focus on Address. No nested `<form>` left on the page.
+  - `javascript:alert(1)` + Enter is refused with `aria-invalid=true` and the error id in `aria-describedby`.
+  - 12 Tab + 4 Shift+Tab never leave the dialog.
+  - `/catalog/labels` + Enter inserts the link and returns focus to the editor; the page is not submitted or saved.
+  - Opened from the toolbar button (Enter), Esc closes it with focus back on the Link button. The image dialog is a `div role=dialog` with focus on the file field, and Esc returns focus to the button.
+- Paste into an empty paragraph: `<h1 style>` → H2, `<h5>`/`<h6>` → H3, `<p>` kept. (Pasting into a non-empty paragraph merges the first block, which is normal editor behaviour.)
+- Home with the slider live, uz/ru/en at 320/360/700/701/768/820/900/960/1024/1280/1600/1920: scrollWidth = clientWidth at every width. The slide is 753×260–291 at 768, 885×300–309 at 900, 1905×560 at 1920; no title clipped. The ru 768 screenshot is checked.
+- Language switch (every target fetched, all 200):
+  - `/news/ish-vaqti-bayram-kunlarida` (uz only) → RU `/ru/news`, EN `/en/news`. `/cases/dorixona-tarmogi-kassalar` → `/ru/cases`, `/en/cases`. `/ru/contacts` → EN `/en`.
+  - A fully translated article keeps its own URLs.
+  - With a `shop_locale=ru` cookie, the uz-only post's language bar links to `/ru/news`.
+
+**Result:** PASS. D1, D2, D3 and both lows are fixed. Roadmap S6 is done.
+
+**Follow-up:**
+- Not checked on a real device.
+
+## 2026-11-04 — Roadmap S7: CRM Products screen (QA FAIL)
+
+**Changed (laravel-fullstack-dev):** `/crm/products` (`App\Livewire\Crm\Products\Index`): search (name/SKU/barcode, from 3 chars), filters category/brand/status/badge/missing translation/no photo in the URL, cards below sm, bulk edit (category/brand/status/badge, ≤100 rows, confirm modal, per-row re-check, skipped rows listed). `/crm/products/{product}` (`crm.products.show`, `Products\Form`): CRM-owned fields, read-only "From 1C" card, per-language description (Tiptap, `RichText` sanitised) + SEO title/description/keywords, advanced SEO, category specs + typed printer/label/ribbon specs, compatibility combobox + free-text models. `App\Services\Products\ProductEditor` (refuses 1C-owned columns). `products.translations` JSON (ru/en), `Product::text()` with uz fallback, used by the shop product page. Admin/operator manage; sales-manager, technical-service, purchase-manager view.
+
+**Tested:**
+- Full suite 1224/1225 (10154 assertions); the one failure is the new D1 test below. `npm run build` OK. New `tests/Feature/Crm/ProductsPageQaTest.php` (10): XSS in uz/ru/en descriptions + SEO title on the shop; JSON-LD `</script>` break-out (escaped); 1C product sync over a CRM-edited product leaves every CRM-owned column, translations and spec values unchanged; finance/delivery/customer/supplier can't mount either component; sales-manager direct calls 403; bulk ignores soft-deleted rows and never touches 1C columns; selection capped at 100; spec values outside a new category kept; empty `<p></p>` doesn't hide the uz fallback; draft without uz SEO title saves, bulk can't publish it.
+- Browser (headless Chrome, private SQLite, port 8147):
+  - List (uz 1280): search `zeb` + status filter → `?q=zeb&status=active`, kept after reload. Bulk: 2 rows ticked → badge "Yangi" → confirm "2 ta mahsulotning «belgi» maydoni…", focus on Cancel, Esc returns focus to Apply; confirm → "2 ta mahsulot oʻzgartirildi", DB updated.
+  - Product page (uz 1280, label product 23): columns 2 → 28 mm, roll 100 → 47.5 mm, 6 → 14.5 mm, options 1–6; saved 100.0 / 2 / 47.5. Tiptap: typing + Ctrl+B; pasted `onerror`/`<script>`/`javascript:` → nothing ran, saved HTML clean. Image button disabled with its hint. uz link dialog (Ctrl+K) opens with focus in Address, `javascript:` refused (`aria-invalid`), Esc back to the editor (S6 D1 fix holds here).
+  - Compatibility by keyboard: "zebra" → 15 options, ↓↓ sets `aria-activedescendant`, Enter adds it and clears the box (focus stays), Esc clears; free-text "QA Printer X-100" by Enter, "qa printer x100" refused as duplicate with `aria-invalid`. Saved with Ctrl+S.
+  - Unsaved guard: typing in a field or only in the description editor → breadcrumb link opens the confirm, Esc stays; compat search alone doesn't arm it. Active with empty uz SEO title → role=alert summary; its link switches to the uz tab and focuses the field (`aria-invalid`, `aria-describedby`).
+  - Roles: sales-manager (en), technical-service (ru), purchase-manager (uz) see the list (no ticks, no Photos/SaaS links) and the page "View only" (0 enabled inputs, read-only descriptions, no Save/guard); direct `$wire` calls togglePage/applyBulk/save/addCompatProduct/addCompatModel/removeCompat → 403 each, DB unchanged. finance, delivery → 403 "Forbidden", no sidebar link.
+  - Layout uz/ru/en × 360/768/1280/1920 on the list, filtered list and 5 product pages (label, printer, ribbon, SaaS, spec product): no page-level sideways scroll, no raw keys, no console errors.
+  - Shop (printer 12 edited by operator in ru at 768): uz meta "Uz meta tavsif"; ru own title "…— цена и характеристики", own meta "Мета описание RU", own description; en own title, meta falls back to uz. og:description follows.
+
+**Result:** FAIL.
+- **D1 (high, laravel-fullstack-dev): any save of a product that has a label spec fails with a 500 unless the roll width or the column count is changed in that same save.**
+  - Repro: operator, `/crm/products/23` (Termoetiketka 58×40) → type a ru description or uz SEO description → Save → 500, nothing saved (`SQLSTATE[23000] NOT NULL constraint failed: label_specs.width_mm`; SQL sets `roll_width_mm = 3`).
+  - Cause: `Form::typedSpecsToSave()` sends `width_mm = null` (`app/Livewire/Crm/Products/Form.php:679`). With roll width and columns unchanged, the `LabelSpec` saving hook takes the "label width changed alone" arm (`app/Models/LabelSpec.php:46-47`) and computes the roll width from a null label width (0 → 3 mm), leaving `width_mm` null. The developer's test only saves after changing roll and columns.
+  - Every label product (all MyLabel labels) is affected. Failing test: `ProductsPageQaTest::test_a_label_product_saves_when_the_roll_is_unchanged`.
+- Lows (not blocking):
+  - L1 (laravel-fullstack-dev): structured data textarea is 13px at phone widths (`text-[13px]` overrides `text-base` in `form.blade.php`, Advanced SEO); phone inputs must be 16px.
+  - L2 (laravel-fullstack-dev): list cards below sm: the product name link is the card's main target but 23px tall on one-line names.
+  - L3 (laravel-fullstack-dev): after a failed Save, focus drops to `<body>` (the button is disabled while loading); the role=alert summary is announced but not focused.
+  - L4: at 768 the list table scrolls inside its card and the Links column starts off-screen (offers/orders switch to cards up to 56rem).
+- Developer choices, none breaks a recorded decision:
+  - uz SEO title is the only text needed to publish: fits "uz required to publish". The user should know the description isn't required.
+  - No category required for Active: such a product can't be shown anyway (`Catalog::isVisible()`); the page says "Not in the shop". Accepted.
+  - No picture button, no slug editing, spec values outside the category kept, bulk category can't be cleared: accepted.
+  - One canonical URL for all languages: the default stays per language. A custom canonical makes ru/en point to that URL while hreflang still lists them (a mixed signal). pm/user to confirm or limit it to uz.
+
+**Follow-up:**
+- D1 → retest in a new entry (save a label product with roll and columns unchanged, in the browser, plus the QA test).
+- L1–L4 to laravel-fullstack-dev (fix with D1 if trivial).
+- Seeding the private DB writes S6 cover images into the shared `storage/app/public/website/` (as the dev seed does). The dev DB still needs `migrate:fresh --seed`.
+- Not checked on a real device.
+
+## 2026-11-05 — S7 retest (D1 + L1–L4 + canonical; QA PASS)
+
+Retest of "2026-11-04 — Roadmap S7: CRM Products screen (QA FAIL)".
+
+**Changed (laravel-fullstack-dev):**
+- D1: `Products\Form` no longer sends `width_mm`. The `LabelSpec` saving hook recomputes the roll width only when a non-null label width changed alone. New test `test_text_only_saves_keep_label_ribbon_and_printer_specs`.
+- L1: the structured-data textarea is 16px on phones.
+- L2: the phone card name link is ≥44px.
+- L3: a failed save focuses the error summary.
+- L4: the list switches to cards by its own width up to 56rem, like Orders; the category now sits under the SKU.
+- pm decision (2026-11-05): a custom `canonical_url` applies to the uz page only; ru/en keep their own canonical. Hint added in uz/ru/en.
+
+**Tested:**
+- `ProductsPageTest` + `ProductsPageQaTest`: 40/40, including `test_a_label_product_saves_when_the_roll_is_unchanged`.
+- Full suite 1227/1228. The one failure is `SaasPricingPageTest::test_only_admins_open_it_and_no_permission_was_added` ("58 is identical to 57"): S8 work in progress raised the permission count; not S7. `npm run build` OK.
+- Browser (headless Chrome, fresh private SQLite, port 8147):
+  - D1: label product 23 (roll 61, 1 column), text-only edits (ru description + uz SEO description), roll and columns unchanged. Saved in all 3 runs, every Livewire call 200: operator ru 768, admin uz 360, admin en 1280. Spec still 61.0 / 1 / 58.0.
+  - L3: Active with an empty uz SEO title → focus lands in the error summary (all 3 runs).
+  - L1: structured data 16px at 360 (13px from sm up, as designed).
+  - L2/L4: at 360 and 768 the list shows 25 cards with no table and no page or table sideways scroll; the smallest name link is 44px; no target under 44px at 360. At 1280 it shows the table with no inner scroll.
+  - Canonical: product 23 with `canonical_url` `https://mylabel.uz/qa-canon`. uz page: canonical, og:url and JSON-LD url = the custom URL. `/ru/…` and `/en/…`: their own URL. hreflang tags are kept.
+
+**Result:** PASS. D1 and L1–L4 are fixed, and the canonical follows the pm decision. Roadmap S7 is done.
+
+**Follow-up:**
+- pm/S8 developer: update the permission count in `SaasPricingPageTest` (57 → 58) with the S8 permission.
+- Product descriptions: an editor Enter at the start can save a leading empty `<p></p>` (cosmetic).
+- Not checked on a real device.
+
+## 2026-11-06 — Roadmap S8: customers, suppliers, company card, price agreements (QA FAIL)
+
+**Changed (laravel-fullstack-dev):**
+- Lists and create: `/crm/customers` and `/crm/suppliers` (`Clients\Index`, two modes). `/crm/clients/create` (`Clients\Create`) with the STIR duplicate check (approved / archived / pending), the admin branch override and foreign suppliers.
+- Company card `/crm/clients/{company}` rewritten with tabs Overview / Contacts / Price agreements / Documents / History. Rules sit in `CompanyPolicy`, `CompanyManager`, `CompanyContacts`, `BankAccounts` and `CompanyHistory` (`field_changed` history).
+- 1C importer: flags only switch on; the price type is filled only when empty; an archived company is never restored.
+- Registration approve: Dealer/Integrator price types are admin only.
+- Price agreements:
+  - `PriceAgreements\{Index,Show}` and `PriceAgreementWorkflow`: submit flag, activate (`price-agreements.activate`), creator rule, self-activated, overlap end-the-day-before / refuse, return, cancel, copy, delete.
+  - `AgreementPricing`: the >20% warning.
+  - `min_qty` removed.
+  - `price-agreements:expire` at 00:10 and a reminder job at 09:00, with Telegram notices.
+  - Admin sidebar badge; draft offers and new orders re-price with a notice.
+- Permissions: 58.
+
+**Tested:**
+- Full suite 1276/1276 (10514 assertions). `npm run build` OK. 1C importer rules: `CompanyOneCRulesTest` (tests only, as agreed).
+- Browser (headless Chrome, private SQLite, port 8148). The harness needed Chrome's password manager turned off in the profile; otherwise all input is lost after login.
+- Role matrix of 17 URLs (lists, create, card tabs, own / other's / buyer+supplier / supplier / blocked / pending card, agreement):
+  - admin uz 1280/768/360; sales-manager ru 1280/768/360; operator en 1280/768/360; finance ru, purchase-manager uz and technical-service en at 1280/360.
+  - Visible actions match spec §4.3: sales-manager edits own and unassigned clients only; operator edits every client; finance gets credit/bank/block only; purchase-manager gets suppliers only (clients 404, Buyer disabled); technical-service is view only.
+  - 403/404 as designed. No page sideways scroll, no raw keys, no small fonts at 360, except D3.
+- Direct `$wire` calls as sales-manager:
+  - Another manager's client: startEdit, saveDetails, saveTypes, setContractType, saveCredit, saveBank, block, assignManager, archive, newAgreement → 403 each; take → "Already taken by …"; nothing changed in the DB.
+  - Own client: setting Dealer through `saveTerms` is refused (price type unchanged); credit/bank/block/archive/assign → 403.
+- Agreements, direct calls: the creator-admin's `activate` (while 2 admins exist), sales-manager `activate`/`cancel`, finance `returnToDraft`/`copyToDraft` → 403.
+- Create company:
+  - Approved, pending and archived duplicates show the right alert with links.
+  - Empty submit → focused summary.
+  - Unsaved guard on the breadcrumb.
+  - sales-manager (ru 360) creates client 34 as its manager, Client price type, with the contact as default (customer role).
+  - Admin "Create as a branch…" with a required reason → history `created_as_branch` with the reason.
+- Card (admin uz 1280):
+  - Price type → Diler: the confirm counts 2 draft offers / 0 new orders; history logged.
+  - The dirty-card guard fires on a tab change.
+  - Bank: MFO/20-digit errors, then saved; history shows ••••6001. sales-manager/operator see ••••last-4; purchase-manager and admin see the full number.
+  - Block (reason required; New offer/order hidden) and unblock; history logged.
+  - Archive refused with open documents.
+  - Phone section select at 360 switches tabs.
+- Contacts (sales-manager ru 360):
+  - A staff phone → alert, Save disabled.
+  - A known participant phone → "This person already exists" card → linked.
+  - Detaching the default contact asks for a new default and shows the counts of draft offers / new orders addressed to them.
+- List: search by a contact phone ("0857585") finds both companies. Chips: All 27 / Mine 7 / Unassigned 7 / Blocked 1 / Waiting 3 / Archived 0. Take from the list sets the manager + `field_changed`.
+- Agreement lifecycle:
+  - Sales-manager drafts PA-8 (client 10): lines added; the duplicate product is refused with its line focused; >20% flag shown; unsaved guard; Ctrl+S; submit.
+  - Admin activates PA-8; the confirm lists the flagged line and "0 draft offers, 1 new order".
+  - Admin activates PA-5 → "Scheduled". A new PA-9 overlapping it is refused ("dates overlap with PA-5"), offering Return with a prefilled comment.
+  - PA-10 on client 1 → "End PA-2026-000001 and activate": PA-1 now ends 2026-11-05, PA-10 starts 2026-11-06.
+  - With 2 admins the creator's Activate is disabled with the hint; the other admin activates. As the sole admin, self-activation works (confirm text, `self_activated` in meta).
+  - Cancel needs a reason (360 drawer).
+  - Copy of PA-10 → PA-13 draft 6 Nov 2027 – 5 Nov 2028.
+  - Both scheduled jobs are listed (00:10, 09:00).
+- Re-pricing: item-level snapshot of every offer/order of clients 1, 4, 10 before and after replace, cancel and saves. Only draft OFR-2026-000036 changed (line 32: 85 000 agreement → 90 300 price type), with the notice "Prices changed: agreement PA-2026-000010 started. 1 line re-priced". Sent OFR-25, accepted/delivered orders and accepted offers are unchanged.
+
+**Result:** FAIL.
+- **D1 (medium, laravel-fullstack-dev): company card tabs, arrow/Home/End keys open the previously focused tab.**
+  - Repro: focus Overview, press → → focus is on Contacts but Overview stays selected; the next → selects Contacts while focus is on Agreements (waited 3.5 s).
+  - Cause: `resources/views/livewire/crm/clients/show.blade.php:104-105` `$focus.wrap().next(); $focus.focused().click()`: `focused()` still returns the old tab.
+  - Expected: the focused tab is selected (spec §11).
+- **D2 (medium, laravel-fullstack-dev; pm on the rule): users with `customers.manage` but no `suppliers.view` (operator, sales-manager) can open "New supplier" (`/crm/clients/create?as=supplier`, `Clients/Create.php:74`) and create a supplier-only company, then land on its card with a 404.**
+  - Repro: operator → 399000222 → company 36 created → 404.
+  - The company exists and they can never see it (follows from the "supplier-only cards need `suppliers.*`" choice).
+  - Fix options: refuse supplier-only types without `suppliers.manage`, or hide supplier mode for them.
+- **D3 (medium, laravel-fullstack-dev): a draft agreement scrolls sideways at 360 (scrollWidth 412).**
+  - Cause: the `sr-only` text in the last table header is absolutely positioned and escapes the `overflow-x-auto` wrapper (`price-agreements/show.blade.php:225`, wrapper not `relative`).
+  - The Difference and Remove columns are reachable only by scrolling the table (the spec's phone bottom sheet isn't built).
+- **D4 (medium, laravel-fullstack-dev): the agreement "Add product" field is `role=combobox` but ↑/↓ do nothing (no `aria-activedescendant`, Enter adds nothing); options are reachable only by Tab or mouse.**
+  - Spec §9.1 asks for the offer editor's keyboard combobox (`price-agreements/show.blade.php:189-200`).
+- Lows (laravel-fullstack-dev unless noted):
+  - L1: New company's Create button stays enabled while a duplicate alert shows (`x-bind:disabled="busy"` overrides `@disabled($duplicate)`, `create.blade.php:226`); the server refuses.
+  - L2: agreement lines show raw unit codes ("· pcs", "· roll") instead of `Product::unitLabel()`.
+  - L3: Edit on the Sales terms card and Add contact don't move focus to the first field (spec §11).
+  - L4: `field_changed` meta stores labels in the actor's language (contract type saved in ru shows in ru to everyone).
+  - L5: phone list cards: company name and document number links are 20–23px tall.
+  - L6: a branch doesn't prefill the short name with the branch text (spec §3).
+  - L7 (crm-ux-designer): contact row actions are inline buttons, not the spec's ⋮ menu.
+- Developer choices:
+  - Accepted: new agreement creates the draft directly; Take only for sales managers (spec); bank validation MFO + 20 digits / SWIFT + IBAN; copy open to anyone who may start an agreement (⊇ editors); ru plurals with explicit ranges.
+  - Supplier-only cards need `suppliers.*`: fine, but causes D2.
+  - For the user: blocking re-syncs participant roles, so contacts of a blocked client lose the customer role (Mini App buyer sections) until unblock. The review said a block only stops new documents.
+  - For pm/user (approved spec items not built): save-conflict detection on cards (spec §10); credit limit / payment terms on the order page's panel (Q5 default, user-approved); the warning when an offer's validity runs past the agreement's end (review §6.4); the phone bottom sheet for agreement lines (spec §9.1); specific registration links.
+
+**Follow-up:**
+- D1–D4 → retest in a new entry (tab keyboard, supplier create as operator, 360 agreement draft, combobox ↑/↓/Enter), plus any lows fixed.
+- pm: decide on the "not built" spec items above and the block → role re-sync.
+- Not checked on a real device.
+
+## 2026-11-06 — S8 retest (D1–D4, L1–L7, user decisions of 2026-11-06; QA FAIL)
+
+Retest of "2026-11-06 — Roadmap S8: customers, suppliers, company card, price agreements (QA FAIL)".
+
+**Changed (laravel-fullstack-dev):**
+- D1–D4 and L1–L7 fixed. `x-crm.row-menu` / `x-crm.row-menu-item` are new.
+- Supplier mode in New company only with `suppliers.manage`; unticking Buyer is refused when it would leave a card the user can't open.
+- Blocking no longer touches participant roles (`ParticipantRoles` and `MiniAppAccess::approvedCompanies()` no longer require an active company).
+- Built from the user decisions: credit terms in the order panel, the agreement-end warning in the offer Send dialog, the card save conflict (Reload only), the phone bottom sheet for agreement lines, `?registration={id}` links.
+- New `S8QaFixesTest` (13 tests).
+
+**Tested:**
+- Full suite 1289/1289 (10625 assertions), re-run after the `CompanyCardTest` fix. `npm run build` OK.
+- New QA test `tests/Feature/Crm/S8QaRetestTest.php` (1): fails on purpose for D5 below.
+- Browser (headless Chrome, fresh private SQLite, port 8148):
+  - D1: Overview → → → selects Contacts, then Agreements; ← back to Contacts; focus and selection match.
+  - D2:
+    - Operator: `?as=supplier` opens with Buyer ticked, and the created company 34 is a client.
+    - A direct `$wire` call with supplier-only types is refused with "A supplier without Buyer … is created by a purchase manager or an admin".
+    - Unticking Buyer on a client card is refused with the same text.
+  - D3 / bottom sheet (sales-manager ru 360):
+    - Draft agreement has scrollWidth 360, and the table scroll box has no overflow.
+    - Tapping the product name opens "Строка 1" (role=dialog, focus in the 16px price input, live difference +0.0% → −98.2%, Remove apart, Done).
+    - Tab x8 stays inside the sheet. Esc closes it and returns focus to the row button.
+    - Units are translated ("рул.").
+  - D4 combobox:
+    - ↓↓ → option 1, ↑ → option 0 (`aria-activedescendant`, `aria-selected`).
+    - Esc closes and clears.
+    - ↓ + Enter adds the line (at 1280 focus moves to its price).
+  - ⋮ menu (admin uz 1280/360):
+    - The button is labelled "… uchun yana" and is 32px at 1280 / 44px at 360.
+    - Enter/Space open it with focus on the first item; ↓, Home, End work; Esc closes and returns focus to the button.
+    - Detach from the menu opens its confirm.
+  - Save conflict: operator edits client 3's note while the note is changed elsewhere. Save → role=alert "Changed by … at 06:21 … your changes are not saved" with Reload only. Reload shows the other value, and nothing of the operator's is saved.
+  - Order panel (admin uz 1280, sales-manager ru 360): "Client credit terms — 30 kun · limit 50 000 000 soʻm" with the info-only note; "— · No limit" when empty.
+  - Offer Send dialog (uz 1280, ru 360) for an offer valid until 1 Jul 2027 while PA-2026-000001 ends 31 May 2027: amber "Price agreement ends earlier … the offer keeps its prices".
+  - Block (service call on client 2): the contact keeps the `customer` role; Mini App buyer company ids still include 2; `activeClient` pickers and `isActiveClient()` exclude it (no New offer/order, guards as in the first round).
+  - Lows:
+    - L1: Create is disabled with a duplicate.
+    - L3: Edit focuses `f-terms-price-type`, Add contact focuses `f-contact-phone`.
+    - L6: a branch gets the short name "Toshkent Ofis Servis — Chilonzor filiali".
+    - L2/L7 as above.
+    - L5: list cards are fixed.
+
+**Result:** FAIL.
+- **D5 (medium, laravel-fullstack-dev): "Make default contact" in the new ⋮ menu does nothing, and the contacts tab throws a JS SyntaxError on load.**
+  - Cause: `resources/views/livewire/crm/clients/tabs/contacts.blade.php:148` passes `x-on:click="$store.confirm.ask({ title: @js(...) … })"` as an attribute of `<x-crm.row-menu-item>`. Blade directives in component-tag attributes are not compiled, so the page ships the literal `@js(__('companies.contacts.make_default_title' …` to Alpine.
+  - Repro: `/crm/clients/1?tab=contacts` → ⋮ of a non-default contact → "Asosiy kontakt qilish" → no confirm, no request; console "Invalid or unexpected token".
+  - Fix: build the attribute with `{{ \Illuminate\Support\Js::from(...) }}` (as the Detach item does) or a bound prop.
+  - Guard test: `S8QaRetestTest::test_the_contacts_menu_renders_no_raw_blade_directives`.
+- Lows remaining (not blocking):
+  - L5 (rest): on phones, the Documents tab's "latest documents" number links (`tabs/documents.blade.php:46`) are 20px tall; the in-force agreement link inside the sentence is 17px (inline text link).
+  - L8 (new): the save-conflict message names the author of the latest *history* row, not who changed the card. Note, address and contact edits aren't in history, so it says "Someone", or can name an older, unrelated change (`Clients/Show.php` `changedMeanwhile()`).
+  - L9 (new): after a confirm opened from a ⋮ menu item is cancelled, focus goes to the page start instead of the ⋮ button.
+- Observation for pm (pre-existing S4 path, not S8): a website request whose STIR matches a blocked client still creates a website draft offer for it. It can't be sent while blocked.
+
+**Follow-up:**
+- D5 → retest in a new entry (Make default from the menu in the browser + `S8QaRetestTest`).
+- L5 rest, L8, L9 to laravel-fullstack-dev (fix with D5 if trivial).
+- Not checked on a real device.
+
+## 2026-11-06 — S8 retest 2 (D5, L5, L9; QA PASS)
+
+Retest of "2026-11-06 — S8 retest (D1–D4, L1–L7, user decisions of 2026-11-06; QA FAIL)".
+
+**Changed (laravel-fullstack-dev):**
+- D5: the "Make default contact" menu item builds its confirm with `Js::from` (`tabs/contacts.blade.php:148`). A repo-wide guard test bans `@js(`/`@json(` in component tag attributes.
+- L5: Documents tab links are ≥44px on phones.
+- L9: `x-crm.row-menu` puts focus back on ⋮ before running the item.
+- Parked by pm (not blocking): L8 (the save-conflict author name) and website drafts for a blocked client's STIR.
+
+**Tested:**
+- Full suite 1292/1292 (10631 assertions), including `S8QaRetestTest`. `npm run build` OK.
+- Browser (headless Chrome, fresh private SQLite, admin uz, 1280 and 360), `/crm/clients/1?tab=contacts`:
+  - No JS errors on load. No unparsable Alpine expression on the page (checked every `x-on`/`x-data`/`:` attribute).
+  - ⋮ of the non-default contact by keyboard: Enter → "Make default contact" → confirm "Nodira Rahimova asosiy kontakt qilinsinmi?".
+  - Esc → focus back on "Nodira Rahimova uchun yana" (⋮). Cancel → same.
+  - Confirm → default contact 10 → 11, "Asosiy kontakt oʻzgartirildi".
+  - Detach from ⋮, Esc → focus back on that row's ⋮.
+- L5 at 360 (Documents tab): no sideways scroll; links are 80/80 (tiles) and 44px (document numbers, contracts).
+
+**Result:** PASS. D5, L5 and L9 are fixed; with the earlier rounds, S8 is done.
+
+**Follow-up:**
+- Parked (pm): L8 save-conflict author name; website draft offer for a blocked client's STIR (S4 path).
+- Not checked on a real device.
+
+## 2026-11-07 — S9 CRM top-bar search
+
+**Changed:** `App\Services\Search\CrmSearch` (6 groups in a fixed order, each with its list's visibility scope + shared `listSearch` scopes on Offer/Order/Product/PriceAgreement, `LeadQuery::search(withMessages: false)`; exact match first and its group on top; inactive last; 5 rows + "See all" `?q=`), `App\Livewire\Crm\GlobalSearch` (throttle 60/min per user, in-component notice), `livewire/crm/global-search.blade.php` + Alpine `crmGlobalSearch` (ARIA combobox, phone sheet), layout box only when the user has a group; strings `crm.search.*` (old `crm.topbar.search` removed).
+**Tested:**
+- PHPUnit: GlobalSearchTest + MobileLayoutTest 40/40; full suite 1324/1324 (before the QA test); `node --check app.js` OK. QA added `test_company_row_meta_is_translated_in_every_language` (fails until D1 is fixed).
+- Headless Chrome on a seeded scratch DB. Roles checked: admin, sales-manager, sales-manager-2/-3, operator, finance, technical-service, purchase-manager and delivery.
+  - Groups match the spec for each role; delivery gets no box and no shortcuts.
+  - sales-manager-2 and -3 see different offers/orders/leads with no cross-leak.
+  - Every result and See-all link (8 roles, 11 terms, 384 links) opens with 200 or the order show→edit redirect. No 403/404.
+- Keyboard:
+  - ↑/↓ go through every option incl. See all and wrap; Enter with nothing highlighted does nothing.
+  - An exact order number is highlighted and Enter opens it. Enter while results are stale doesn't open the old row.
+  - Esc closes the panel, a second Esc clears the text. Tab closes it; refocus brings back the last results.
+  - Ctrl+K works from the page and from a list field. "/" is ignored in a list field and in Tiptap; Ctrl+K in Tiptap leaves the box alone.
+  - Both shortcuts are blocked while a confirm modal or the document drawer is open.
+- Error and throttle: a 500 or offline shows "Search is not available", keeps the text, and Try again recovers. The 61st search shows the throttle notice.
+- Layout: panel 597–600px wide at 901/960/1000/1100/1440 with no page overflow.
+- Phone sheet at 360px in ru: dialog with a 16px/44px input and a 44px Close; no sideways scroll; rows 56–60px. Back, Close and Esc all close it and return focus to the icon. Ctrl+K opens the sheet; it closes when widened past 901px.
+- Strings: uz/ru/en present, incl. ru plurals 21/22/11.
+**Result:** FAIL, one defect:
+- D1 (medium, laravel-fullstack-dev): every company row shows raw keys `companies.columns.stir` / `.client` / `.supplier` in uz/ru/en (`app/Services/Search/CrmSearch.php:345-346`). The keys live under `companies.list.columns.*`.
+- Lows (don't block):
+  - L1: when a phone-sheet result is opened, the sheet's pushed history entry stays, so Back from the record needs two presses to leave the list (`resources/js/app.js` `go()` doesn't drop the entry).
+  - L2: the `oneCProblem` docblock now sits above the `listSearch` docblock (`app/Models/Order.php:70-74`).
+  - L3: the offer/order number `like` doesn't escape `%`/`_` (as before).
+**Follow-up:**
+- Developer decisions for pm/user, all checked safe:
+  1. The offers list uses SearchTerm variants, and 1-character list search still works.
+  2. Leads also match company name and Telegram names/@username, the same as the leads list but without message text.
+  3. Phones aren't highlighted.
+  4. Throttle is a notice, not a 429.
+  5. Lead rows show full phones, as the leads list does.
+  6. `crm.topbar.search` is removed (no references left).
+  7. Company badges use `companies.flags.*` and the enum labels.
+- Observation for pm: because of the lists' phone matching, a term with 3+ digits also matches company/contact/lead phones. For example, "Zebra ZD220" lists 1 company + 3 leads only because their phones contain "220". This follows the spec ("same as the list"), but it makes model searches noisy. Possible fix: phone-match only phone-like terms.
+- Not checked in a real browser on a device; the Ctrl/⌘+Enter new tab and macOS ⌘K hint weren't exercised. Retest D1 → new entry.
+
+## 2026-11-07 — S9 CRM top-bar search (retest)
+
+Retest of "2026-11-07 — S9 CRM top-bar search" (FAIL: D1, lows L1/L2).
+
+**Changed:** D1: company rows use `companies.list.columns.*`. L1: in the phone sheet a plain tap goes through `go()` (`location.replace` over the sheet's history entry, `onOptionClick`). Modifier/middle clicks and desktop clicks stay native links. L2: `Order.php` docblock. New user decision: the top bar matches company, contact and lead phones (incl. the lead's Telegram phone) only for a phone-like term: digits/spaces/+/-/() with ≥5 digits (`CrmSearch::looksLikePhone()`, `LeadQuery::search(withPhones:)`). Lists are unchanged. L3 left as is (pre-existing).
+**Tested:**
+- Full suite 1327/1327. It includes the QA regression test (now green) and the new phone-like/list-unchanged tests.
+- Headless Chrome on a scratch seeded DB:
+  - 360px phone sheet: opened the search, tapped a result, and the history went customers > orders > offer (no extra entry). One Back returned to /crm/orders with the sheet closed; a second Back went to /crm/customers.
+  - Desktop 1280: Ctrl+click stayed on the page; a plain click opened the record as a normal link (+1 history entry).
+  - Phone-like rule: "Zebra ZD220" → no results (before: 1 company + 3 leads). "998 91 220" and "+998 (91) 220-64" match companies and leads.
+  - Company rows read "STIR … · Mijoz" with no raw keys.
+- Role/scope regression on 6 terms: admin, sales-manager-2/-3, operator, finance, technical-service and purchase-manager.
+  - Groups are as specified.
+  - sales-manager-3 sees none of sales-manager-2's Chilonzor offers/orders.
+  - 198 links, all 200 or redirect. Delivery has no box.
+**Result:** PASS. S9 is done.
+**Follow-up:**
+- L3 (offer/order number `like` doesn't escape `%`/`_`) is pre-existing and left as is.
+- Ctrl/⌘+Enter and the macOS ⌘K hint weren't exercised. Not checked on a real device.
+
+## 2026-11-11 — S10 Deliveries (backend + UI)
+
+**Changed:** Delivery document (pending/partial/delivered/cancelled) via `DeliveryWorkflow` (create/update/assign/cancel/complete/addPhotos), `OrderFulfilment` (auto accepted → delivered), `OrderReservations` (consume/release splits), `DeliveryPhotos` (private disk, max 3), `DeliveryNote` (print/PDF, no prices), `DeliveryPolicy`; screens `Deliveries\{Index,Form,Show,Complete}` (courier layout on the same list route), `Orders\Reduce` page (`/crm/orders/{order}/reduce`, `?mode=close`), order-page Deliveries section + "Qisman yetkazilgan" chip, service-only "Mark as completed" ("Mark as delivered" removed); 1C shipments `DeliverySync` + `Handlers\DeliveriesPusher`; `StockAvailability` subtracts unconfirmed shipments.
+**Tested:**
+- Full suite 1377/1377 (11 179 assertions). Added `tests/Feature/Deliveries/DeliveryQaTest.php` (5 tests, pass): courier reassigned away calling `complete` on the open page → 404, nothing saved; courier calling `cancelDelivery`/`assignCourier`/`savePhotos` directly → refused, unchanged; other sales manager / finance / courier can't mount Reduce, Show, Complete, Form; edit form saved after completion changes nothing.
+- Headless Chrome on a scratch seeded SQLite DB, dev login per role (admin, courier, sales-manager, finance; operator only through the feature tests), 360 and 1280, uz/ru/en:
+  - Complete page: stepper −/+ updates summary "1 / 2 · Qisman qabul qilindi"; reason block appears only when short; Damaged shows the 1C write-off hint, Other hides it; confirm modal summary correct; server errors (recipient, tracking for carrier) show in the modal and a focused page summary, entries kept; completion redirects (manager → delivery page, courier → list).
+  - Courier: lands on /crm/deliveries; sees only assigned pending + completed/cancelled in 30 days, cancel reason hidden; Yandex map link; 2 photos uploaded and stored privately; completion consumed the reservation, queued 1C, auto-delivered ORD-026. Unassigned/pickup deliveries 404; edit/orders 403; cancelled note PDF 403.
+  - New delivery form: "Other address" clears the text; pickup hides address/courier; over-open qty refused with "1-qator: koʻpi bilan 80 roll"; typed one-off address saved on the delivery only (card still 2 addresses).
+  - Quick view (admin, 1280): assign dialog (pending count for the planned day), Esc returns focus to ⋮ action; cancel modal focuses the reason, empty reason refused, cancel works.
+  - Sales manager: order section read-only, no delivery links, Reduce/Close remaining; other manager's order 404; Reduce preview 2 320 000 → 1 450 000, no reason / all-to-zero refused, saved: 30 rolls released, VAT 155 357, queued 1C. Finance: section + Print/PDF only, Reduce 403.
+  - ru/en: no raw keys, no page overflow at 360; delivery note print in order language with contract line and cancelled watermark.
+**Result:** FAIL.
+- M1 (must-fix, laravel-fullstack-dev): no `x-crm.unsaved-guard` on the delivery form (`resources/views/livewire/crm/deliveries/form.blade.php:40`) and the Complete page (`resources/views/livewire/crm/deliveries/complete.blade.php:57`). Spec §3.3 requires it, and on phones a courier's quantities, recipient and photos are lost on a stray tap.
+- M2 (must-do, laravel-fullstack-dev): `public/build` CSS is stale. It lacks `size-12`/`basis-60`, so the Complete-page steppers render 20×20 px instead of 48 px (`complete.blade.php:74,78`). Run `npm run build`; QA checked layouts with a fresh build injected.
+- Developer deviations judged: (1) Reduce as a page is acceptable (spec's own alternative). (2) Summary-only errors are acceptable for now: the summary takes focus and names the line. Inline aria-linked errors are a follow-up. The missing unsaved guard = M1. (3) Assign counts only with a planned date: acceptable. (4) "Today" includes overdue: matches spec §3.1. (5) Photos as file names: follow-up. (6) Courier note PDF only while not cancelled: acceptable. (7) The Orders chip sits after "Bekor qilingan", not between Accepted and Delivered: cosmetic, accepted.
+**Follow-up:**
+- laravel-fullstack-dev / crm-ux-designer:
+  - Inline `aria-invalid` + `aria-describedby` errors on the form/Complete page (spec §3.5).
+  - Photo thumbnails.
+  - The deliveries table at 1280 (uz/ru) scrolls inside the card and cuts the 1C column.
+  - The note prints the contact phone as raw digits ("998907833978").
+  - uz assign option wording "12 Noy ga 2 ta".
+  - Couriers get 403 (not 404) on `/deliveries/{id}/edit`, because route `can:` runs first. Acceptable.
+- Not checked: real device/camera, Telegram courier notice (no token), live 1C (HTTP-faked tests only), MySQL locking.
+- Retest M1/M2 → new entry.
+
+## 2026-11-12 — S10 Deliveries (retest)
+
+Retest of "2026-11-11 — S10 Deliveries (backend + UI)" (FAIL: M1, M2).
+
+**Changed:** M1: `x-crm.unsaved-guard` (`track-input`, server `isTouched()` vs `initialState`, `window.crmLeaving` on save/complete) on `deliveries/form.blade.php` and `deliveries/complete.blade.php`. M2: `npm run build` re-run. Follow-ups:
+- The delivery note phone is formatted.
+- The deliveries table has 7 fixed columns.
+- New uz assign option wording.
+**Tested:**
+- Full suite 1384/1384 (11 230 assertions).
+- Headless Chrome on a scratch seeded SQLite DB (admin), 360/1280, uz/ru:
+  - M2: the served `app-Dz17jkKi.css` / `app-CCim7D0L.js` have the same hashes as a fresh `vite build` of the current sources. Bracket classes (`w-[17%]`, `w-[22%]`, `sm:w-[440px]`, …) are present. Steppers measure 48×48.
+  - Guard, Complete page:
+    - Opening the page and leaving untouched: no prompt.
+    - Typing the recipient and clicking the breadcrumb within ~0.3 s: prompt.
+    - After a server error: re-armed (prompt).
+    - Successful complete: no guard modal and no beforeunload.
+    - Stepper −, "Nothing accepted", picking a reason radio, or typing the recipient and waiting 3.5 s: **no prompt, the page is left and the entries are lost**. `data-unsaved` stays false.
+  - Guard, delivery form:
+    - Opening the page: no prompt.
+    - Live fields (method, address choice): prompt.
+    - Typing in Notes then clicking within 0.3 s: prompt.
+    - After an over-open error: prompt.
+    - Ctrl+S success: saves with no prompt or beforeunload.
+    - Typing in Notes and waiting 3.5 s: **no prompt**.
+  - Follow-ups:
+    - The note shows "Aloqa: …, +998 90 783 39 78".
+    - The uz assign option reads "Dev Delivery · 13-noyabr: 1 ta yetkazish" (ru "Dev Delivery · 1 на 13 ноя").
+    - The table at 1280/1440 uz has 7 columns with the 1C column visible and no inner scroll. ru at 1280 still scrolls ~30 px inside the card: the "Синхронизировано с 1С" badge is clipped.
+**Result:** FAIL (M1 still open; M2 PASS).
+- M1 (laravel-fullstack-dev): the guard arms only for ~2.5 s after an `input` event (the `track-input` timer, `components/crm/unsaved-guard.blade.php:49-51`) or after a server round-trip. The component expects every field to be live ("every editor field is live"), but:
+  - Both pages use deferred `wire:model` (complete.blade.php: `accepted.*`, `recipientName`, `reasonCode`, `reasonText`, `serials`, `trackingNo`, `carrierName`, `powerOfAttorneyNo`; form.blade.php: `qty.*`, `addressText`, `contactName`, `contactPhone`, `courierId`, `plannedDate`, `instructions`, `notes`, `carrierName`, `trackingNo`).
+  - The steppers and All/Nothing use `$wire.$set(..., false)` with no `input` event (`complete.blade.php:19-20`).
+  - Fix: make those fields `wire:model.live.blur` (or `.live.debounce`). Have step()/all() set live (or call `$wire.$refresh()`), so `isTouched()` re-renders `data-unsaved`. Retest the same browser cases.
+**Follow-up:**
+- crm-ux-designer/dev: ru 1280 deliveries list "1C" badge clipped (badge doesn't wrap).
+- Unchanged from the FAIL entry: linked inline errors, photo thumbnails, courier 403 on edit route (to the Parking lot on PASS).
+- Retest M1 → new entry.
+
+## 2026-11-12 — S10 Deliveries (retest 2)
+
+Retest of "2026-11-12 — S10 Deliveries (retest)" (FAIL: M1 guard didn't stay armed).
+
+**Changed:**
+- `x-crm.unsaved-guard` has a new opt-in `sticky` prop (with `track-input`): any input/change in the scope latches dirty; the window event `crm-guard-dirty` latches it, only `crm-guard-clean` resets it. Non-sticky pages are unchanged.
+- The delivery form and Complete page use `track-input sticky`.
+- The Complete steppers and All/Nothing dispatch `crm-guard-dirty`.
+- A successful save/complete sets `window.crmLeaving`; an error or conflict restores it.
+- ru deliveries table: fixed column widths, badges wrap.
+- Rebuilt assets (`app-DHhrHoAc.css`).
+**Tested:**
+- Full suite 1385/1385 (11 243 assertions).
+- Headless Chrome on a scratch seeded SQLite DB (admin), clicking the breadcrumb/sidebar link:
+  - Complete page (360):
+    - Untouched → leaves, no prompt.
+    - Each of these, then wait 3.5 s → prompt: stepper −; "Nothing accepted"; reason picked then "All accepted"; typed recipient.
+    - Server error (no recipient) → still prompts.
+    - Successful complete → redirects with no guard modal and no beforeunload.
+  - Delivery form (360):
+    - Untouched → no prompt.
+    - Typed Notes or a line qty, then wait 3.5 s → prompt.
+    - Over-open error → prompt.
+    - Ctrl+S success, and an Edit save via the button → no prompt, no beforeunload.
+  - Non-sticky `/crm/clients/create` (1280), as before:
+    - Untouched → leaves.
+    - Typed STIR → prompt (server `data-unsaved` true after 4 s).
+    - A stray `crm-guard-dirty` event doesn't latch it.
+  - Deliveries list:
+    - 1280 and 1440 in uz/ru/en: 7 columns, the 1C column fully visible, no inner scroll, nothing clipped.
+    - 360: cards, no page overflow.
+  - Assets: the S10 classes (`size-12`, `basis-60`, `w-[17%]`, `sm:w-[440px]` …) are present. A fresh `vite build` differs from the served CSS only by 5 Laravel pagination classes (`z-0`, `ml-3`, `ring-blue-300`, …). Tailwind picks those up from compiled views (no git repo for source detection); not S10, harmless.
+**Result:** PASS. S10 is done (M1, M2 and the follow-ups fixed).
+**Follow-up:** Roadmap Parking lot:
+- Linked inline errors on the delivery form/Complete page.
+- Delivery photo thumbnails.
+- Courier 403 vs 404 on the edit route (accepted).
+
+Not checked: real device/camera, Telegram courier notice, live 1C, MySQL locking.
+
+## 2026-11-14 — S11 Part A: invoice schema + client invoices
+
+**Changed:** All S11 schema (client_invoices with nullable number until issue and virtual `active_delivery_id` + unique index, client_invoice_items `billed_service_order_item_id` unique, refunds table + `RefundStatus`/`RefundReason`, morph aliases `client_invoice`/`client_invoice_item`/`payment`/`payment_allocation`/`refund`). `App\Services\Documents\{InvoiceWorkflow,InvoiceBilling,InvoiceDocument}`, `ClientInvoicePolicy`, `App\Livewire\Crm\Invoices\{Index,Show}` (+ `InvoicePanelActions`), `Crm\Concerns\CreatesClientInvoices` on order page / delivery page / queue, routes `crm.invoices`, `.show`, `.print`, `.pdf`, 1C push (`InvoiceSync`, `ClientInvoicesPusher`, `PushClientInvoiceToOneC`; 16 sync types), sidebar item + "To be invoiced" badge, seeded invoices/payments/allocations/refunds. Parts B (payments/allocations/refunds screens) and C (credit block) not built — not judged.
+**Tested:**
+- Full suite 1437/1437 (11 673 assertions) before QA additions. New QA file `tests/Feature/Invoices/InvoiceQaProbesTest.php` (6 tests): DB refuses a 2nd active invoice per delivery (a cancelled one may coexist) and a service line billed twice; sales-manager/operator/technical-service direct Livewire calls `save`/`prepareIssue`/`issueInvoice`/`deleteInvoice`/`cancelInvoice` → 403, nothing changed; out-of-scope sales manager 404 on page + PDF, courier 403; viewers' `createDeliveryInvoice` on the order page → 403. 5 pass, 1 fails (M2 below). Invoices folder 53/54.
+- Headless Chrome on a scratch seeded SQLite DB, real logins for all 8 roles:
+  - Access: admin/finance/operator/technical-service see all 7; sales-manager (own) 6, other sales manager 0 + 404 on page/PDF/print; delivery + purchase-manager 403 everywhere, no sidebar item; draft PDF 403 for everyone; tech gets 403 on the order (order number as text). Queue chip / `?f=to_bill` only for admin/finance.
+  - Clicked for real (1280 and 360): queue → Create → draft; past due date → inline error + summary; Ctrl+S saves; Issue → confirm modal (client, basis, lines, total, due date + basis) → INV-2026-000007; Cancel modal requires reason → cancelled, PDF `INV-2026-000007.pdf`; Delete draft modal → back to the order with notice; order panel "Create invoice" on a service-only order and delivery page command (admin) → drafts; sidebar badge 3 → 2 → 1.
+  - Quick view `?invoice=` (uz/ru/en): focus to heading, Esc closes, focus back to the row link.
+  - uz/ru/en at 360 and 1280: list, queue, invoice page, order "Invoices" section — no page overflow, all copy translated.
+  - Print view uz/ru: title TOʻLOV UCHUN HISOB / СЧЁТ НА ОПЛАТУ, contract line, order, delivery + date, due date, our bank snapshot, VAT rate + amount per line, net/VAT/total, signatures; ОТМЕНЁН watermark only on the cancelled one.
+  - 1C: tests cover Http-faked payload, `Idempotency-Key: client_invoice:{id}`, sent once, first failure = 1C problem, waiting for delivery/order, cancelled never sent. Not configured → issued invoice shows "1C kutilmoqda".
+**Result:** FAIL.
+- M1 (Major, laravel-fullstack-dev): invoice lines table breaks on any invoice with service lines when the table container is narrow (phones 360/390, and ≥1100px with the Details panel open: product column 32–55px wide, name one letter per line, headers overlap). Cause: the "Services" group row uses `colspan="6"` while the Price/VAT `<col>`/cells are `hidden`, so the fixed-layout table keeps 6 columns and squeezes the product column — `resources/views/livewire/crm/invoices/partials/lines.blade.php:21,53`. Hits every service-only invoice, the seeded D3 draft and INV-2026-000002. Developer's 360 test was markup-only.
+- M2 (Medium, laravel-fullstack-dev): a draft whose stored (auto) due date has passed can't be saved — editing only the note or a tick gives "Due date can't be before today", and Issue with unsaved edits is refused with the same error; the only way out is picking a date, which turns it into a manual date. Very common with 0-day terms (any draft from yesterday). `app/Livewire/Crm/Invoices/Show.php:176` (+ `InvoiceWorkflow.php:136`); the date field also shows the stale date instead of the one Issue will use. Regression test: `InvoiceQaProbesTest::test_an_untouched_draft_from_an_earlier_day_can_still_be_saved`.
+- m3 (Minor, laravel-fullstack-dev): invoices list at 1280 (uz/ru): Status and 1C columns too narrow, badges break mid-word ("Просроче/н", "Синхрон/изирова/но с 1С") — `resources/views/livewire/crm/invoices/index.blade.php:120` (same fix as the S10 deliveries list).
+- m4 (Minor, laravel-fullstack-dev): seeded INV-2026-000006 is a service-ticket invoice (S14 shape, no order, no bank snapshot) — the list shows "Xizmatlar" basis with no order, the PDF basis is empty and bank details come from today's Company details; seeded `due_date` carries a time ("2026-11-20 13:24:46") — `database/seeders/SampleDataSeeder.php:1994-2009`.
+**Follow-up:** Fix M1, M2 (and m3/m4) then retest. Known B/C gaps unchanged (payments importer, allocate hint, `x-crm.money` negatives, Payments/Refunds "soon", order panel terms text, PDF chief-accountant name blank — Company details has no field: product follow-up). QA left scratch session files in `storage/framework/sessions` (file driver for the scratch server; safe to delete).
+
+## 2026-11-14 — S11 Part A: invoice schema + client invoices (retest)
+
+Retest of "2026-11-14 — S11 Part A: invoice schema + client invoices" (FAIL: M1, M2, m3, m4).
+
+**Changed:**
+- M1: `invoices/partials/lines.blade.php` drops the colgroup. Widths sit on the visible header cells, and the Services row spans 4/5/6 columns by container width.
+- M2: new `ClientInvoice::effectiveDueDate()`. An untouched draft shows and uses today's computed date. The due date is checked only when changed; a changed date becomes hand-picked; a passed hand-picked date still saves but Issue refuses it. The list now loads payment terms.
+- m3: new invoices list column widths; badges `break-words`.
+- m4: the service-ticket invoice is removed from the seeder. Order B has two same-day pickup deliveries paid by one payment. `due_date` is stored as Y-m-d; the Overdue filter compares against `today()->toDateString()`.
+- Out of session (user request): the shop label-widget preview has a fixed height. `.lbl-prev` `--lbl-prev-h` is 240px, 200px at ≤480px; the SVG fits inside it; the empty message has the same height (`resources/css/shop.css:772-780`).
+**Tested:**
+- Full suite 1445/1445 (11 716 assertions), incl. the QA M2 probe.
+- Headless Chrome on a fresh scratch seeded SQLite DB, finance login.
+- M1, measured on 3 invoices (seeded D3 draft, INV-2026-000002, a new service-only draft from the order panel) at 360 and 390, and at 1100/1280/1440 with the panel open:
+  - Every case: columns aligned, no inner or page scroll.
+  - Product column: 98px at 360 (was 32), 167 at 1100, 235 at 1280.
+  - Price column appears at 1280 with the panel open, VAT at 1440.
+- M2:
+  - Draft whose auto due date was set to 10 Nov: the field and sticky bar show 21 Nov (today + 7, order terms); Save with only a note works; the Issue dialog shows "21 Noy 2026 · Buyurtma shartlari: 7 kun".
+  - Picking 20 Nov saves as manual.
+  - Hand-picked 12 Nov: Save works; Issue confirm is refused with "Muddat bugundan oldin…"; status stays draft with no number.
+- m3: invoices list at 1100/1280/1440 in uz/ru/en: a script that checks each word in every table badge finds none broken mid-word; no page overflow.
+- m4: seeded invoices are all order-based; due dates are plain dates (INV-2 overdue 15 days).
+- Label widget:
+  - Pages: home banner, compact strips on /catalog/thermal-labels and /catalog/ribbons, a label product page, and /ru home; at 1280 and 360.
+  - Cases: default, h 5, h 500, roll 250 × h 500 × 6 columns, 250 × 5 × 1, 13 × 5 × 1, 13 × 5 × 6 (too small → message), invalid.
+  - Preview box always 240px (desktop) / 200px (360), whatever the label height; the drawing never leaves the box (0px out); the message box has the same height.
+  - Visual clips checked for max, tiny and wide-short.
+**Result:** PASS. M1, M2, m3 and m4 are fixed; the label-widget preview fix passes.
+**Follow-up (minor, none blocking):**
+- laravel-fullstack-dev: at 360 the product column is ~98px, so long service names break mid-word ("Mutaxa/ssisning") — `lines.blade.php`.
+- laravel-fullstack-dev: the narrower Order/Basis column on the invoices list wraps numbers at the hyphen ("ORD-2026-/000042") — `invoices/index.blade.php`.
+- laravel-fullstack-dev: the Issue dialog opens with a passed hand-picked date and refuses only on confirm; `prepareIssue` could say so first.
+- ecommerce-frontend-designer: when the preview turns into the message (invalid input, or labels under 10 mm such as 6 columns on a 13 mm roll) the caption is hidden, so the whole figure gets 46px shorter (308 → 262 desktop, 268 → 222 at 360). The preview box itself keeps its height.
+- ecommerce-frontend-designer: in the 250 × 5 mm preview the "5 mm" height label is cramped.
+Parts B and C are still to build. Not checked: a real device, MySQL locking.
+
+## 2026-11-14 — S11c Shop brand page
+
+**Changed:** `/brand/{slug}` per language (`shop.brand`, `App\Livewire\Shop\Brand`). The new trait `Concerns\BrowsesCatalog` is shared with `Shop\Category`, along with partials `catalog-filters` / `catalog-results` (the category page now uses them too). `Catalog` takes an optional brandId and has `categoryFacets`. The brand is linked from the product card, the product-page brand name and the mega menu brands (`layers.blade.php`). `shop.css`, `lang/*/shop.php`. Also re-checked: the label-widget figcaption keeps its space (`visibility:hidden`, `components/shop/label-widget.blade.php`).
+**Tested:**
+- `tests/Feature/Shop` 245/245.
+- Full suite 1449/1454. The 5 failures are all S11 Part B work in progress, not S11c: `CrmAccessTest::test_soon_sections_have_no_route`, `WebsiteRequestsQaTest` offers nav badge, `OneCSyncRunTest` successful run, `LeadsListTest` leads badge, `UnreadMessagesTest` sidebar badges. They hit the CRM sidebar/badges (`NavBadges.php` and `layouts/crm.blade.php` modified 14:34) and the 1C payments run; S11c touched no CRM file.
+- Headless Chrome on a scratch seeded SQLite DB. MyLabel was given 41 products in the scratch DB (so Show more appears) and Sato's only product was archived.
+- Status: `/brand/mylabel` (and `/ru`, `/en`) 200; `/uz/brand/…`, unknown slug, a brand with no visible products and `/brands` all 404.
+- SEO:
+  - Plain page: `index, follow`, canonical per language, hreflang uz/ru/en + x-default, title "MyLabel — MyLabel" / "Zebra — MyLabel".
+  - Direct loads of `?category=`, `?sort=`, `?stock=`, `?price_from=`/`?price_to=`, `?page=2` and combinations: `noindex, follow`, canonical to the plain page, no hreflang.
+  - Unknown `?category=nope` / `?sort=bogus` are ignored and the page stays indexable.
+- uz/ru/en at 1280 and 360:
+  - No page overflow.
+  - Chips "All 41" + 21 categories with counts summing to 41, translated, scrolling row.
+  - 24 cards + Show more; no brand filter group.
+- Clicked for real:
+  - Show more → 41 cards, `?page=2`, button gone.
+  - Chip "Ribbons" → 7 cards, `?category=ribbons`, `aria-current` on the chip.
+  - Sort price ascending → in order.
+  - Filter dialog at 360 (ru): `role=dialog`, `aria-modal`, focus on Close, body locked. Stock "on order" keeps the dialog open with "Показать 11 товаров"; that button closes it, focus returns to Filters, 11 cards.
+  - Chip with the filter on → `?stock=order&category=thermal-labels` (2); "All" keeps the stock filter. Esc closes the dialog.
+  - Clear filters keeps the chip.
+- Links:
+  - Card brand → `/brand/mylabel`.
+  - Product-page brand → brand page.
+  - Mega menu brands → `/brand/…`: uz/ru at 1280, en at 360 (2-level sheet). Targets 48px tall, sr text "{Brand}: all products of the brand" translated.
+- Category page regression:
+  - Desktop 1280: `/catalog/label-printers` brand → spec → price filters stack in the URL and applied chips; Clear all; sort.
+  - 360: the same through the filter dialog ("Show 1 product", focus back to Filters).
+  - `/catalog/thermal-labels` (30 products in the scratch DB): 24 + Show more → 30 with `?page=2`.
+  - Filtered direct load is noindex; plain page indexable with 4 hreflang links.
+- Label widget re-check: figure height now constant per placement in every case incl. the message states (308/288 desktop, 268 at 360). Drawing never leaves the box.
+**Result:** PASS.
+**Follow-up (minor, ecommerce-frontend-designer):**
+- Card brand link is 66×32px (≥24px AA, below the 44px used for shop phone targets) — `components/shop/product-card.blade.php:21`.
+- Brand chip counts stay unfiltered while a stock/price filter is on (e.g. "Термоэтикетки 6" shows 2) — design call.
+- "5 mm" label cramped at 250×5 in the label preview (still open).
+Builder's choices for the user: no logo or brand text (no fields); no inactive-brand check (covered by the 404); no CRM "Open in the shop" (no CRM brand screen); products without a category counted in "All" with no chip; chips use each product's own category and Clear filters keeps the chip; mega menu brands go to the plain brand page and the per-group count left the sr text.
+Not checked: real device.
+
+## 2026-11-14 — S11 Part B: payments, allocations, refunds
+
+**Changed:**
+- 1C import and matching: `PaymentsImporter` (status mapping, payer by 1C id then STIR, D6 unknown payer re-resolved every run, 1C cancel / amount / payer changes, foreign currency, negative credit, outgoing payment closes its refund) and `PaymentMatcher`. `InboundImporter::nextCursor()` never moves past a failed record, for every 1C import type.
+- Payment and refund services: `PaymentAllocations` (allocate / remove / mark reviewed, derived invoice status), `CreditPosition`, `RefundWorkflow` (D5 via `company_bank_accounts.changed_by/changed_at`).
+- 1C refund push: `RefundSync` + `RefundsPusher` (17 sync types), key `refund:{id}`.
+- Screens: `/crm/payments` and the payment page, `/crm/refunds` and the refund page, the company Moliya tab, sidebar Payments/Refunds live with an amber badge.
+- Archive check extended; `1c-api.md` §7f/§9.
+- Part A follow-ups (a)–(c).
+**Tested:**
+- Full suite 1486/1486 (12 023 assertions), incl. `Shop\OtherLabelSizesTest`. The 5 CRM failures seen during S11c are gone.
+- QA file `tests/Feature/Payments/PaymentQaProbesTest.php` (6 tests), Payments folder 33/35:
+  - Pass: re-posting a payment cancelled in 1C restores the credit; an unchanged re-import is skipped and never matched twice; sales-manager / operator / technical-service / courier get 403 on the payment page.
+  - Fail: the 2 defects below.
+- Code review against review §2.2/§2.3/§4.1/E6 for the importer, matcher, allocations and refunds; the cursor rule lives in the shared base class.
+- Headless Chrome on a scratch seeded SQLite DB:
+  - Roles:
+    - admin/finance 200 on all payment/refund pages; sales-manager (in and out of scope), operator, technical-service, delivery, purchase-manager 403; only admin/finance see the sidebar items.
+    - Moliya tab (Q8): every viewer sees the amounts; invoice numbers are links only for viewers who may open the invoice (out-of-scope sales manager: text); no payment rows or refund button for viewers.
+  - Clicked as finance:
+    - Refund dialog from the payment page: over-credit refused with "Koʻpi bilan 700 000 soʻm"; 200 000 created → RFD-2026-000004, "1C ga yuborilmoqda"; cancel modal needs a reason → cancelled.
+    - Issue → allocate dialog ("Qoldiqni toʻldirish", preview with the new invoice status) → allocated, INV now part paid.
+    - Unknown-payer page shows the D6 alert and "can't allocate".
+  - uz/ru/en at 360 and 1280: payments list, queue, three payment pages (normal, unknown payer, cancelled in 1C), refunds list, refund page, Moliya tab — no page overflow, no word broken mid-word in badges/buttons/links.
+  - Part A follow-ups: (a) service draft at 360 has no mid-word breaks; (b) no ORD/DLV/INV number splits in the invoices list at 360/1100/1280; (c) Issue with a passed hand-picked date is refused up front ("Qoʻlda tanlangan muddat (12 Noy 2026) oʻtib ketgan…").
+**Result:** FAIL.
+- M1 (Major, laravel-fullstack-dev): money held by a refund can be allocated again.
+  - Allocation checks only the payment's own unallocated amount, never the company credit, so a refunded sum can also be put on an invoice and credit goes negative with no warning or flag.
+  - Browser: Ipak Yoʻli credit 700 000 (PAY-5 1 500 000 unallocated − refunds 500 000 requested − 300 000 paid); "Fill remaining" allocated 1 500 000 to INV-2026-000007; Moliya then shows credit −800 000.
+  - Review E6 says both sides recompute credit under the company lock and refuse.
+  - `app/Services/Payments/PaymentAllocations.php:252` (also the dialog's available amount). Test: `PaymentQaProbesTest::test_money_held_by_a_refund_cannot_be_allocated_again`.
+- M2 (Medium, laravel-fullstack-dev): a 1C payer change to a payer the CRM doesn't know keeps the payment and its allocations on the old company. The payer STIR is updated, but there is no flag and no history.
+  - Review §2.2: never keep an allocation across companies.
+  - `PaymentsImporter.php:158` only handles a known new company; `companyFor()` returning null leaves the old one.
+  - Test: `PaymentQaProbesTest::test_a_payer_changed_to_an_unknown_company_does_not_keep_the_old_allocations`.
+- m3 (Minor): payments list at 1280 wraps "Расход → RFD-2026-/000001" and "п/п ТТ-/559787" at the hyphen.
+- m4 (Minor): an invoice of another company named in the purpose sets the review flag without a history row (`PaymentMatcher.php:47`).
+- m5 (Minor): allocation amounts strip every non-digit, so "-500" becomes 500 (`PaymentAllocations.php:354`).
+**Follow-up:** Fix M1, M2 (and m3–m5), then retest. Open question for pm: an outgoing 1C payment that paid a refund and is later cancelled in 1C leaves the refund "paid" (credit stays reduced); not covered by the review. Accepted deviations unchanged (finance strip on the company card → Part C; archive hint text).
+
+## 2026-11-14 — S11 Part B: payments, allocations, refunds (retest)
+
+Retest of "2026-11-14 — S11 Part B: payments, allocations, refunds" (FAIL: M1, M2, m3–m5).
+
+**Changed:**
+- M1: `PaymentAllocations::available()` = min(payment unallocated, company credit), recomputed under the company lock. Used by manual allocation, auto-match, fill / oldest-due, the footer and the over-amount error.
+- M2: a payer change in 1C to an unknown company removes the allocations, moves the payment to no company (D6, re-resolved later), flags "Payer changed in 1C", writes history and re-derives the invoices.
+- m3: each payments-list number on its own line.
+- m4: the matcher logs the other company's invoice.
+- m5: minus signs, decimals and letters refused, in the service and inline.
+- New (user 2026-11-14): `RefundWorkflow::revertPaid()` — a 1C cancel of a refund's outgoing payment puts the refund back to requested (or cancelled) and holds or returns the credit. The payment is flagged; a re-post makes the refund paid again.
+**Tested:**
+- Full suite 1496/1496 (12 066 assertions), incl. `PaymentQaProbesTest` (unchanged, now passing) and the new tests for revert, M2, m4 and m5.
+- Headless Chrome on a fresh scratch seeded SQLite DB, finance:
+  - M1 (Ipak Yoʻli: payment 1 500 000 unallocated, credit 700 000):
+    - The Allocate card offers 700 000; "Fill remaining" and "Oldest due first" both fill 700 000.
+    - Typing 1 500 000 → Allocate refused with "Toʻlovda buncha qolmagan: 700 000 soʻm".
+    - 700 000 allocated through the dialog → the card says the rest is held by the client's refund; Moliya credit 0.
+  - m5 inline: "-500", "500.5" and "5a00" each show "Butun summani soʻmda, minus belgisiz kiriting." with `aria-invalid` and Allocate disabled. "300 000" is accepted.
+  - m3: no PAY/RFD/1C/bank-document number splits in the payments list at 1280.
+  - M2, m4 and revert are importer paths, covered by the tests above (not reachable in the UI).
+- Regression:
+  - Roles: same result as the first run — admin/finance 200; sales-manager (3 users), operator, technical-service, delivery, purchase-manager 403 on payments/refunds. The Moliya tab follows Q8 (invoice link only in scope).
+  - 16 screens × uz/ru/en at 360 and 1280 (payments list, queue, three payment pages, refunds list, refund page, Moliya): no page overflow, no mid-word breaks.
+**Result:** PASS. S11 Part B is done.
+**Follow-up (minor, laravel-fullstack-dev):** payments list header at 1280 uz: "TAQSIMLANMAGAN" runs into "HOLAT" (no gap) — `resources/views/livewire/crm/payments/index.blade.php` column widths.
+
+## 2026-11-14 — S11 Part C: credit block on order accept + S11 phase-end regression
+
+**Changed:**
+- `CreditPosition::check()`: exposure A + B + C − D, signature.
+- `x-crm.credit-summary`: shared table on the order block box, the accept-anyway dialog, the Moliya tab and the Telegram text via `meta()`.
+- Block checked in `OrderWorkflow::accept` under the company lock (company → order):
+  - a limit above 0 blocks when exposure goes over it;
+  - **limit 0** blocks only while exposure after credit is above 0;
+  - an overdue invoice blocks even with no limit (D2);
+  - it blocks admin, operator and sales managers alike;
+  - a stale dialog gets "Kredit holati oʻzgardi".
+- "Accept anyway" (`OrderPolicy::acceptOverCredit`, admin + finance):
+  - reason required, re-checked under lock;
+  - D4: the order's creator or manager is refused; a sole admin may (`self_override`);
+  - `credit_override_by/_at`, a `credit_override` event and the badge;
+  - Telegram to whoever asked;
+  - in the editor it saves unsaved lines first, then re-checks.
+- "Ask finance": optional comment, once per 30 min, `orders.credit_approval_requested_at`, `NotifyFinanceOfCreditApproval` (Telegram in each recipient's language), a no-recipients state, a finance-only Orders badge, list chips for admin/finance.
+- Carried items: company finance strip on every tab, archive hint, order panel terms line, payments header.
+- Seeder demo states.
+**Tested:**
+- Full suite 1538/1538 (12 330 assertions) incl. `CreditBlockTest` 41.
+- QA file `tests/Feature/Payments/CreditBlockQaProbesTest.php` 3/3:
+  - sales-manager and operator direct `acceptOverCredit` → 403; out-of-scope sales manager 404;
+  - finance `askFinance` → 403; a plain admin accept is blocked;
+  - a second admin may override an order the first admin created.
+- Not blocked (code + tests): offer send and website requests have no credit code at all; customer accept via the link creates a `new` order; deliveries of accepted orders ship. The only accept path is `OrderPanelActions::acceptOrder`.
+- Race: the company row is locked before the order in accept / accept-anyway / ask. Sequential second-order test passes; real MySQL concurrency not run.
+- Telegram finance notice rendered for the seeded Mirobod request in uz/ru/en: order, client, total, exposure / "Limit: not set", overdue INV with days, requester, comment.
+- Headless Chrome, fresh scratch seeded DB, uz/ru/en at 1280 and 360:
+  - Sales manager on Hamkor ORD-55 (over its 21 000 000 limit by 10 031 000):
+    - red box with the reason, Accept disabled with `aria-describedby`, sticky "Kredit bloki — Tafsilotlar";
+    - Ask modal with the no-Telegram note and the 30-min rule → recorded.
+  - Finance:
+    - Orders badge 2 with title, chips "Kredit tasdigʻi soʻralgan" / "Limitdan oshib qabul qilingan";
+    - Accept anyway dialog = credit table + stock preview + required reason (empty refused) → accepted with "Limitdan oshib qabul qilingan".
+  - Jizzax shows the override history row.
+  - Company strip "Yangi buyurtma qabul qilinmaydi / limit oshgan".
+  - No page overflow.
+- S11 regression: 24 pages × 360/1280 × uz/ru/en — payments list/queue, three payment pages, refunds list, refund page, Moliya tab, invoices list, invoice page, 1C sync page, orders list. No page overflow, no mid-word breaks. The sync page has the invoice and refund lines; `OneCSyncType` has 17 cases.
+**Result:** PASS. S11 (Parts A, B, C) is done.
+**Follow-up:**
+- laravel-fullstack-dev (Medium, pre-existing, now reached through the "Kredit bloki — Tafsilotlar" link): with the Details panel open at 1100–1280 the header summary on the order editor and the offer editor squeezes values to 0–22px (names and addresses one letter per line). The grid uses viewport `sm:` instead of the container — `resources/views/livewire/crm/orders/form.blade.php:180`, `resources/views/livewire/crm/offers/form.blade.php:210`.
+- laravel-fullstack-dev (minor): the Accept-anyway dialog titles stock-shortage warnings "Qabul qilish bloklangan" (`app/Livewire/Crm/Orders/Concerns/OrderPanelActions.php:167`, use the short-stock title).
+- laravel-fullstack-dev (minor): en block reasons say "soʻm" where the rest of en says "UZS" (`lang/en/credit.php:27-29`).
+
+## 2026-11-14 — S11 phase-end follow-ups (retest)
+
+Follow-up to "2026-11-14 — S11 Part C: credit block on order accept + S11 phase-end regression" (PASS with 3 follow-ups).
+
+**Changed:**
+- Order and offer editor header summaries size by the card's own width (container queries: 1 pair per row, 2 from 36rem, 3 from 56rem) — `orders/form.blade.php`, `offers/form.blade.php`.
+- Accept-anyway dialog: the warnings list holds only the stock shortage ("Omborda yetishmaydi:"); overdue invoices are rows of the credit table (`credit.table.overdue`, uz/ru/en) — `OrderPanelActions.php`.
+- English credit reasons say "UZS" (`lang/en/credit.php`).
+**Tested:**
+- Full suite 1543/1543 (12 352 assertions), `CreditBlockTest` 43.
+- Headless Chrome on a scratch seeded DB with a long client name (≈60 chars) and a long delivery address, uz/ru/en; order editor (ORD-55) and offer editor (OFR-29):
+  - Columns per width: 360 → 1 column; 1100 → 2 (panel closed) / 1 (open); 1280 → 3 / 1; 1440 → 3 / 2.
+  - Narrowest value cell 138px (360). No word split except at hyphens ("145-uy,"); no page overflow.
+  - Offer editor regression: Ctrl+S saves ("Qoralama saqlandi" / "Черновик сохранён" / "Draft saved"), header summary reads in all three languages.
+- Accept-anyway dialog clicked as finance:
+  - ORD-55 (over limit + short stock): credit table, then the stock preview, then one warning "Omborda yetishmaydi: / Не хватает на складе: / Short on stock:" with the line.
+  - ORD-52 (overdue, no limit): row "Muddati oʻtgan INV-2026-000002 · 15 kun oʻtgan · 891 000" (en "Overdue … 15 days overdue"), no warning box.
+  - Reads well at 360 and 1280: the block box above still names the reason.
+  - en block box: "exceeded by 10 031 000 UZS".
+**Result:** PASS. S11 is closed.
+**Follow-up (minor):**
+- laravel-fullstack-dev: the order editor lines table cuts the amount ("10 452 0…") and the ru "КОЛ-…" header at 1280 with the Details panel open (likely pre-existing).
+- Design suggestion, not a defect: an overdue row in the dialog's table could use the warn colour so the reason for the block stands out.
+
+## 2026-11-15 — S11b Part A: auto-drawn label / ribbon / receipt-roll images (data + generator)
+
+**Changed:**
+- Schema:
+  - products: drawing flag + status / hash / error;
+  - `categories.draw_images` (on / off / null = inherit);
+  - `product_images` `source` / `view` / `raster_path`;
+  - `label_specs.liner_colour`; ribbon colour / notch / diameter;
+  - `receipt_roll_specs`.
+- `App\Services\Products\Drawings\*`: one PHP renderer (`RollDrawer`, `DrawingInputs` hash) for the files and the CRM preview.
+- `ResvgRasterizer` (resvg v0.49.0, `services.resvg`).
+- `DrawProductImages` job: on failure the old images are kept; uploads are never touched.
+- Main-photo rules; redraw triggers (product save, bulk category, category setting, Settings); `products:redraw`.
+- CRM screens:
+  - product card "Chizilgan rasmlar" (status, preview, "Rasm chizilmasin" tick, Qayta chizish only after a failure);
+  - Settings → Chizmalar (admin);
+  - category radios with a confirm;
+  - Photos page read-only group;
+  - the "No photo" filter counts uploads only.
+- Seeder: drawing on for labels-ribbons and Chek lentasi.
+- **Incident:** `app/Providers/AppServiceProvider.php` was emptied and rebuilt from transcripts by the developer.
+**Tested:**
+- Full suite 1598/1598 (12 872 assertions), incl. 55 in `tests/Feature/Drawings/` (48 golden SVG fixtures).
+- Provider check (QA):
+  - Every model in `app/Models` has a morph alias (69).
+  - All 8 `throttle:` names used in routes have a `RateLimiter::for`; the only custom gate used (`admin-only`) is defined.
+  - Menu-cache hooks, shop locale (missing-route resolver + persistent middleware), date locale hooks and the `PriceResolver` / shop scoped singletons are present.
+  - Nothing in app/config/routes/views calls for other boot setup (no `Password::defaults`, strict-model, Blade directive or view-composer usage).
+  - **Not provable without the original:** anything that was in the old file and is used nowhere else. The user should still compare it with the hosting copy.
+- resvg is not installed locally. `products:redraw --all` with none stops at the precheck ("Rasm chizish dasturi (resvg) topilmadi").
+- Headless Chrome on a scratch seeded SQLite DB, real logins:
+  - **Failed path** (`RESVG_BINARY` set to a missing path):
+    - Settings → Chizmalar: invalid "-5" refused with the error summary; saving values queued every spec product.
+    - 18 products → "Xato"; product card shows the reason, "Eski rasmlar saqlanib qoldi", Qayta chizish, and the live preview (front / side Ø / 3D) still renders.
+  - **Ready path** (a stand-in resvg script via `products:redraw --all`): 18 drawn.
+    - 3 rows each: front (main, no uploads) / side / roll, SVG + PNG, hash in file names.
+    - Card "Tayyor · 3 ta rasm", no Qayta chizish; Photos page read-only "Chizilgan rasmlar 3" group with no buttons.
+  - **Category off** (Termoetiketkalar): confirm "6 ta mahsulot… Yuklangan rasmlar qoladi" → rows and files removed, status cleared.
+  - **Roles:**
+    - admin: everything;
+    - operator: card + tick + Qayta chizish + Photos; Settings / category 403;
+    - sales-manager, technical-service, purchase-manager: card read-only (no tick, no redraw), Photos 403;
+    - finance, delivery: 403 on the product page.
+  - **uz/ru/en at 360 and 1280:** product card, Photos page, Settings → Chizmalar, category form (inherit / on / off radios with the parent's current value). No overflow, no mid-word breaks.
+  - **Shop** (uz/ru/en, 360/1280): label and receipt product pages show the 3 drawn SVGs (loaded, alt = product name); the receipt-paper category shows drawn card images; receipt spec rows render; no overflow.
+- Generator extremes (rendered and measured in Chrome):
+  - label 250 × 500 × 6 columns calculated ≈Ø211, 13 × 5 ≈Ø21, Ø 2126;
+  - ribbon 250 mm / 900 m gold both notches ≈Ø286, 20 mm / 10 m;
+  - receipt 112 mm coreless 300 m ≈Ø164, 38 mm / 5 m ≈Ø28.
+  - All draw; decimal comma, "≈" for calculated diameters.
+- 1C sync never writes the drawing columns, and the hash changes with every input — both covered by tests.
+**Result:** PASS (Part A). Part B surfaces not judged.
+**Follow-up (minor):**
+- laravel-fullstack-dev: on Windows a `RESVG_BINARY` path that doesn't exist gives exit 1, shown as "Rasm chizish dasturi xato bilan tugadi (kod 1)" instead of "topilmadi". `ResvgRasterizer::rasterize()` maps only 127/9009; the local setup will hit this until resvg is installed.
+- laravel-fullstack-dev: en receipt-roll specs show "Paper width" twice with different values (old printer-width attribute 58 mm and the new paper width 57 mm) — `database/seeders/SampleDataSeeder.php:575,577`.
+- laravel-fullstack-dev: at extreme sizes the "3D" roll spills past the 1200 px canvas (label 250 × 500 × 6: +7 px; receipt 38 mm / 5 m: +34 px), so its edge or shadow is clipped — `RollDrawer`.
+- laravel-fullstack-dev: the `products:redraw` precheck message mixes English and uz.
+- Note: the seeder leaves every product undrawn until `products:redraw --all` runs (matches the planned deploy note).
+- QA's scratch run wrote drawing files into `storage/app/public/products/*/auto`; all removed again.
+
+## 2026-11-15 — S11b Part B + phase end: drawn images on the shop, SEO and offer documents
+
+**Changed:**
+- Shop gallery (uploads → drawn front / side / 3D SVG):
+  - caption "Chizma · oʻlchamlar mm da" (+ "diametr taxminiy") tied by `aria-describedby`, hidden on photos;
+  - thumbnail sr "(chizma)"; alt per language (`ProductImage::altFor()`).
+- Cards use the main image. New spec rows (liner / ribbon colour, notch, "≈ N mm (taxminan)", receipt "Vtulkasiz").
+- og:image + JSON-LD use the PNG with an absolute URL; uploads win.
+- Offer template tick "Mahsulot rasmlari" (`columns.images`, off by default) → CRM print/PDF, customer PDF (96 px data URI), customer page, order print.
+- Partner README note.
+- Part A fixes:
+  - (a) binary lookup → "not found";
+  - (b) one paper width per receipt roll (58/80 select only on "Printerlar", "Qogʻoz eni" filters "Chek lentasi");
+  - (c) 3D view inside the canvas, drawing VERSION 2;
+  - (d) English-only CLI output.
+**Tested:**
+- Full suite 1628/1628 (13 173 assertions).
+- CLI: `products:redraw --all` with a missing binary → "resvg was not found or does not run (D:\nope\resvg.exe)…" (English). The job with a missing binary → status failed, "Rasm chizish dasturi (resvg) topilmadi.", 3 old images kept.
+- Ready path with a stand-in resvg: 18 products drawn (VERSION 2).
+- Headless Chrome on a scratch seeded DB:
+  - **Product pages** — label + upload, label, ribbon, receipt roll and a scanner, uz/ru/en × 1280/360; no overflow:
+    - order: upload first, then front / side / roll;
+    - alt texts per language with a decimal comma in uz/ru ("12,7") and a dot in en ("12.7");
+    - caption hidden on the photo, shown after clicking a drawn thumbnail, hidden again on the photo; uz/en thumbnail sr "(chizma)" / "(drawing)";
+    - spec rows incl. "≈ 58 mm (taxminan)" / "(примерно)" / "(approx.)";
+    - og:image = upload PNG when there is one, else the drawn front PNG; JSON-LD image list = PNGs, absolute.
+  - **Category / search / brand / compare / home**, uz/ru/en × 1280/360: drawn card images load (no broken images), no overflow.
+  - **Receipt filters:** `/catalog/receipt-paper` has `receipt_paper_width` (2 → 1 with 57); `/catalog/receipt-printers` has `paper_width` (3 → 1 with 58).
+  - **Template tick** (admin, with the confirm):
+    - off: no images in the CRM print, PDF or order print;
+    - on: CRM print 3 images, PDF 2 image objects, order print 2;
+    - customer page OFR-33 / OFR-40: 36 px thumbnails at 1280, 28 px at 360, all loaded;
+    - customer PDF 200; a 42-line offer → 3-page PDF with 96 px images (page breaks not checked visually, no PDF renderer here).
+  - **Roles:**
+    - template editor: admin only (operator, sales-manager, technical-service, purchase-manager, finance, delivery → 403);
+    - Part A screens unchanged: admin / operator manage, sales-manager / technical-service / purchase-manager read-only card, finance / delivery 403.
+  - **Part A CRM regression**, uz/ru/en × 360/1280: product card, Photos page, Settings → Chizmalar, category radios — no overflow, no mid-word breaks.
+- Developer choices (4×4 fake PNG, no images in the template editor preview, local demo drawings removed) — no objection.
+- QA drawing files removed from `storage/app/public/products/*/auto` (the empty folders 23 / 30 / 32 / 43 were there before QA and were left).
+**Result:** PASS. S11b is done.
+**Follow-up:** Not checked: real resvg output, the PDF page-break look, a real device.

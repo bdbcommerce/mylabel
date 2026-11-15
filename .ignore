@@ -1,0 +1,27 @@
+# Skipped by Claude Code's Grep/Glob (ripgrep honours .ignore even without a git repo).
+# Files stay readable by exact path when needed (e.g. vendor/livewire/... to check an API).
+
+# Dependencies and build output
+/vendor/
+/node_modules/
+/public/build/
+/public/hot
+/public/storage
+
+# Runtime data
+/storage/
+/bootstrap/cache/
+/database/*.sqlite
+/.phpunit.cache/
+.phpunit.result.cache
+*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Large history/archive files (read on demand only)
+/CLAUDE-history.md
+/.claude/agents-archive/
+/.claude/parked/

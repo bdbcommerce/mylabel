@@ -1,0 +1,476 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ClientInvoiceStatus;
+use App\Enums\DeliveryStatus;
+use App\Enums\LeadKind;
+use App\Enums\OfferStatus;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentDirection;
+use App\Enums\PriceAgreementStatus;
+use App\Enums\PriceSource;
+use App\Enums\ProductKind;
+use App\Enums\RefundStatus;
+use App\Enums\RegistrationStatus;
+use App\Enums\ReservationStatus;
+use App\Enums\ServiceTicketType;
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\ClientInvoice;
+use App\Models\ClientInvoiceItem;
+use App\Models\Company;
+use App\Models\Delivery;
+use App\Models\DocumentSequence;
+use App\Models\Equipment;
+use App\Models\Lead;
+use App\Models\Offer;
+use App\Models\OfferItem;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Payment;
+use App\Models\PaymentAllocation;
+use App\Models\PriceAgreement;
+use App\Models\PriceType;
+use App\Models\Product;
+use App\Models\ProductCompatibility;
+use App\Models\ProductPrice;
+use App\Models\PurchaseOrder;
+use App\Models\Refund;
+use App\Models\ServiceTicket;
+use App\Models\Setting;
+use App\Models\StockBalance;
+use App\Models\SupplierInvoice;
+use App\Models\Task;
+use App\Models\TelegramMessage;
+use App\Models\Tender;
+use App\Models\User;
+use App\Models\Warehouse;
+use App\Services\Documents\DocumentTotals;
+use App\Services\Documents\InvoiceBilling;
+use App\Services\Payments\CreditPosition;
+use App\Services\Pricing\SaasCalculator;
+use App\Services\Shop\ProductSpecs;
+use Database\Seeders\DevStaffSeeder;
+use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\SampleDataSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SampleDataSeederTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed([RolePermissionSeeder::class, DevStaffSeeder::class]);
+        User::factory()->create()->assignRole('admin');
+        $this->seed(SampleDataSeeder::class);
+    }
+
+    public function test_it_covers_every_offer_order_and_delivery_status(): void
+    {
+        $this->assertEqualsCanonicalizing(OfferStatus::cases(), Offer::pluck('status')->unique()->values()->all());
+        $this->assertEqualsCanonicalizing(OrderStatus::cases(), Order::pluck('status')->unique()->values()->all());
+        $this->assertEqualsCanonicalizing(DeliveryStatus::cases(), Delivery::pluck('status')->unique()->values()->all());
+        $this->assertEqualsCanonicalizing(ServiceTicketType::cases(), ServiceTicket::pluck('type')->unique()->values()->all());
+    }
+
+    public function test_it_covers_s11_billing_payments_and_refunds(): void
+    {
+        $billing = app(InvoiceBilling::class);
+
+        $this->assertEqualsCanonicalizing(ClientInvoiceStatus::cases(), ClientInvoice::pluck('status')->unique()->values()->all());
+        $this->assertTrue(ClientInvoice::query()->overdue()->exists(), 'No overdue invoice.');
+        $this->assertTrue(ClientInvoice::whereNotNull('delivery_id')->whereNull('number')->exists(), 'No draft without a number.');
+        $this->assertSame(['delivery', 'service_only'], $billing->queue()->pluck('kind')->unique()->sort()->values()->all(), 'Unbilled deliveries and a service-only order wait in the queue.');
+        $this->assertTrue(Delivery::whereHas('clientInvoices', fn ($query) => $query->where('status', '!=', 'cancelled'))->exists(), 'No billed delivery.');
+
+        foreach (ClientInvoice::whereIn('status', ['partially_paid', 'paid'])->whereNotNull('order_id')->get() as $invoice) {
+            $this->assertEquals((float) $invoice->allocations()->active()->sum('amount'), (float) $invoice->paid_total, $invoice->number);
+        }
+
+        $this->assertTrue(Payment::where('unallocated_amount', '>', 0)->whereNotNull('company_id')->where('status', 'confirmed')->exists(), 'No unallocated credit.');
+        $this->assertTrue(Payment::whereNull('company_id')->whereNotNull('payer_tax_id')->where('review_flag', 'unknown_company')->exists(), 'No unknown payer (D6).');
+        $this->assertEqualsCanonicalizing(RefundStatus::cases(), Refund::pluck('status')->unique()->values()->all());
+        $this->assertNotNull(Refund::where('status', 'paid')->value('payment_id'));
+        $this->assertSame(0, Refund::whereNull('bank_account_snapshot')->count());
+
+        // Part B demo: auto and manual allocations, a part payment, a 1C-cancelled payment with its removed allocation.
+        $this->assertEqualsCanonicalizing(['auto', 'manual'], PaymentAllocation::query()->distinct()->pluck('source')->map(fn ($source) => $source->value)->all());
+        $this->assertTrue(ClientInvoice::where('status', 'partially_paid')->exists());
+        $cancelled = Payment::where('review_flag', 'cancelled_1c')->sole();
+        $this->assertSame('cancelled', $cancelled->status->value);
+        $this->assertSame(1, $cancelled->allocations()->whereNotNull('removed_at')->count());
+
+        // QA m4: no service-ticket invoices before S14; due dates are plain calendar dates.
+        $this->assertSame(0, ClientInvoice::whereNull('order_id')->count());
+        foreach (ClientInvoice::query()->toBase()->whereNotNull('due_date')->pluck('due_date') as $dueDate) {
+            $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', (string) $dueDate);
+        }
+    }
+
+    public function test_it_covers_the_s11_credit_block_states(): void
+    {
+        $byTaxId = fn (string $taxId): Company => Company::where('tax_id', $taxId)->sole();
+        $newOrder = fn (Company $company): Order => Order::where('company_id', $company->id)->where('status', OrderStatus::New)->latest('created_at')->firstOrFail();
+
+        $under = CreditPosition::check($byTaxId('305123456'));
+        $this->assertNotNull($under['limit']);
+        $this->assertFalse($under['blocked'], 'Toshkent Ofis Servis should be under its limit.');
+
+        $overLimit = CreditPosition::check($byTaxId('311789012'), $newOrder($byTaxId('311789012')));
+        $this->assertTrue($overLimit['over_limit'], 'Hamkor Sugʻurta should be over its limit.');
+
+        $mirobod = $byTaxId('308456789');
+        $overdueOnly = CreditPosition::check($mirobod);
+        $this->assertNull($overdueOnly['limit']);
+        $this->assertTrue($overdueOnly['blocked'] && $overdueOnly['overdue']->isNotEmpty());
+        $this->assertSame(1, Order::query()->creditApprovalAsked()->where('company_id', $mirobod->id)->count());
+
+        $this->assertTrue(Order::query()->acceptedOverCredit()->exists());
+    }
+
+    public function test_seeded_telegram_bot_messages_are_plain_text_like_real_sends(): void
+    {
+        $this->assertTrue(TelegramMessage::where('sent_by_bot', true)->exists());
+        $this->assertFalse(TelegramMessage::where('text', 'like', '%<b>%')->orWhere('text', 'like', '%</%')->orWhere('text', 'like', '%&amp;%')->exists());
+    }
+
+    public function test_it_seeds_demo_volume(): void
+    {
+        // CRM/1C clients only: Mini App registrations add buyer companies that stay pending/rejected until reviewed.
+        $this->assertSame(25, Company::where('is_client', true)->where('registration_status', RegistrationStatus::Approved)->count());
+        $this->assertTrue(Company::where('is_client', true)->where('registration_status', RegistrationStatus::Pending)->exists(), 'No pending Mini App buyer registration.');
+        $this->assertGreaterThanOrEqual(3, Company::where('is_supplier', true)->count());
+        $this->assertGreaterThanOrEqual(55, Product::count());
+        $this->assertGreaterThanOrEqual(38, Offer::count());
+        $this->assertGreaterThanOrEqual(48, Order::count());
+        $this->assertGreaterThanOrEqual(10, Lead::count());
+        // S5 shop form leads: one per kind, unassigned; the repair request is matched to a known client.
+        $formLeads = Lead::whereNotNull('kind')->get();
+        $this->assertEqualsCanonicalizing(['offer_request', 'custom_label', 'repair', 'callback'], $formLeads->map(fn (Lead $lead) => $lead->kind->value)->all());
+        $this->assertTrue($formLeads->every(fn (Lead $lead) => $lead->manager_id === null && $lead->detailRows() !== []));
+        $this->assertNotNull($formLeads->firstWhere('kind', LeadKind::Repair)->matched_company_id);
+        $this->assertGreaterThanOrEqual(6, Tender::count());
+        $this->assertGreaterThanOrEqual(12, Task::count());
+        $this->assertGreaterThanOrEqual(3, PriceAgreement::where('status', PriceAgreementStatus::Active)->count());
+        $this->assertSame(1, PriceAgreement::where('status', PriceAgreementStatus::Expired)->count());
+        $this->assertTrue(StockBalance::where('on_hand', 0)->exists(), 'No out-of-stock product.');
+        $this->assertSame(Warehouse::where('code', 'TSH-01')->value('id'), Setting::where('key', 'stock.default_warehouse_id')->sole()->value);
+    }
+
+    public function test_client_ownership_is_spread_and_document_managers_follow_the_visibility_rule(): void
+    {
+        $salesManagers = User::role('sales-manager')->get();
+
+        $this->assertGreaterThanOrEqual(3, $salesManagers->count());
+        $salesManagers->each(fn (User $manager) => $this->assertGreaterThan(0, $manager->managedCompanies()->count(), "{$manager->email} owns no clients."));
+        $this->assertGreaterThanOrEqual(3, Company::where('is_client', true)->whereNull('manager_id')->count());
+
+        foreach ([Offer::with('company')->get(), Order::with('company')->get()] as $documents) {
+            $documents->each(fn (Offer|Order $document) => $this->assertSame(
+                $document instanceof Order && $document->offer_id !== null ? Offer::find($document->offer_id)->manager_id : ($document->company->manager_id ?? $document->created_by),
+                $document->manager_id,
+                "{$document->number}: manager must be the client's manager, else the creator (orders from offers copy the offer).",
+            ));
+        }
+
+        $salesManagerIds = $salesManagers->pluck('id');
+        foreach ([Offer::class, Order::class] as $class) {
+            $this->assertTrue(
+                $class::whereIn('manager_id', $salesManagerIds)->whereIn('created_by', $salesManagerIds)->whereColumn('manager_id', '!=', 'created_by')->exists(),
+                "No {$class} created by a sales manager other than the client's manager.",
+            );
+            $this->assertTrue(
+                $class::whereHas('company', fn ($query) => $query->whereNull('manager_id'))->exists(),
+                "No {$class} for an unassigned client.",
+            );
+        }
+    }
+
+    public function test_every_price_source_used_by_the_precedence_rules_appears(): void
+    {
+        $sources = OrderItem::distinct()->pluck('price_source')
+            ->merge(OfferItem::distinct()->pluck('price_source'))
+            ->unique()->values()->all();
+
+        foreach ([PriceSource::Manual, PriceSource::Agreement, PriceSource::PriceType] as $source) {
+            $this->assertContains($source, $sources);
+        }
+
+        $this->assertEqualsCanonicalizing(['client', 'integrator', 'dealer'], PriceType::pluck('code')->all());
+        // A pending Mini App registration has no price type yet; every approved client has one.
+        $this->assertSame(0, Company::where('is_client', true)->where('registration_status', RegistrationStatus::Approved)->whereNull('price_type_id')->count());
+        $this->assertSame(Product::count() * 3, ProductPrice::count());
+    }
+
+    public function test_document_totals_are_vat_inclusive_whole_sum_and_match_their_lines(): void
+    {
+        $documents = collect([Offer::class, Order::class, ClientInvoice::class, PurchaseOrder::class, SupplierInvoice::class, ServiceTicket::class])
+            ->flatMap(fn (string $class) => $class::with('items')->get());
+
+        $this->assertNotEmpty($documents);
+
+        foreach ($documents as $document) {
+            $label = class_basename($document).' '.$document->number;
+            $billable = $document->items->filter(fn ($item): bool => $item->is_billable ?? true);
+
+            foreach ($document->items as $item) {
+                // S11: an invoice goods line copies its signed delivery line's amounts (F12: the last shipment of a line
+                // takes the remainder), so it can differ from qty × price by rounding.
+                $expected = $item instanceof ClientInvoiceItem && $item->delivery_item_id !== null
+                    ? ['line_total' => (float) $item->deliveryItem->line_total, 'vat_amount' => (float) $item->deliveryItem->vat_amount]
+                    : DocumentTotals::line($item->qty, $item->unit_price, $item->discount_pct ?? 0, $item->vat_rate);
+                $this->assertEquals($expected['line_total'], (float) $item->line_total, "{$label} line {$item->line_no} line_total");
+                $this->assertEquals($expected['vat_amount'], (float) $item->vat_amount, "{$label} line {$item->line_no} vat_amount");
+                $this->assertEquals(0, fmod((float) $item->unit_price, 1), "{$label} line {$item->line_no} unit price is not whole sum");
+            }
+
+            $this->assertEquals($billable->sum(fn ($item): float => (float) $item->line_total), (float) $document->total, "{$label} total");
+            $this->assertEquals($billable->sum(fn ($item): float => (float) $item->vat_amount), (float) $document->vat_total, "{$label} vat_total");
+            $this->assertEquals((float) $document->total - (float) $document->vat_total, (float) $document->subtotal, "{$label} subtotal");
+        }
+
+        $orderFromOffer = Order::whereNotNull('offer_id')->with('offer')->first();
+        $this->assertEquals((float) $orderFromOffer->offer->total, (float) $orderFromOffer->total);
+    }
+
+    public function test_status_history_is_a_complete_chain_ending_in_the_current_status(): void
+    {
+        foreach ([Offer::class, Order::class] as $class) {
+            foreach ($class::with('statusHistory')->get() as $document) {
+                $history = $document->statusHistory->sortBy([['created_at', 'asc'], ['id', 'asc']])->values();
+
+                $this->assertNotEmpty($history, "{$document->number} has no history.");
+                $this->assertNull($history->first()->from_status, "{$document->number} history must start with creation.");
+                $this->assertSame($document->status->value, $history->last()->to_status, "{$document->number} last history step is not its status.");
+                $this->assertTrue($history->first()->created_at->equalTo($document->created_at), "{$document->number} created_at is not its first history step.");
+
+                $history->skip(1)->each(fn ($step, int $index) => $this->assertSame($history[$index - 1]->to_status, $step->from_status, "{$document->number} history chain is broken."));
+                $history->each(fn ($step) => $this->assertTrue($step->created_at->between(now()->subDays(95), now()), "{$document->number} history date out of range."));
+            }
+        }
+
+        Offer::where('status', OfferStatus::Expired)->with('statusHistory')->get()->each(function (Offer $offer): void {
+            $expiry = $offer->statusHistory->firstWhere('to_status', OfferStatus::Expired->value);
+            $this->assertNull($expiry->user_id, 'Offers expire through the system job.');
+            $this->assertTrue($expiry->created_at->gt($offer->valid_until));
+        });
+
+        Order::where('status', OrderStatus::Cancelled)->with('statusHistory')->get()->each(fn (Order $order) => $this->assertNotEmpty(
+            $order->statusHistory->firstWhere('to_status', OrderStatus::Cancelled->value)->comment,
+            "{$order->number} cancelled without a reason.",
+        ));
+    }
+
+    public function test_offers_turn_into_at_most_one_order_and_every_accepted_offer_has_one(): void
+    {
+        $this->assertSame(0, Order::whereNotNull('offer_id')->groupBy('offer_id')->havingRaw('count(*) > 1')->count('offer_id'));
+        $this->assertTrue(Order::whereNull('offer_id')->exists(), 'No direct order.');
+
+        foreach (Offer::all() as $offer) {
+            $orders = Order::where('offer_id', $offer->id)->get();
+            $this->assertCount($offer->status === OfferStatus::Accepted ? 1 : 0, $orders, "{$offer->number} ({$offer->status->value})");
+
+            if ($orders->isNotEmpty()) {
+                $order = $orders->first();
+                $this->assertSame($offer->created_by, $order->created_by);
+                $this->assertSame($offer->manager_id, $order->manager_id);
+                $this->assertTrue($order->items->every(fn (OrderItem $item): bool => $item->offer_item_id !== null), "{$order->number} lines are not linked to the offer lines.");
+            }
+        }
+    }
+
+    public function test_reservations_and_backorders_match_the_order_status(): void
+    {
+        $this->assertTrue(OrderItem::where('is_backorder', true)->exists(), 'No backorder line.');
+
+        foreach (Order::with('items.product', 'items.reservations')->get() as $order) {
+            foreach ($order->items as $item) {
+                $reservations = $item->reservations;
+                $isService = $item->product?->kind === ProductKind::Service;
+
+                if ($order->status === OrderStatus::New || $isService) {
+                    $this->assertCount(0, $reservations, "{$order->number} line {$item->line_no} must not be reserved.");
+                    $this->assertFalse($item->is_backorder, "{$order->number} line {$item->line_no} can't be a backorder before acceptance.");
+
+                    continue;
+                }
+
+                $active = $reservations->where('status', ReservationStatus::Active)->sum('qty');
+                match ($order->status) {
+                    OrderStatus::Accepted => $this->assertEquals((float) $item->qty, $reservations->where('status', '!=', ReservationStatus::Released)->sum('qty'), "{$order->number} line {$item->line_no} is not reserved in full."),
+                    OrderStatus::Delivered => $this->assertEquals([0.0, (float) $item->qty], [(float) $active, (float) $reservations->where('status', ReservationStatus::Consumed)->sum('qty')], "{$order->number} line {$item->line_no} must be fully consumed."),
+                    OrderStatus::Cancelled => $this->assertEquals(0, $active, "{$order->number} line {$item->line_no} still holds a reservation."),
+                    default => null,
+                };
+            }
+        }
+    }
+
+    public function test_offer_and_order_numbers_follow_document_dates(): void
+    {
+        foreach (['offer' => Offer::class, 'order' => Order::class] as $type => $class) {
+            $numbers = $class::orderBy('created_at')->orderBy('id')->pluck('number')->all();
+            $sorted = $numbers;
+            sort($sorted);
+
+            $this->assertSame($sorted, $numbers, "{$type} numbers are not in date order.");
+            $this->assertSame(count($numbers), (int) DocumentSequence::where('document_type', $type)->sum('last_number'));
+            $this->assertMatchesRegularExpression('/^'.DocumentSequence::PREFIXES[$type].'-\d{4}-\d{6}$/', $numbers[0]);
+        }
+    }
+
+    public function test_contacts_hold_participant_roles_and_attach_to_companies(): void
+    {
+        $contacts = User::role(['customer', 'supplier'])->get();
+
+        $this->assertNotEmpty($contacts);
+        $contacts->each(fn (User $contact) => $this->assertNotEmpty($contact->companies, "{$contact->email} has no company."));
+        $contacts->each(fn (User $contact) => $this->assertSame(
+            1,
+            $contact->companies->where('pivot.is_primary', true)->count(),
+            "{$contact->email} must have exactly one primary company.",
+        ));
+        $this->assertTrue(User::role('customer')->whereHas('companies', null, '>', 1)->exists(), 'No contact shared by two companies.');
+        $this->assertTrue(Company::where('is_client', true)->where('is_supplier', true)->exists());
+    }
+
+    public function test_it_seeds_an_import_purchase_order_in_usd_with_matching_invoice_and_payment(): void
+    {
+        $importOrder = PurchaseOrder::where('currency', 'USD')->sole();
+        $invoice = SupplierInvoice::where('purchase_order_id', $importOrder->id)->sole();
+        $payment = $invoice->payments()->sole();
+
+        $this->assertSame('USD', $invoice->currency);
+        $this->assertSame('USD', $payment->currency);
+        $this->assertSame(PaymentDirection::Outgoing, $payment->direction);
+
+        foreach (['purchase order' => $importOrder, 'supplier invoice' => $invoice, 'payment' => $payment] as $label => $document) {
+            $this->assertGreaterThan(1, (float) $document->exchange_rate, "The {$label} has no exchange rate of its own.");
+            $this->assertNotNull($document->exchange_rate_date, "The {$label} has no exchange rate date.");
+        }
+
+        $this->assertCount(3, collect([$importOrder, $invoice, $payment])->pluck('exchange_rate')->unique(), 'Each document records its own rate.');
+        $this->assertTrue($importOrder->exchange_rate_date->lt($invoice->exchange_rate_date));
+        $this->assertTrue($invoice->exchange_rate_date->lt($payment->exchange_rate_date));
+        $this->assertNull(PurchaseOrder::where('currency', 'UZS')->first()->exchange_rate_date);
+        $this->assertNotEmpty($importOrder->goodsReceipts);
+        $this->assertSame(['UZS'], Order::distinct()->pluck('currency')->all());
+    }
+
+    public function test_catalog_has_prices_stock_compatibility_and_serials(): void
+    {
+        $printhead = Product::where('sku', 'ML-PH-ZD421-203')->sole();
+        $printer = Product::where('sku', 'ZD4A042-30EM00EZ')->sole();
+
+        $this->assertTrue($printhead->compatibleModels->contains($printer));
+        $this->assertContains('Zebra ZD420t', $printhead->compatibilities->pluck('model_name')->all());
+        $this->assertGreaterThanOrEqual(3_500_000, (float) $printer->base_price);
+        $this->assertSame('CN', $printer->country_of_origin);
+        $this->assertGreaterThan(0, StockBalance::count());
+        $this->assertSame(5, Equipment::where('product_id', $printer->id)->count());
+        $this->assertTrue(Payment::has('allocations', '>', 1)->exists(), 'No payment covering several invoices.');
+    }
+
+    public function test_receipt_rolls_have_one_paper_width_and_drawing_categories_are_on(): void
+    {
+        foreach (['ML-RP-5830' => '57', 'ML-RP-8080' => '80'] as $sku => $width) {
+            $roll = Product::where('sku', $sku)->with(['category.parent', 'receiptRollSpec', 'specValues'])->sole();
+            $rows = app(ProductSpecs::class)->rows($roll);
+            $widthRows = array_values(array_filter($rows, fn (array $row): bool => in_array($row['key'], ['paper_width', 'receipt_paper_width'], true)));
+
+            $this->assertCount(1, $widthRows, "{$sku} shows one paper width.");
+            $this->assertStringStartsWith($width, $widthRows[0]['value']);
+            $this->assertTrue($roll->category->drawsImages());
+        }
+
+        $this->assertTrue(Category::where('slug', 'thermal-labels')->sole()->drawsImages(), 'Inherited from Etiketka va ribbonlar.');
+        $this->assertFalse(Category::where('slug', 'receipt-printers')->sole()->drawsImages());
+        $printer = Product::where('sku', 'XP-58IIH-U')->with(['category.parent', 'specValues'])->sole();
+        $this->assertContains('paper_width', array_column(app(ProductSpecs::class)->rows($printer), 'key'), 'Printers keep their 58/80 width select.');
+    }
+
+    public function test_the_saas_products_have_calculator_rates_and_from_prices(): void
+    {
+        $calculator = app(SaasCalculator::class);
+        $expected = ['SAAS-VPS' => 286_000, 'SAAS-1C' => 590_000, 'SAAS-BKP' => 180_000];
+
+        foreach ($expected as $sku => $fromPrice) {
+            $product = Product::where('sku', $sku)->sole();
+
+            $this->assertTrue($calculator->isCalculable($product), $sku);
+            $this->assertSame($fromPrice, $product->saas_from_price, $sku);
+            $this->assertSame($fromPrice, $calculator->fromPrice($product), $sku);
+        }
+
+        $vps = Product::where('sku', 'SAAS-VPS')->sole();
+        $this->assertSame(['office', 'one_c_10', 'web'], array_column($calculator->shopPayload($vps, 'en')['presets'], 'key'));
+        $this->assertSame('2 vCPU · 4 GB RAM · 80 GB SSD · Linux · 1 oy', $calculator->defaultQuote($vps)->configurationText('uz'));
+        $this->assertStringStartsWith('Bulutli server (VPS)', $vps->name);
+        $this->assertSame(0, Product::whereNotNull('saas_pricing')->whereNotIn('sku', array_keys($expected))->count());
+    }
+
+    public function test_the_catalog_is_auto_id_with_a_category_tree_and_specs(): void
+    {
+        $this->assertFalse(Product::where('name', 'like', '%toner%')->orWhere('name', 'like', '%kartrij%')->exists(), 'Office catalog left over.');
+        $this->assertFalse(Brand::whereIn('name', ['Katun', 'SvetoCopy', 'Double A', 'UzPaper', 'Kyocera'])->exists());
+        // 2026-10-29: receipt printers + paper are their own top-level group; kiosks, banknote counters, bill
+        // validators, servers, PCs and SaaS were added (16 groups).
+        $this->assertSame(16, Category::whereNull('parent_id')->count());
+        $this->assertTrue(Category::where('slug', 'handheld-scanners')->sole()->parent->is(Category::where('slug', 'scanners')->sole()));
+        $this->assertSame(['receipt-printers', 'receipt-paper'], Category::where('slug', 'receipt')->sole()->children()->orderBy('sort')->pluck('slug')->all());
+        $this->assertNull(Category::where('slug', 'receipt')->sole()->parent_id);
+        $this->assertSame(0, Category::whereNull('name_translations')->count(), 'Every category has uz/ru/en names.');
+        $this->assertSame('Чековые принтеры', Category::where('slug', 'receipt')->sole()->displayName('ru'));
+        foreach (['kiosks', 'counters', 'validators', 'servers', 'pcs', 'saas'] as $group) {
+            $this->assertGreaterThanOrEqual(3, Product::whereHas('category', fn ($query) => $query->whereHas('parent', fn ($parent) => $parent->where('slug', $group)))->count(), "Group {$group} has too few products.");
+        }
+        $this->assertSame(0, Product::whereHas('category', fn ($query) => $query->whereNull('parent_id'))->count(), 'Products sit in sub-categories.');
+
+        $printer = Product::where('sku', 'ZD4A042-30EM00EZ')->sole();
+        $ribbon = Product::where('sku', 'ML-RW-110300-O')->sole();
+        $label = Product::where('sku', 'ML-TE-5840-700')->sole();
+        $threeAcross = Product::where('sku', 'ML-TE-3020-3X')->sole()->labelSpec;
+
+        $this->assertTrue($label->labelSpec->fitsPrinter($printer->labelPrinterSpec));
+        $this->assertTrue($ribbon->ribbonSpec->fitsPrinter($printer->labelPrinterSpec));
+        $this->assertSame(['61.0', '97.0', 3, '30.0'], [$label->labelSpec->roll_width_mm, $threeAcross->roll_width_mm, $threeAcross->columns, $threeAcross->width_mm]);
+        $this->assertTrue($printer->is_serialized);
+        $this->assertSame(12, $printer->warranty_months);
+        $this->assertSame(['consumable', false, 'roll', '10.000', '10.000'], [$label->kind->value, $label->is_serialized, $label->unit, $label->min_order_qty, $label->pack_qty]);
+        $this->assertSame(0, Product::where('is_serialized', true)->where('kind', '!=', ProductKind::Equipment)->count());
+
+        $scanner = Product::where('sku', '1470G2D-2USB-1-R')->sole();
+        $this->assertSame(['scan_type', 'connection', 'form_factor', 'ip_rating', 'interfaces'], $scanner->category->effectiveSpecAttributes()->pluck('key')->all());
+        $this->assertTrue($scanner->specValues()->whereHas('productAttribute', fn ($query) => $query->where('key', 'connection'))->where('value_text', 'wired')->exists());
+        $this->assertTrue(ProductCompatibility::whereNull('compatible_product_id')->whereNotNull('model_key')->exists(), 'No free-text compatible model.');
+    }
+
+    public function test_purchasing_and_service_settings_follow_the_recorded_decisions(): void
+    {
+        $this->assertSame(['used'], Setting::where('key', 'service.pre_sale_testing_required_for')->sole()->value);
+
+        $threshold = Setting::where('key', 'purchase_orders.approval_threshold_uzs')->sole()->value;
+        $autoApproved = PurchaseOrder::whereNotNull('approved_at')->whereNull('approved_by')->get();
+
+        $this->assertNotEmpty($autoApproved, 'No auto-approved purchase order under the threshold.');
+        $autoApproved->each(fn (PurchaseOrder $purchaseOrder) => $this->assertLessThanOrEqual(
+            $threshold,
+            (float) $purchaseOrder->total * (float) $purchaseOrder->exchange_rate,
+            "{$purchaseOrder->number} is above the threshold but has no approver.",
+        ));
+    }
+
+    public function test_running_it_again_is_a_no_op(): void
+    {
+        $counts = [Company::count(), Offer::count(), Order::count(), User::count()];
+
+        $this->seed(SampleDataSeeder::class);
+
+        $this->assertSame($counts, [Company::count(), Offer::count(), Order::count(), User::count()]);
+    }
+}

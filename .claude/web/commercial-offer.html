@@ -1,0 +1,1531 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commercial offer — Mockup (for approval)</title>
+<style>
+  /* Tokens copied from the approved mockups:
+     storefront (.claude/web/index.html) and CRM (.claude/crm/index.html). */
+  :root{
+    --primary:#4F46E5; --primary-dark:#4338CA; --primary-light:#EEF2FF;
+    --ink:#111827; --ink-soft:#4B5563; --bg:#F7F8FC; --card:#fff; --line:#E4E7F2;
+    --ok:#16A34A; --ok-tint:#DCFCE7; --warn:#B45309; --warn-tint:#FEF3C7; --bad:#DC2626; --bad-tint:#FEE2E2;
+    /* CRM */
+    --c-ink:#0f172a; --c-soft:#475569; --c-line:#e2e8f0; --c-bg:#f8fafc;
+    --ok-bg:#dcfce7; --ok-fg:#166534; --warn-bg:#fef3c7; --warn-fg:#92400e;
+    --info-bg:#dbeafe; --info-fg:#1e40af; --bad-bg:#fee2e2; --bad-fg:#991b1b; --muted-bg:#f1f5f9; --muted-fg:#475569;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#E9ECF4;color:var(--ink);font-size:15px;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  button,input,select,textarea{font-family:inherit}
+
+  /* ---------- Mockup chrome (not part of the product) ---------- */
+  .mk-nav{position:sticky;top:0;z-index:100;background:#0f172a;color:#fff;padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .mk-nav .t{font-weight:800;font-size:14px;margin-right:8px}
+  .mk-nav a{font-size:13px;font-weight:600;padding:7px 12px;border-radius:8px;background:#1e293b;color:#cbd5e1}
+  .mk-nav a.on{background:var(--primary);color:#fff}
+  .screen{display:none;padding:24px 16px 60px}
+  .screen.on{display:block}
+  .mk-h{max-width:1180px;margin:0 auto 14px}
+  .mk-h h2{margin:0 0 4px;font-size:20px}
+  .mk-h p{margin:0;color:var(--ink-soft);font-size:14px}
+  .mk-note{max-width:1180px;margin:18px auto 0;background:#FFFBEB;border:1.5px dashed #F59E0B;border-radius:12px;padding:14px 18px;font-size:13.5px;line-height:1.55;color:#78350F}
+  .mk-note b{color:#451a03}
+  .mk-note ul{margin:6px 0 0;padding-left:18px}
+  .mk-sugg{border:1.5px dashed #F59E0B !important;background:#FFFBEB !important;position:relative}
+  .mk-tag{display:inline-block;background:#F59E0B;color:#fff;font:800 9.5px/1 -apple-system,Segoe UI,Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase;padding:3px 6px;border-radius:4px;vertical-align:middle;margin-right:6px}
+  .frame-label{font-size:12px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px}
+
+  /* ---------- Public page (storefront palette) ---------- */
+  .pub{max-width:1180px;margin:0 auto;background:var(--bg);border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(15,23,42,.12)}
+  .pub-top{background:#fff;border-bottom:1px solid var(--line)}
+  .pub-top .row{max-width:1000px;margin:0 auto;padding:0 20px;height:64px;display:flex;align-items:center;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
+  .brand .mark{width:36px;height:36px;border-radius:10px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+  .pub-top .help{margin-left:auto;text-align:right;font-size:13px;color:var(--ink-soft);line-height:1.35}
+  .pub-top .help a{color:var(--primary);font-weight:700;font-size:15px}
+  .pub-bar{position:sticky;top:44px;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+  .pub-bar .row{max-width:1000px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .pub-bar .meta{flex:1;min-width:260px}
+  .pub-bar .meta .n{font-weight:800;font-size:17px}
+  .pub-bar .meta .s{font-size:14px;color:var(--ink-soft);margin-top:3px}
+  .chip-ok{display:inline-flex;align-items:center;gap:6px;background:var(--ok-tint);color:#166534;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px}
+  .chip-warn{display:inline-flex;align-items:center;gap:6px;background:var(--warn-tint);color:#92400E;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px}
+  .pbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .pbtn:hover{background:#F3F4F8}
+  .pbtn.solid{background:var(--primary);border-color:var(--primary);color:#fff}
+  .pbtn.solid:hover{background:var(--primary-dark)}
+  .pbtn.big{min-height:52px;font-size:16px;padding:0 22px}
+  .pbtn:focus-visible,.cbtn:focus-visible,.fld input:focus-visible{outline:3px solid #A5B4FC;outline-offset:2px}
+  .canvas{padding:28px 20px 36px;display:flex;flex-direction:column;align-items:center;gap:20px}
+  .sheet{width:794px;max-width:100%;min-height:1123px;background:#fff;box-shadow:0 2px 14px rgba(15,23,42,.12);padding:46px 50px 40px}
+  .after-doc{width:794px;max-width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .after-doc .txt{flex:1;min-width:240px;font-size:15px}
+  .after-doc .txt b{font-size:17px}
+
+  /* ---------- Public page, professional variant (screen 1). --acc = the offer template's accent ---------- */
+  .pro{background:#F4F5F8}
+  .lh{background:var(--acc);color:#fff}
+  .lh-row{max-width:1140px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .lh-brand{display:flex;align-items:center;gap:12px}
+  .lh-logo{width:42px;height:42px;border-radius:8px;background:#fff;color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex:none}
+  .lh-name{display:block;font-weight:700;font-size:16px;letter-spacing:.2px}
+  .lh-sub{display:block;font-size:13px;opacity:.8;margin-top:1px}
+  .lh-contact{margin-left:auto;display:flex;gap:18px;font-size:13.5px;opacity:.9;flex-wrap:wrap}
+  .pro-strip{background:#fff;border-bottom:1px solid #E5E7EB}
+  .pro-strip-row{max-width:1140px;margin:0 auto;padding:13px 24px;display:flex;gap:10px 24px;flex-wrap:wrap;align-items:baseline;font-size:15px;color:#374151}
+  .pro-for{margin-left:auto;color:#6B7280;font-size:14px}
+  .pro-for b{color:#111827}
+  .pro-body{max-width:1140px;margin:0 auto;padding:28px 24px 36px;display:flex;gap:24px;align-items:flex-start}
+  .pro-doc{flex:none}
+  .pro .sheet{box-shadow:0 1px 3px rgba(17,24,39,.08),0 8px 24px rgba(17,24,39,.06);border:1px solid #E5E7EB}
+  .pro-side{width:300px;flex:none;position:sticky;top:60px;display:flex;flex-direction:column;gap:14px}
+  .sum-card,.mgr-card{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:18px}
+  .sum-card{border-top:3px solid var(--acc)}
+  .sc-lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#6B7280}
+  .sc-total{font-size:28px;font-weight:800;color:#111827;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+  .sc-total span{font-size:16px;font-weight:600;color:#4B5563}
+  .sc-vat{font-size:14px;color:#6B7280;margin-top:2px}
+  .sc-dl{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;margin:16px 0;padding:14px 0;border-top:1px solid #F0F1F4;border-bottom:1px solid #F0F1F4;font-size:14px}
+  .sc-dl dt{color:#6B7280} .sc-dl dd{margin:0;text-align:right;font-weight:600;color:#111827}
+  .sc-days{display:block;font-weight:500;color:#15803D;font-size:13px}
+  .sc-days .dot{display:inline-block;width:7px;height:7px;border-radius:9px;background:#16A34A;margin-right:5px;vertical-align:1px}
+  .pbtn.full{width:100%}
+  .pbtn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+  .pbtn.acc:hover{filter:brightness(1.12);background:var(--acc)}
+  .sc-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .sc-two .pbtn{padding:0 8px;font-size:14.5px}
+  .sc-fine{font-size:13px;color:#6B7280;line-height:1.5;margin:12px 0 0}
+  .mgr-row{display:flex;align-items:center;gap:12px;margin:10px 0 8px}
+  .mgr-av{width:42px;height:42px;border-radius:99px;background:#EEF2F7;color:var(--acc);font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+  .mgr-row b{display:block;font-size:16px}
+  .mgr-role{display:block;font-size:13px;color:#6B7280}
+  .mgr-line{display:flex;align-items:center;min-height:44px;border-top:1px solid #F0F1F4;font-size:15px;font-weight:600;color:var(--acc)}
+  .pro-foot{border-top:1px solid #E5E7EB;background:#fff}
+  .pro-foot-row{max-width:1140px;margin:0 auto;padding:14px 24px;display:flex;gap:8px 24px;flex-wrap:wrap;justify-content:space-between;font-size:12.5px;color:#6B7280}
+  .m-top.pubhead{background:#1E3A8A;color:#fff;border-bottom:none}
+  .m-top.pubhead .mark{background:#fff;color:#1E3A8A}
+  .m-valid{font-size:14px;color:#374151;margin-top:10px}
+  .m-valid .dot{display:inline-block;width:7px;height:7px;border-radius:9px;background:#16A34A;margin-right:6px;vertical-align:1px}
+
+  /* ---------- The DOCUMENT: tables only, no flex/grid (dompdf) ---------- */
+  .doc{font-family:"DejaVu Sans",Verdana,Arial,sans-serif;font-size:11.5px;line-height:1.45;color:#1f2937}
+  .doc table{border-collapse:collapse;width:100%}
+  .doc td,.doc th{vertical-align:top}
+  .doc .d-co{text-align:right;font-size:10.5px;color:#4b5563}
+  .doc .d-co b{font-size:12px;color:#111827}
+  .doc .d-h1{font-size:20px;font-weight:bold;text-transform:uppercase;letter-spacing:.5px}
+  .doc .d-sub{font-size:12px;color:#374151;margin-top:3px}
+  .doc .d-valid{display:inline-block;border:1.5px solid;padding:6px 10px;font-size:10.5px;text-align:left}
+  .doc .d-lbl{font-size:9.5px;text-transform:uppercase;letter-spacing:.6px;color:#6b7280;font-weight:bold;margin-bottom:3px}
+  .doc .d-party td{padding:10px 12px;border:1px solid #e5e7eb;font-size:10.5px}
+  .doc .d-lines th{color:#fff;font-size:9.5px;font-weight:bold;padding:6px 5px;text-align:left;border:1px solid rgba(255,255,255,.25)}
+  .doc .d-lines td{padding:6px 5px;border-bottom:1px solid #e5e7eb;font-size:10.5px}
+  .doc .d-lines tr.z td{background:#f8fafc}
+  .doc .num{text-align:right;white-space:nowrap}
+  .doc .d-tot td{padding:4px 6px;font-size:11px}
+  .doc .d-tot tr.grand td{font-size:14px;font-weight:bold;border-top:2px solid;padding-top:7px}
+  .doc .d-terms td{padding:5px 0;font-size:10.5px;border-bottom:1px dotted #d1d5db}
+  .doc .d-foot{border-top:1px solid #d1d5db;font-size:9.5px;color:#6b7280;padding-top:6px}
+  .doc .d-words{padding:6px 8px;font-size:10.5px;margin-top:6px}
+
+  /* ---------- Phone ---------- */
+  .phones{display:flex;gap:32px;justify-content:center;flex-wrap:wrap;align-items:flex-start}
+  .phone{width:376px;border-radius:34px;background:#111827;padding:8px;box-shadow:0 14px 34px rgba(15,23,42,.25)}
+  .phone .scr{width:360px;height:740px;border-radius:27px;background:var(--bg);overflow-y:auto;position:relative;display:flex;flex-direction:column}
+  .m-top{background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:3}
+  .m-top .brand{font-size:15px}
+  .m-top .brand .mark{width:32px;height:32px;font-size:12px}
+  .m-body{padding:14px 14px 18px;display:flex;flex-direction:column;gap:12px;flex:1}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .m-h1{font-size:19px;font-weight:800;margin:0}
+  .muted{color:var(--ink-soft)}
+  .kv{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:4px 0}
+  .kv.big{font-size:19px;font-weight:800;border-top:1.5px solid var(--line);margin-top:6px;padding-top:10px}
+  /* Compact line table: ALWAYS one row per line (name · qty · price · discount · total), fits 360px. */
+  .lt-wrap{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;container-type:inline-size}
+  .lt{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--ink)}
+  .lt th{font-size:11px;font-weight:700;color:var(--ink-soft);text-align:right;padding:9px 4px;border-bottom:1.5px solid var(--line);white-space:nowrap}
+  .lt td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle;white-space:nowrap}
+  .lt tr:last-child td{border-bottom:none}
+  .lt th:first-child,.lt td:first-child{text-align:left;padding-left:10px;white-space:normal}
+  .lt th:last-child,.lt td:last-child{padding-right:10px}
+  .lt .nm{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit;font-weight:600;font-size:13px;line-height:1.3;color:inherit;background:none;border:none;padding:0;text-align:left;cursor:pointer;min-height:24px}
+  .lt tr.full .nm{white-space:normal}
+  .lt .nm:focus-visible{outline:2px solid #A5B4FC;outline-offset:2px;border-radius:3px}
+  .lt .sk{display:none;font-size:11px;color:var(--ink-soft);margin-top:2px;white-space:normal}
+  .lt tr.full .sk{display:block}
+  .lt .u{font-size:11px;color:var(--ink-soft)}
+  .lt .tot{font-weight:800}
+  .lt .dc{color:#BE185D;font-weight:700}
+  .lt .nd{color:#9CA3AF}
+  .lt-cap{font-size:12px;color:var(--ink-soft);padding:7px 10px;background:#FAFBFD;border-top:1px solid var(--line)}
+
+  .m-sec{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);margin:6px 2px -2px}
+  details.term{background:#fff;border:1px solid var(--line);border-radius:14px}
+  details.term summary{min-height:52px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;font-weight:700;cursor:pointer;list-style:none}
+  details.term summary::-webkit-details-marker{display:none}
+  details.term summary::after{content:"+";font-size:22px;color:var(--primary);font-weight:700}
+  details.term[open] summary::after{content:"\2212"}
+  details.term p{margin:0;padding:0 14px 14px;font-size:15px;line-height:1.5}
+  .m-bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr .8fr 1.35fr;gap:8px;z-index:3;box-shadow:0 -6px 16px rgba(15,23,42,.06)}
+  .m-bar .pbtn{padding:0 8px;font-size:15px;gap:6px}
+
+  /* ---------- Dialog / notices ---------- */
+  .frames{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;align-items:flex-start;max-width:1180px;margin:0 auto}
+  .dim{position:relative;width:560px;max-width:100%;height:640px;border-radius:16px;overflow:hidden;background:#f1f2f6}
+  .dim .ghost{position:absolute;inset:0;padding:30px;opacity:.5}
+  .dim .ghost .g{background:#fff;height:100%;border-radius:4px}
+  .dim::after{content:"";position:absolute;inset:0;background:rgba(15,23,42,.55)}
+  .dlg{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:500px;max-width:calc(100% - 24px);background:#fff;border-radius:18px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+  .dlg h3{margin:0 0 4px;font-size:20px}
+  .sum-box{background:var(--primary-light);border-radius:12px;padding:12px 14px;margin:14px 0}
+  .sum-box .tt{font-size:26px;font-weight:800;color:var(--ink);margin-top:2px}
+  .fld{margin-bottom:12px}
+  .fld label{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+  .fld label .req{color:var(--bad)}
+  .fld input{width:100%;height:50px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;color:var(--ink);background:#fff}
+  .fld.err input{border-color:var(--bad);background:#FFF7F7}
+  .fld .em{color:var(--bad);font-size:14px;margin-top:5px;font-weight:600}
+  .fld .hint{color:var(--ink-soft);font-size:13.5px;margin-top:5px}
+  .dlg .acts{display:flex;gap:10px;margin-top:16px}
+  .dlg .acts .pbtn{flex:1}
+  .card-notice{width:460px;max-width:100%;background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px 26px;text-align:center}
+  .card-notice .ic{width:64px;height:64px;border-radius:999px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center}
+  .card-notice h3{margin:0 0 8px;font-size:21px}
+  .card-notice p{margin:0 0 10px;font-size:15px;line-height:1.55;color:var(--ink-soft)}
+  .card-notice .mgr{background:var(--bg);border-radius:12px;padding:12px 14px;margin:16px 0 14px;text-align:left;font-size:15px}
+  .card-notice .mgr b{display:block;font-size:16px}
+  .card-notice .pbtn{width:100%}
+
+  /* ---------- A4 print screen ---------- */
+  .a4-wrap{display:flex;gap:24px;justify-content:center;align-items:flex-start;flex-wrap:wrap;max-width:1240px;margin:0 auto}
+  .a4-side{width:330px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:13.5px;line-height:1.55}
+  .a4-side h4{margin:0 0 6px;font-size:14px}
+  .a4-side ul{margin:0 0 12px;padding-left:18px}
+  .a4-side code{font-size:12px;background:#f1f5f9;padding:1px 5px;border-radius:4px}
+  .sheet.print{box-shadow:0 0 0 1px #cbd5e1,0 8px 24px rgba(15,23,42,.15)}
+
+  /* ---------- CRM shell ---------- */
+  .crm{max-width:1400px;margin:0 auto;display:flex;min-height:900px;background:var(--c-bg);color:var(--c-ink);border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(15,23,42,.12);font-size:13px}
+  .c-side{width:236px;flex:none;background:#fff;border-right:1px solid var(--c-line)}
+  .c-brand{height:60px;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--c-line);font-weight:700;font-size:15px}
+  .c-brand .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#4f46e5,#8b5cf6);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+  .c-nav{padding:12px 10px}
+  .c-lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;padding:0 10px;margin:12px 0 5px}
+  .c-item{padding:8px 10px;border-radius:8px;color:var(--c-soft);font-weight:500;font-size:13.5px}
+  .c-item.on{background:var(--primary-light);color:#4338ca;font-weight:600}
+  .c-main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .c-top{height:60px;background:#fff;border-bottom:1px solid var(--c-line);display:flex;align-items:center;padding:0 20px;gap:12px}
+  .c-search{flex:1;max-width:380px;background:var(--c-bg);border:1px solid var(--c-line);border-radius:9px;padding:8px 12px;color:var(--c-soft)}
+  .c-content{padding:22px;display:flex;flex-direction:column;gap:16px}
+  .crumb{font-size:13px;color:var(--c-soft)}
+  .c-h1{font-size:22px;margin:2px 0 0;font-weight:700}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--c-line)}
+  .tabs a{padding:10px 14px;font-weight:600;color:var(--c-soft);border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tabs a.on{color:#4338ca;border-color:#4f46e5}
+  .panel{background:#fff;border:1px solid var(--c-line);border-radius:14px}
+  .panel-h{padding:14px 18px;border-bottom:1px solid var(--c-line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .panel-h h2{margin:0;font-size:15px}
+  .panel-h .sub{font-size:12.5px;color:var(--c-soft);margin-top:2px}
+  .panel-b{padding:16px 18px}
+  .cbtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 15px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--c-line);background:#fff;color:var(--c-ink);white-space:nowrap}
+  .cbtn:hover{background:var(--muted-bg)}
+  .cbtn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+  .cbtn.pri:hover{background:#4338ca}
+  .cbtn.dng{color:#dc2626;border-color:#fecaca}
+  .cbtn.full{width:100%}
+  .cbtn[disabled]{opacity:.5;cursor:not-allowed}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px 16px}
+  .cf label{display:block;font-weight:600;font-size:12.5px;margin-bottom:5px}
+  .cf input[type=text],.cf select,.cf textarea{width:100%;min-height:38px;border:1px solid var(--c-line);border-radius:9px;padding:7px 11px;font-size:13px;color:var(--c-ink);background:#fff}
+  .cf textarea{min-height:64px;resize:vertical}
+  .cf .h{font-size:12px;color:var(--c-soft);margin-top:4px}
+  .cf .span2{grid-column:span 2}
+  .cf .span3{grid-column:span 3}
+  .ctable{width:100%;border-collapse:collapse}
+  .ctable th{text-align:left;padding:9px 18px;color:var(--c-soft);font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--c-line);font-weight:600}
+  .ctable td{padding:11px 18px;border-bottom:1px solid var(--c-line)}
+  .ctable tr:last-child td{border-bottom:none}
+  .badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+  .badge.ok{background:var(--ok-bg);color:var(--ok-fg)} .badge.info{background:var(--info-bg);color:var(--info-fg)}
+  .badge.warn{background:var(--warn-bg);color:var(--warn-fg)} .badge.muted{background:var(--muted-bg);color:var(--muted-fg)}
+  .sw{display:inline-block;width:18px;height:18px;border-radius:5px;vertical-align:middle;margin-right:6px}
+  .editor{display:grid;grid-template-columns:minmax(380px,460px) 1fr;gap:0}
+  .editor .ed-form{padding:16px 18px;border-right:1px solid var(--c-line);display:flex;flex-direction:column;gap:14px}
+  .editor .ed-prev{padding:16px 18px;background:#eef0f5}
+  .fs{border:1px solid var(--c-line);border-radius:11px;padding:12px 14px}
+  .fs > .t{font-weight:700;font-size:13px;margin-bottom:10px}
+  .img-slot{display:flex;align-items:center;gap:10px}
+  .img-slot .box{width:92px;height:52px;border:1px dashed #cbd5e1;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .swatches button{width:34px;height:34px;border-radius:9px;border:2px solid #fff;box-shadow:0 0 0 1px var(--c-line);cursor:pointer}
+  .swatches button[aria-pressed=true]{box-shadow:0 0 0 2px #0f172a}
+  .tgl{display:flex;align-items:center;justify-content:space-between;padding:6px 0;font-size:13px}
+  .tgl input{width:18px;height:18px;accent-color:#4f46e5}
+  .ltabs{display:flex;gap:6px;margin-bottom:10px}
+  .ltabs button{min-height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--c-line);background:#fff;font-weight:600;font-size:12.5px;cursor:pointer}
+  .ltabs button.on{background:var(--primary-light);border-color:#c7d2fe;color:#4338ca}
+  .ltabs .dot{display:inline-block;width:7px;height:7px;border-radius:9px;background:#f59e0b;margin-left:5px;vertical-align:middle}
+  .pv-frame{overflow:hidden;border-radius:4px;box-shadow:0 2px 10px rgba(15,23,42,.15);background:#fff;margin:0 auto}
+  .pv-frame .sheet{transform-origin:top left;box-shadow:none}
+  /* Document page (CRM) */
+  .docpage{display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start}
+  .rpanel .hd{position:sticky;top:0;background:#fff;border-radius:14px 14px 0 0;z-index:1}
+  .docbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--c-line);border-radius:14px;padding:9px 10px 9px 18px}
+  .docbar h1{font-size:18px;margin:0;font-family:ui-monospace,Consolas,monospace}
+  .docbar .tot{margin-left:auto;font-weight:700;font-size:15px}
+  .rpanel{background:#fff;border:1px solid var(--c-line);border-radius:14px}
+  .rpanel .hd{padding:14px 16px;border-bottom:1px solid var(--c-line);display:flex;align-items:center;gap:8px}
+  .rpanel .hd b{font-family:ui-monospace,Consolas,monospace;font-size:14px}
+  .rpanel .acts{padding:14px 16px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--c-line)}
+  .grp{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;margin:6px 0 0}
+  .rpanel dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0;padding:14px 16px;font-size:13px}
+  .rpanel dt{color:var(--c-soft)}
+  .rpanel dd{margin:0;font-weight:500}
+  .linkbox{display:flex;align-items:center;gap:6px;background:var(--c-bg);border:1px solid var(--c-line);border-radius:9px;padding:7px 10px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--c-soft);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .toast{display:none;background:var(--ok-bg);color:var(--ok-fg);border:1px solid #bbf7d0;border-radius:9px;padding:7px 10px;font-size:12.5px;font-weight:600}
+  .toast.show{display:block}
+  .side-by-side{display:grid;grid-template-columns:380px 376px 1fr;gap:24px;max-width:1400px;margin:24px auto 0;align-items:start}
+  .crm .c-item{min-height:40px;display:flex;align-items:center;cursor:pointer}
+
+  /* Telegram link preview (screen 9) */
+  .tg-wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;align-items:flex-start;max-width:1180px;margin:0 auto}
+  .tg-chat{width:360px;background:#C9D9C0 linear-gradient(135deg,#d4e3c6,#b9cfae);border-radius:14px;padding:16px 12px;min-height:160px}
+  .tg-msg{background:#EFFDDE;border-radius:12px 12px 4px 12px;padding:8px 10px 18px;margin-left:30px;font-size:14.5px;line-height:1.4;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.1);color:#000}
+  .tg-link{color:#168ACD;word-break:break-all}
+  .tg-time{position:absolute;right:9px;bottom:4px;font-size:11.5px;color:#5EA54E}
+  .tg-prev{border-left:3px solid #4FAE4E;padding:2px 0 2px 9px;margin-top:6px;font-size:13.5px}
+  .tg-site{color:#4FAE4E;font-weight:700}
+  .tg-title{font-weight:700;margin-top:1px}
+  .tg-desc{margin-top:2px}
+  .tg-small{position:relative;padding-right:70px;min-height:64px}
+  .og-thumb{position:absolute;right:0;top:2px;width:60px;height:60px;border-radius:6px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .og-img{margin-top:8px;border-radius:8px;aspect-ratio:1200/630;background:var(--acc);color:#fff;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;font-family:"DejaVu Sans",Arial,sans-serif;overflow:hidden;position:relative}
+  .og-img::after{content:"";position:absolute;right:-30px;bottom:-40px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.08)}
+  .og-top{display:flex;align-items:center;gap:7px;font-weight:700;font-size:11px;letter-spacing:.5px}
+  .og-logo{width:22px;height:22px;border-radius:5px;background:#fff;color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800}
+  .og-kind{font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.8;margin-top:6px}
+  .og-num{font-size:18px;font-weight:800}
+  .og-meta{font-size:10.5px;opacity:.9;line-height:1.4}
+  .og-code{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:12px 14px;font-size:12px;line-height:1.55;overflow-x:auto;margin:10px 0 12px;white-space:pre}
+
+  /* Confirmation modal (replaces browser confirm/alert) */
+  .cm{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;padding:16px;font-size:13.5px;color:var(--c-ink)}
+  .cm.open{display:flex}
+  .cm-ov{position:absolute;inset:0;background:rgba(15,23,42,.5)}
+  .cm-box{position:relative;width:460px;max-width:100%;background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(15,23,42,.3);margin:0}
+  .cm-hd{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--c-line)}
+  .cm-hd h3{margin:0;font-size:16px}
+  .cm-x{margin-left:auto;min-width:36px;min-height:36px;border:1px solid var(--c-line);background:#fff;border-radius:9px;cursor:pointer}
+  .cm-bd{padding:16px 18px;line-height:1.5}
+  .cm-bd p{margin:0 0 10px}
+  .cm-soft{color:var(--c-soft)}
+  .cm-sum{display:flex;justify-content:space-between;background:var(--c-bg);border:1px solid var(--c-line);border-radius:9px;padding:10px 12px;margin:0 0 10px;font-variant-numeric:tabular-nums}
+  .cm-ft{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--c-line);background:var(--c-bg);border-radius:0 0 14px 14px}
+  .cm-fs{border:none;margin:0 0 12px;padding:0}
+  .cm-fs legend{font-weight:700;font-size:12.5px;margin-bottom:6px;padding:0}
+  .cm-opt{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid var(--c-line);border-radius:9px;margin-bottom:6px;cursor:pointer}
+  .cm-opt:has(input:checked){border-color:#a5b4fc;background:var(--primary-light)}
+  .cm-opt input{margin-top:3px;accent-color:#4f46e5;width:16px;height:16px;flex:none}
+  .cm-box{max-height:calc(100vh - 32px);overflow-y:auto}
+  .cbtn.dng-solid{background:#dc2626;border-color:#dc2626;color:#fff}
+  .cbtn.dng-solid:hover{background:#b91c1c}
+  @media (max-width:520px){.cm{align-items:flex-end;padding:0}.cm-box{border-radius:14px 14px 0 0}.cm-ft .cbtn{flex:1;min-height:44px}}
+
+  /* Offers list + quick-view panel (screen 8) */
+  .c-content.qv-host{position:relative}
+  .addr{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--c-soft);background:var(--c-bg);border:1px solid var(--c-line);border-radius:8px;padding:6px 10px}
+  .addr b{color:var(--c-ink)}
+  .ctable tbody tr.row{cursor:pointer}
+  .ctable tbody tr.row:hover td{background:#f8fafc}
+  .ctable tbody tr.row.sel td{background:var(--primary-light)}
+  .ctable tbody tr.row.sel td:first-child{box-shadow:inset 3px 0 0 #4f46e5}
+  .rowlink{background:none;border:none;padding:0;font:600 13px ui-monospace,Consolas,monospace;color:#4338ca;cursor:pointer;min-height:32px}
+  .rowlink:focus-visible,.qv-close:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px;border-radius:4px}
+  .qv-overlay{position:absolute;inset:0;background:rgba(15,23,42,.18);z-index:20;display:none}
+  .qv{position:absolute;top:0;right:0;bottom:0;width:400px;max-width:100%;background:#fff;border-left:1px solid var(--c-line);box-shadow:-12px 0 30px rgba(15,23,42,.14);z-index:21;overflow-y:auto;transform:translateX(105%);transition:transform .2s ease;visibility:hidden}
+  .qv-host.open .qv{transform:none;visibility:visible}
+  .qv-host.open .qv-overlay{display:block}
+  .qv .hd{position:sticky;top:0;background:#fff;z-index:2;padding:12px 12px 12px 16px;border-bottom:1px solid var(--c-line);display:flex;align-items:center;gap:8px}
+  .qv .hd b{font-family:ui-monospace,Consolas,monospace;font-size:15px}
+  .qv-close{margin-left:auto;min-width:40px;min-height:40px;border:1px solid var(--c-line);background:#fff;border-radius:9px;cursor:pointer;font-weight:600;font-size:13px;padding:0 10px}
+  .qv .sec{padding:14px 16px;border-bottom:1px solid var(--c-line);display:flex;flex-direction:column;gap:8px}
+  .qv dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0;font-size:13px}
+  .qv dt{color:var(--c-soft)} .qv dd{margin:0;font-weight:500}
+  .qv .lt-wrap{border-radius:10px}
+  .phone .qv{position:static;transform:none;visibility:visible;width:100%;border-left:none;box-shadow:none}
+  @media (max-width:1100px){.docpage,.editor,.side-by-side{grid-template-columns:1fr}.editor .ed-form{border-right:none;border-bottom:1px solid var(--c-line)}}
+  @media (max-width:1140px){.pro-body{flex-direction:column-reverse;align-items:center}.pro-side{position:static;width:794px;max-width:100%}}
+</style>
+</head>
+<body>
+
+<nav class="mk-nav" aria-label="Mockup screens">
+  <span class="t">Commercial offer — mockup</span>
+  <a href="#s1">1 · Public page (desktop, RU)</a>
+  <a href="#s2">2 · Public page (phone 360, UZ)</a>
+  <a href="#s3">3 · Accept + success</a>
+  <a href="#s4">4 · No longer available</a>
+  <a href="#s5">5 · A4 print / PDF (UZ)</a>
+  <a href="#s6">6 · CRM Settings: templates</a>
+  <a href="#s7">7 · CRM offer page</a>
+  <a href="#s8">8 · CRM offers list + quick view</a>
+  <a href="#s9">9 · Link preview (Telegram)</a>
+</nav>
+
+<!-- =========================================================
+     SCREEN 1 — Public page, desktop, Russian offer
+     ========================================================= -->
+<section class="screen" id="s1">
+  <div class="mk-h">
+    <h2>1 · Public page — desktop (offer language: Russian)</h2>
+    <p>URL <code>https://mylabel.uz/offer/k7Rm2xQp9WtL4bNa</code> — a sent offer whose link the manager generated and marked Public. No storefront menu, no language switch: the page is in the offer's language only.</p>
+  </div>
+  <div class="pub pro" style="--acc:#1E3A8A">
+    <header class="lh">
+      <div class="lh-row">
+        <div class="lh-brand">
+          <span class="lh-logo">ML</span>
+          <span><span class="lh-name">"MYLABEL TRADE" MChJ</span><span class="lh-sub">Офисная техника и расходные материалы · ИНН 305 123 456</span></span>
+        </div>
+        <div class="lh-contact"><span>+998 71 200 45 45</span><span>sales@mylabel.uz</span><span>mylabel.uz</span></div>
+      </div>
+    </header>
+    <div class="pro-strip"><div class="pro-strip-row">
+      <span class="pro-crumb">Коммерческое предложение <b>№ OFR-2026-000148</b> от 18 октября 2026 г.</span>
+      <span class="pro-for">Подготовлено для <b>"SAMARQAND AGRO INVEST" MChJ</b></span>
+    </div></div>
+    <main class="pro-body">
+      <div class="pro-doc">
+        <div class="sheet" id="doc-ru"></div>
+      </div>
+      <aside class="pro-side" aria-label="Итог и действия">
+        <div class="sum-card">
+          <div class="sc-lbl">Итого по предложению</div>
+          <div class="sc-total">35&nbsp;505&nbsp;000 <span>сум</span></div>
+          <div class="sc-vat">в т.ч. НДС 12%: 3&nbsp;804&nbsp;107 сум</div>
+          <dl class="sc-dl">
+            <dt>Позиций</dt><dd>5</dd>
+            <dt>Действительно до</dt><dd>1 ноября 2026 г. <span class="sc-days"><span class="dot" aria-hidden="true"></span>ещё 14 дней</span></dd>
+            <dt>Оплата</dt><dd>100% предоплата</dd>
+          </dl>
+          <a class="pbtn solid big full acc" href="#s3">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Принять предложение</a>
+          <div class="sc-two">
+            <button class="pbtn" type="button" onclick="mkToast('PDF: скачивается файл Kommercheskoe-predlozhenie-OFR-2026-000148.pdf (dompdf, экран 5).')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Скачать PDF</button>
+            <button class="pbtn" type="button" onclick="mkToast('Печать: открывает окно печати браузера (print-CSS скрывает кнопки).')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Печать</button>
+          </div>
+          <p class="sc-fine">Оплата на этой странице не производится. После принятия менеджер свяжется с вами и оформит заказ и счёт.</p>
+        </div>
+        <div class="mgr-card">
+          <div class="sc-lbl">Ваш менеджер</div>
+          <div class="mgr-row"><span class="mgr-av" aria-hidden="true">AK</span><span><b>Aziza Karimova</b><span class="mgr-role">Менеджер по продажам</span></span></div>
+          <a class="mgr-line" href="tel:+998901234567">+998 90 123 45 67</a>
+          <a class="mgr-line" href="mailto:a.karimova@mylabel.uz">a.karimova@mylabel.uz</a>
+        </div>
+      </aside>
+    </main>
+    <footer class="pro-foot"><div class="pro-foot-row">
+      <span>"MYLABEL TRADE" MChJ · ИНН 305 123 456 · Toshkent sh., Chilonzor tumani, Bunyodkor koʻchasi, 12-uy</span>
+      <span>Персональная ссылка для получателя предложения. Не пересылайте её третьим лицам.</span>
+    </div></footer>
+  </div>
+  <div class="mk-note"><b>Design notes</b>
+    <ul>
+      <li>The document in the page is the <b>same Blade partial</b> that dompdf renders (screen 5) — table layout only — so screen, print and PDF never drift apart.</li>
+      <li><b>Professional look</b> (user, 2026-10-18 "make the customer page more professional"): a letterhead header in the <b>template's accent colour</b> (legal name, INN, contacts), a strip saying who the offer is for, the A4 document as the centrepiece, and a sticky summary card on the right. No playful pills, a restrained grey/white page, and a legal footer.</li>
+      <li>The summary card holds everything needed to decide: total + VAT, items, validity ("14 days left" as quiet text), payment terms, then <b>Принять предложение</b> (the only filled button, in the accent colour), with PDF and Print below it. All are labelled and at least 48px.</li>
+      <li>The manager card (name, role, tap-to-call phone, email) sits under it. The phone is the manager's work phone, or the company phone if that's empty.</li>
+      <li>Between ~1140px and 860px the summary card moves above the document as a full-width block.</li>
+      <li>Below ~860px the page switches to the compact layout of screen 2 (the A4 sheet is unreadable on phones). Lines stay one row per line there too.</li>
+      <li>Page sends <code>noindex, nofollow</code> and <code>Referrer-Policy: no-referrer</code> — these links must never be indexed or leak through outbound links.</li>
+      <li>Product names and SKUs are the offer-line snapshots (as stored from 1C), so they appear the same in every document language; only labels, units and template texts are translated.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- =========================================================
+     SCREEN 2 — Phone 360px, Uzbek offer
+     ========================================================= -->
+<section class="screen" id="s2">
+  <div class="mk-h">
+    <h2>2 · Public page — phone 360px (offer language: Uzbek)</h2>
+    <p>Same offer issued in Uzbek. Lines stay ONE ROW each (name · qty · price · discount · total), terms collapse, the 3 actions sit in a sticky bottom bar (all ≥48px, all text-labelled).</p>
+  </div>
+  <div class="phones">
+    <div>
+      <p class="frame-label">Top of page</p>
+      <div class="phone"><div class="scr" id="phone-uz"></div></div>
+    </div>
+    <div>
+      <p class="frame-label">Scrolled to the end</p>
+      <div class="phone"><div class="scr" id="phone-uz-end"></div></div>
+    </div>
+  </div>
+  <div class="mk-note"><b>Design notes</b>
+    <ul>
+      <li>Bottom bar: <b>Chop etish</b> (print) · <b>PDF</b> · <b>Qabul qilish</b> (accept, filled, widest). Labels fit 360px at 15px without truncation.</li>
+      <li><b>Lines are always one row</b> (user, 2026-10-18), the same component as the CRM (screen 7): name · qty with unit ("2 dona") · price · discount ("—" when none) · total, <b>all on one text line, vertically centred</b> (user, 2026-10-18: the name must sit in line with the numbers). A long name is cut with "…"; tapping it (a real button, <code>aria-expanded</code>) shows the full name and SKU for that row only. Numbers are right-aligned with tabular figures and a narrow no-break space, so "12 255 000" never wraps. Fixed column widths 46/60/32/70px leave ~115px (~15 characters) for the name; nothing scrolls sideways at 360px.</li>
+      <li>Full whole-sum amounts are kept (no "12,3 mln" abbreviations): it is a price document. The caption under the table says the prices include VAT and are in soʻm, so the cells need no currency.</li>
+      <li>Trade-off: at 360px only ~15 characters of the name fit, e.g. "Принтер лазерн…". Product names from 1C should lead with the distinguishing part (model) for this to read well. Desktop and A4 have room for the full name on one line.</li>
+      <li>Totals card is placed before the terms so the money is never hidden behind accordions.</li>
+      <li>"Qoʻngʻiroq qilish" (call) is a real <code>tel:</code> link — for many buyers calling is easier than any form.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- =========================================================
+     SCREEN 3 — Accept confirmation + success
+     ========================================================= -->
+<section class="screen" id="s3">
+  <div class="mk-h">
+    <h2>3 · Accept — confirmation dialog and success screen (Russian)</h2>
+    <p>Step 1: the buyer types name + phone and sees the exact total. Step 2: confirmation. Shown with a validation error on the phone field.</p>
+  </div>
+  <div class="frames">
+    <div>
+      <p class="frame-label">Step 1 · Confirmation dialog (desktop; on phone it is a full-screen sheet)</p>
+      <div class="dim">
+        <div class="ghost"><div class="g"></div></div>
+        <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-d">
+          <h3 id="dlg-t">Принять предложение № OFR-2026-000148</h3>
+          <p id="dlg-d" class="muted" style="margin:0;font-size:15px">Укажите, кто принимает предложение. Менеджер позвонит, чтобы оформить заказ.</p>
+          <div class="sum-box">
+            <div class="muted" style="font-size:14px">Итого к оплате по предложению · 5 позиций</div>
+            <div class="tt">35&nbsp;505&nbsp;000 сум</div>
+            <div class="muted" style="font-size:14px">в т.ч. НДС 12%: 3&nbsp;804&nbsp;107 сум</div>
+          </div>
+          <div class="fld">
+            <label for="acc-name">Ваше имя <span class="req" aria-hidden="true">*</span></label>
+            <input id="acc-name" type="text" autocomplete="name" required value="Dilshod Rahimov">
+          </div>
+          <div class="fld err">
+            <label for="acc-phone">Телефон <span class="req" aria-hidden="true">*</span></label>
+            <input id="acc-phone" type="tel" inputmode="tel" autocomplete="tel" required value="+998 93 345 67" aria-invalid="true" aria-describedby="acc-phone-e">
+            <div class="em" id="acc-phone-e" role="alert">Введите номер полностью: +998 XX XXX XX XX</div>
+          </div>
+          <p class="muted" style="font-size:13.5px;margin:4px 0 0">Нажимая «Подтвердить», вы соглашаетесь с ценами и условиями этого предложения.</p>
+          <div class="acts">
+            <button class="pbtn" type="button">Отмена</button>
+            <button class="pbtn solid" type="button" onclick="location.hash='#s3';document.getElementById('succ').scrollIntoView({behavior:'smooth'})">Подтвердить и принять</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="succ">
+      <p class="frame-label">Step 2 · Success screen (replaces the page)</p>
+      <div class="card-notice">
+        <div class="ic" style="background:var(--ok-tint)"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <h3>Предложение № OFR-2026-000148 принято</h3>
+        <p>Спасибо, Dilshod! Мы получили ваше подтверждение 18 октября 2026 г. в 14:32.</p>
+        <div class="mgr">Ваш менеджер свяжется с вами в рабочее время:<b>Aziza Karimova</b>+998 90 123 45 67</div>
+        <a class="pbtn solid" href="tel:+998901234567">Позвонить менеджеру</a>
+      </div>
+    </div>
+  </div>
+  <div class="mk-note"><b>Design notes</b>
+    <ul>
+      <li>Phone field is pre-filled with <code>+998 </code>, accepts spaces/dashes, validated server-side to 12 digits. Errors appear under the field in words, linked by <code>aria-describedby</code>, focus moves to the first invalid field.</li>
+      <li>Dialog: focus is trapped, Esc / "Отмена" close it and return focus to the Accept button. The confirm button is disabled while submitting (no double accept).</li>
+      <li>On accept the server records <b>name, phone, IP address and browser</b> (user agent) on the acceptance's status-history entry, not on the company record. The CRM history shows name + phone; IP/browser are in a "Details" tooltip (screen 7).</li>
+      <li>If the offer was accepted, rejected or expired in the meantime, the server refuses and the page shows the matching notice from screen 4 instead.</li>
+      <li>No PDF button on the success screen: after acceptance the link deliberately shows no prices (user decision). <b>Open question:</b> should the buyer get one last PDF here?</li>
+    </ul>
+  </div>
+</section>
+
+<!-- =========================================================
+     SCREEN 4 — No longer available
+     ========================================================= -->
+<section class="screen" id="s4">
+  <div class="mk-h">
+    <h2>4 · "No longer available" notices</h2>
+    <p>Accepted, rejected, expired, or sent-but-past-<code>valid_until</code> (overdue): the link shows only this — date and manager contact, no lines, no prices.</p>
+  </div>
+  <div class="frames">
+    <div>
+      <p class="frame-label">Accepted · Uzbek</p>
+      <div class="card-notice">
+        <div class="ic" style="background:var(--ok-tint)"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <h3>Bu taklif qabul qilingan</h3>
+        <p>Tijorat taklifi № OFR-2026-000148 <b>2026-yil 18-oktabr</b>da qabul qilindi. Buyurtma boʻyicha savollar boʻlsa, menejeringizga murojaat qiling.</p>
+        <div class="mgr">Sizning menejeringiz:<b>Aziza Karimova</b>+998 90 123 45 67</div>
+        <a class="pbtn solid" href="tel:+998901234567">Qoʻngʻiroq qilish</a>
+      </div>
+    </div>
+    <div>
+      <p class="frame-label">Expired or overdue · Russian</p>
+      <div class="card-notice">
+        <div class="ic" style="background:var(--warn-tint)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <h3>Срок действия предложения истёк</h3>
+        <p>Коммерческое предложение № OFR-2026-000131 действовало до <b>10 октября 2026 г.</b> Цены и наличие могли измениться — менеджер подготовит для вас новое предложение.</p>
+        <div class="mgr">Ваш менеджер:<b>Aziza Karimova</b>+998 90 123 45 67</div>
+        <a class="pbtn solid" href="tel:+998901234567">Позвонить менеджеру</a>
+      </div>
+    </div>
+    <div>
+      <p class="frame-label">Rejected · English</p>
+      <div class="card-notice">
+        <div class="ic" style="background:#F1F5F9"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg></div>
+        <h3>This offer is no longer available</h3>
+        <p>Commercial offer No. OFR-2026-000127 was closed on <b>12 October 2026</b>. If you still need these items, your manager will prepare a new offer.</p>
+        <div class="mgr">Your manager:<b>Aziza Karimova</b>+998 90 123 45 67</div>
+        <a class="pbtn solid" href="tel:+998901234567">Call your manager</a>
+      </div>
+    </div>
+  </div>
+  <div class="mk-note"><b>Design notes</b>
+    <ul>
+      <li>Rejected uses neutral wording ("closed / no longer available"), not "rejected", since the rejection is usually recorded by the manager, not the buyer.</li>
+      <li>Overdue (sent, <code>valid_until</code> passed, daily job not run yet) shows the Expired notice — the public page never trusts the job's timing.</li>
+      <li>Drafts, links with Public unticked, old (regenerated) codes, unknown codes and soft-deleted offers return a plain <b>404</b> — identical responses, so a token can't be probed for existence.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- =========================================================
+     SCREEN 5 — A4 print / PDF (Uzbek)
+     ========================================================= -->
+<section class="screen" id="s5">
+  <div class="mk-h">
+    <h2>5 · A4 print / PDF version (offer language: Uzbek)</h2>
+    <p>Exactly what dompdf renders: 210 × 297 mm, table layout, DejaVu Sans. The same partial is used for the browser Print button.</p>
+  </div>
+  <div class="a4-wrap">
+    <div class="sheet print" id="doc-uz"></div>
+    <aside class="a4-side">
+      <h4>dompdf constraints followed</h4>
+      <ul>
+        <li>Only <code>&lt;table&gt;</code> / block / inline — no flex, no grid, no CSS variables (accent colour is written inline as a hex value).</li>
+        <li>Font <code>DejaVu Sans</code> (Cyrillic + Uzbek <code>oʻ gʻ ʼ</code> U+02BB/U+02BC glyphs).</li>
+        <li><code>@page { size: A4; margin: 14mm 13mm 16mm }</code>.</li>
+        <li><code>&lt;thead&gt;</code> repeats on every page for long offers; rows use <code>page-break-inside: avoid</code>; totals + terms + signature kept together.</li>
+        <li>Footer (template footer text + page "1-bet / 2") is <code>position: fixed</code> at the bottom of every page.</li>
+        <li>Logo, signature and stamp are PNG/JPG embedded as local paths (dompdf's SVG support is limited) — the inline SVGs here are placeholders.</li>
+      </ul>
+      <h4>Content rules</h4>
+      <ul>
+        <li>Prices VAT-inclusive, whole soʻm, thin-space thousands. VAT shown as "shundan QQS 12%" per line (toggle) and in totals (always).</li>
+        <li>"Chegirmasiz summa / Chegirma" rows appear only when some line has a discount and the Discount column is on.</li>
+        <li>Notes (<code>offers.notes</code>) and the offer's <b>price type</b> are never rendered here, nor on the customer link. Prices appear only as final figures.</li>
+        <li>Template texts and company details are always the current ones (not frozen at send). Manager phone = the user's work phone, else the company phone.</li>
+        <li>File name: <code>Tijorat-taklifi-OFR-2026-000148.pdf</code>.</li>
+      </ul>
+      <h4><span class="mk-tag">Suggestion</span>Amount in words</h4>
+      <p style="margin:0">The dashed "Summa yozuvda" line is <b>not decided</b>. If approved it becomes a template toggle (uz/ru/en number-to-words).</p>
+    </aside>
+  </div>
+</section>
+
+<!-- =========================================================
+     SCREEN 6 — CRM Settings
+     ========================================================= -->
+<section class="screen" id="s6">
+  <div class="mk-h">
+    <h2>6 · CRM → Settings: company details + commercial offer templates (admin)</h2>
+    <p>CRM look from <code>.claude/crm/index.html</code>. The editor preview is live — change the accent, a column toggle, a language tab or a text.</p>
+    <p class="crm-ref" style="margin:8px 0 0;background:#EEF2FF;border:1px solid #C7D2FE;color:#3730A3;border-radius:10px;padding:8px 12px;font-size:13.5px"><b>CRM reference:</b> the reviewed Settings / templates design is in <a href="../crm/offers-and-templates.html#s6" style="color:#4338CA;font-weight:700;text-decoration:underline">.claude/crm/offers-and-templates.html</a> (crm-ux-designer, 2026-10-18). This screen is the earlier draft; where the two differ, the CRM file is the reference.</p>
+  </div>
+  <div class="crm">
+    <aside class="c-side">
+      <div class="c-brand"><span class="mark">M</span>MyLabel CRM</div>
+      <nav class="c-nav">
+        <div class="c-lbl">Catalog</div><div class="c-item">Categories</div><div class="c-item">Products</div>
+        <div class="c-lbl">Sales</div><div class="c-item">Companies</div><div class="c-item">Offers</div><div class="c-item">Orders</div>
+        <div class="c-lbl">Team</div><div class="c-item">Users &amp; Roles</div><div class="c-item on">Settings</div>
+      </nav>
+    </aside>
+    <div class="c-main">
+      <div class="c-top"><div class="c-search">Search…</div></div>
+      <div class="c-content">
+        <div><div class="crumb">Team / Settings</div><h1 class="c-h1">Settings</h1></div>
+        <div class="tabs"><a href="#s6">General</a><a href="#s6" class="on">Company details</a><a href="#s6" class="on">Commercial offer templates</a></div>
+
+        <!-- Company details -->
+        <section class="panel">
+          <div class="panel-h"><div><h2>Our company details</h2><div class="sub">One legal entity. Used by every template, on every document.</div></div><button class="cbtn pri" type="button">Save</button></div>
+          <div class="panel-b cf">
+            <div class="grid3">
+              <div class="span2"><label for="co-name">Legal name</label><input id="co-name" type="text" value='"MYLABEL TRADE" MChJ'></div>
+              <div><label for="co-stir">TIN (STIR)</label><input id="co-stir" type="text" value="305 123 456"><div class="h">9 digits</div></div>
+              <div class="span3"><label for="co-addr">Legal address</label><input id="co-addr" type="text" value="Toshkent sh., Chilonzor tumani, Bunyodkor koʻchasi, 12-uy"></div>
+              <div><label for="co-bank">Bank</label><input id="co-bank" type="text" value='"Kapitalbank" ATB'></div>
+              <div><label for="co-acc">Settlement account</label><input id="co-acc" type="text" value="2020 8000 9051 2345 6001"><div class="h">20 digits</div></div>
+              <div><label for="co-mfo">MFO</label><input id="co-mfo" type="text" value="01158"><div class="h">5 digits</div></div>
+              <div><label for="co-phone">Phone</label><input id="co-phone" type="text" value="+998 71 200 45 45"></div>
+              <div><label for="co-mail">Email</label><input id="co-mail" type="text" value="sales@mylabel.uz"></div>
+              <div><label for="co-web">Website</label><input id="co-web" type="text" value="mylabel.uz"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Where the manager contact comes from -->
+        <section class="panel">
+          <div class="panel-h"><div><h2>Manager contact on offers</h2><div class="sub">Shown here for the mockup only. The real field lives on <b>Users &amp; Roles → user</b> and <b>My profile</b>.</div></div></div>
+          <div class="panel-b cf">
+            <div class="grid3">
+              <div><label for="u-wphone">Work phone</label><input id="u-wphone" type="text" value="+998 90 123 45 67"><div class="h">Shown to customers as the manager's phone on commercial offers. Leave empty to show the company phone (+998 71 200 45 45) instead.</div></div>
+              <div class="span2" style="align-self:end;font-size:12.5px;color:var(--c-soft);background:var(--c-bg);border:1px solid var(--c-line);border-radius:9px;padding:9px 12px">Separate from the Telegram-verified mobile used for sign-in. That number stays private.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Template list -->
+        <section class="panel">
+          <div class="panel-h"><div><h2>Commercial offer templates</h2><div class="sub">The manager picks one per offer. The default is pre-selected on new offers.</div></div><button class="cbtn pri" type="button">+ New template</button></div>
+          <table class="ctable">
+            <thead><tr><th>Name</th><th>Accent</th><th>Languages filled</th><th>Used by</th><th>Updated</th><th style="text-align:right">Actions</th></tr></thead>
+            <tbody>
+              <tr><td><b>Standart</b> <span class="badge info">Default</span></td><td><span class="sw" style="background:#1E3A8A"></span>#1E3A8A</td><td><span class="badge ok">UZ</span> <span class="badge ok">RU</span> <span class="badge ok">EN</span></td><td>41 offers</td><td>18 Oct 2026</td><td style="text-align:right"><button class="cbtn" type="button">Edit</button> <button class="cbtn" type="button" aria-label="More actions for Standart">⋮</button></td></tr>
+              <tr><td><b>Davlat xaridlari (tender)</b></td><td><span class="sw" style="background:#0F766E"></span>#0F766E</td><td><span class="badge ok">UZ</span> <span class="badge ok">RU</span> <span class="badge warn">EN — 3 empty</span></td><td>9 offers</td><td>2 Oct 2026</td><td style="text-align:right"><button class="cbtn" type="button">Edit</button> <button class="cbtn" type="button" aria-label="More actions">⋮</button></td></tr>
+              <tr><td><b>Servis xizmatlari</b></td><td><span class="sw" style="background:#B45309"></span>#B45309</td><td><span class="badge ok">UZ</span> <span class="badge muted">RU — empty</span> <span class="badge muted">EN — empty</span></td><td>3 offers</td><td>28 Sep 2026</td><td style="text-align:right"><button class="cbtn" type="button">Edit</button> <button class="cbtn" type="button" aria-label="More actions">⋮</button></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- Template editor -->
+        <section class="panel">
+          <div class="panel-h"><div><h2>Edit template: Standart</h2><div class="sub">Changes apply at once to every offer using this template, including offers already sent.</div></div>
+            <div style="display:flex;gap:8px"><button class="cbtn" type="button">Cancel</button><button class="cbtn pri" type="button">Save template</button></div></div>
+          <div class="editor">
+            <div class="ed-form cf">
+              <div><label for="t-name">Template name</label><input id="t-name" type="text" value="Standart"><div class="h">Only staff see this name.</div></div>
+
+              <div class="fs"><div class="t">Brand</div>
+                <label>Logo</label>
+                <div class="img-slot"><div class="box"><span style="font-weight:800;color:#1E3A8A">ML</span></div><button class="cbtn" type="button">Replace</button><button class="cbtn dng" type="button">Remove</button></div>
+                <div class="h">PNG or JPG, up to 1 MB. Transparent PNG, at least 600 px wide.</div>
+                <label style="margin-top:12px">Accent colour</label>
+                <div class="swatches" id="t-swatches"></div>
+                <div class="h">Used for the title, table header and total line. Pick a dark colour — white text must stay readable on it.</div>
+              </div>
+
+              <div class="fs"><div class="t">Signature</div>
+                <div><label for="t-sname">Signatory name</label><input id="t-sname" type="text" value="Rustam Aliyev"></div>
+                <div class="grid2" style="margin-top:10px">
+                  <div><label>Signature image</label><div class="img-slot"><div class="box" id="t-sig-box"></div><button class="cbtn" type="button">Replace</button></div></div>
+                  <div><label>Stamp image</label><div class="img-slot"><div class="box" id="t-stamp-box"></div><button class="cbtn" type="button">Replace</button></div></div>
+                </div>
+                <div class="h">Scanned at 300 dpi, transparent PNG. The position (Direktor / Директор) is a per-language text below.</div>
+              </div>
+
+              <div class="fs"><div class="t">Show on the document</div>
+                <label class="tgl">SKU (Artikul) column <input type="checkbox" data-col="sku" checked></label>
+                <label class="tgl">Unit column <input type="checkbox" data-col="unit" checked></label>
+                <label class="tgl">Discount column <input type="checkbox" data-col="discount" checked></label>
+                <label class="tgl">VAT per line column <input type="checkbox" data-col="vat" checked></label>
+                <label class="tgl">Manager contact <input type="checkbox" data-col="manager" checked></label>
+                <label class="tgl">Validity date <input type="checkbox" data-col="validity" checked></label>
+                <div class="h">The VAT total line is always shown (legal requirement), only the per-line column is optional.</div>
+              </div>
+
+              <div class="fs"><div class="t">Texts</div>
+                <div class="ltabs" role="tablist" aria-label="Text language">
+                  <button type="button" role="tab" data-lang="uz" class="on" aria-selected="true">Oʻzbekcha</button>
+                  <button type="button" role="tab" data-lang="ru" aria-selected="false">Русский</button>
+                  <button type="button" role="tab" data-lang="en" aria-selected="false">English</button>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px">
+                  <div><label for="tx-title">Document title</label><input id="tx-title" data-k="title" type="text"></div>
+                  <div><label for="tx-intro">Introduction</label><textarea id="tx-intro" data-k="intro"></textarea></div>
+                  <div><label for="tx-pay">Payment terms</label><textarea id="tx-pay" data-k="pay"></textarea></div>
+                  <div><label for="tx-del">Delivery terms</label><textarea id="tx-del" data-k="delivery"></textarea></div>
+                  <div><label for="tx-war">Warranty</label><textarea id="tx-war" data-k="warranty"></textarea></div>
+                  <div><label for="tx-pos">Signatory position</label><input id="tx-pos" data-k="position" type="text"></div>
+                  <div><label for="tx-foot">Footer</label><input id="tx-foot" data-k="footer" type="text"></div>
+                </div>
+                <div class="h">The preview follows the selected language tab.</div>
+              </div>
+            </div>
+            <div class="ed-prev">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12.5px;color:var(--c-soft)"><b style="color:var(--c-ink)">Live preview</b><span>Sample data · A4</span></div>
+              <div class="pv-frame" id="pv-frame"><div class="sheet" id="doc-pv"></div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <div class="mk-note"><b>Design notes</b>
+    <ul>
+      <li>Company details live once in Settings, separate from templates — a bank change is made in one place.</li>
+      <li>A language with empty texts is flagged in the list ("EN — 3 empty"); an offer using that template in that language <b>cannot be sent</b> (error on the offer form, screen 7). A language counts as filled only when all its texts are filled (assumption — confirm).</li>
+      <li>The ⋮ menu: Duplicate, Set as default, Delete. A template used by any offer can't be deleted, only hidden from the picker.</li>
+      <li><b>Always current</b> (user, 2026-10-18): sent offers are not frozen. The public link, print and PDF always render the template's current texts and the current company details. Only the offer's own lines, prices and totals stay as they were sent.</li>
+      <li><b>Manager contact</b> on the document and public page = the offer manager's name + their new per-user <b>work phone</b>. If it's empty, the company phone from Company details is used instead (see the field below).</li>
+    </ul>
+  </div>
+</section>
+
+<!-- =========================================================
+     SCREEN 7 — CRM offer page
+     ========================================================= -->
+<section class="screen" id="s7">
+  <div class="mk-h">
+    <h2>7 · CRM offer page — panel with the new buttons, and the offer form's language/template picker</h2>
+    <p>Left: a sent offer (existing document-page layout, right-hand panel). Right: the draft offer form's panel.</p>
+    <p class="crm-ref" style="margin:8px 0 0;background:#EEF2FF;border:1px solid #C7D2FE;color:#3730A3;border-radius:10px;padding:8px 12px;font-size:13.5px"><b>CRM reference:</b> the reviewed offer page design is in <a href="../crm/offers-and-templates.html#s7" style="color:#4338CA;font-weight:700;text-decoration:underline">.claude/crm/offers-and-templates.html</a> (crm-ux-designer, 2026-10-18). This screen is the earlier draft; where the two differ, the CRM file is the reference.</p>
+  </div>
+  <div class="crm">
+    <aside class="c-side">
+      <div class="c-brand"><span class="mark">M</span>MyLabel CRM</div>
+      <nav class="c-nav">
+        <div class="c-lbl">Catalog</div><div class="c-item">Categories</div><div class="c-item">Products</div>
+        <div class="c-lbl">Sales</div><div class="c-item">Companies</div><div class="c-item on">Offers</div><div class="c-item">Orders</div>
+        <div class="c-lbl">Team</div><div class="c-item">Users &amp; Roles</div><div class="c-item">Settings</div>
+      </nav>
+    </aside>
+    <div class="c-main">
+      <div class="c-top"><div class="c-search">Search…</div></div>
+      <div class="c-content">
+        <div class="crumb">Offers / <span style="font-family:ui-monospace,Consolas,monospace">OFR-2026-000148</span></div>
+        <div class="docpage">
+          <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+            <div class="docbar"><h1>OFR-2026-000148</h1><span class="badge info">Sent</span><span class="tot">35 505 000 UZS</span><button class="cbtn" type="button">Panel</button></div>
+            <div class="panel" style="padding:12px 16px;color:var(--c-soft)">The offer was sent and is locked. Changes require a new offer.</div>
+            <section class="panel">
+              <div class="panel-h"><h2>Lines</h2></div>
+              <div style="overflow-x:auto"><table class="ctable" id="crm-lines"></table></div>
+            </section>
+          </div>
+          <aside class="rpanel" id="offer-rpanel" aria-label="Offer details and actions">
+            <div class="hd"><b>OFR-2026-000148</b><span class="badge info">Sent</span></div>
+            <div class="acts">
+              <button class="cbtn pri full" type="button" data-act="create-order">Create order</button>
+              <div class="h" style="font-size:12px;color:var(--c-soft);margin-top:-2px">Marks the offer accepted, creates the order from its lines, then opens the order.</div>
+              <button class="cbtn dng full" type="button" data-act="reject">✕ Reject</button>
+              <div class="grp">Customer document</div>
+              <button class="cbtn full" type="button">Print</button>
+              <button class="cbtn full" type="button">Save as PDF</button>
+              <a class="cbtn full" href="#s1" target="_self">Open as customer ↗</a>
+            </div>
+            <div class="acts cf" aria-labelledby="pl-h">
+              <div class="grp" id="pl-h" style="margin-top:0">Public link</div>
+              <label class="tgl" style="justify-content:flex-start;gap:8px;font-weight:600"><input type="checkbox" id="pl-public" checked> Public — the customer can open this link</label>
+              <div id="pl-on">
+                <label for="pl-url" style="font-size:12px">Customer link</label>
+                <div style="display:flex;gap:6px">
+                  <input id="pl-url" type="text" readonly value="https://mylabel.uz/offer/k7Rm2xQp9WtL4bNa" style="font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--c-bg)" onfocus="this.select()">
+                  <button class="cbtn pri" type="button" id="copy-btn" aria-describedby="copy-toast">Copy</button>
+                </div>
+                <div class="toast" id="copy-toast" role="status" style="margin-top:6px">Copied. Send it to the customer in Telegram or by email.</div>
+                <button class="cbtn full" type="button" id="regen-btn" data-act="regen" style="margin-top:8px">Regenerate link</button>
+              </div>
+              <div id="pl-off" class="h" style="display:none;font-size:12.5px;background:var(--muted-bg);color:var(--muted-fg);border-radius:9px;padding:8px 10px">Link disabled — the customer sees "page not found". Tick <b>Public</b> again to re-enable the same link.</div>
+            </div>
+            <dl>
+              <dt>Client</dt><dd>"SAMARQAND AGRO INVEST" MChJ</dd>
+              <dt>Contact</dt><dd>Dilshod Rahimov</dd>
+              <dt>Manager</dt><dd>Aziza Karimova</dd>
+              <dt>Valid until</dt><dd>1 Nov 2026</dd>
+              <dt>Language</dt><dd>Русский</dd>
+              <dt>Template</dt><dd>Standart</dd>
+              <dt>Price type</dt><dd>Diler <span class="badge muted">Internal</span><div style="font-size:12px;color:var(--c-soft);font-weight:400">From client card</div></dd>
+              <dt class="mk-sugg" style="padding:2px 4px;border-radius:4px"><span class="mk-tag">Suggestion</span>Link opened</dt><dd class="mk-sugg" style="padding:2px 4px;border-radius:4px">3 times, last 18 Oct, 14:02</dd>
+              <dt>Sent</dt><dd>18 Oct 2026, 11:05</dd>
+              <dt>Notes</dt><dd>Client asked for delivery before 25 Oct. <span class="badge muted">Internal</span></dd>
+            </dl>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="side-by-side">
+    <div>
+      <p class="frame-label">Offer form (draft) · panel fields</p>
+      <div class="rpanel cf" style="max-width:380px">
+        <div class="hd"><b>New offer</b><span class="badge muted">Draft</span></div>
+        <div class="acts">
+          <button class="cbtn pri full" type="button" data-act="send">Send to customer</button>
+          <div role="alert" id="send-err" style="background:var(--bad-bg);color:var(--bad-fg);border:1px solid #fecaca;border-radius:9px;padding:9px 11px;font-size:12.5px;line-height:1.45">
+            <b>Can't send.</b> The template "Servis xizmatlari" has no Russian texts (title, introduction, payment, delivery, warranty, position, footer). Choose another template or language, or fill in the Russian texts in Settings → Commercial offer templates.
+          </div>
+          <button class="cbtn full" type="button">Save draft</button>
+          <button class="cbtn full" type="button">Print</button>
+          <button class="cbtn full" type="button">Save as PDF</button>
+          <div class="h" style="font-size:12px;color:var(--c-soft)"><span class="mk-tag">Suggestion</span>Drafts print with a "QORALAMA / ЧЕРНОВИК / DRAFT" watermark.</div>
+        </div>
+        <div class="acts">
+          <div class="grp" style="margin-top:0">Public link</div>
+          <label class="tgl" style="justify-content:flex-start;gap:8px;font-weight:600"><input type="checkbox" checked> Public — the customer can open this link</label>
+          <div style="display:flex;gap:6px">
+            <input type="text" readonly value="https://mylabel.uz/offer/p3Hx8KdV2nQs7YwE" aria-label="Customer link (inactive)" style="font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--c-bg);color:var(--c-soft)">
+            <button class="cbtn" type="button">Copy</button>
+          </div>
+          <div style="background:var(--info-bg);color:var(--info-fg);border-radius:9px;padding:8px 10px;font-size:12.5px">Link becomes active when the offer is sent. Until then it opens "page not found".</div>
+          <p class="frame-label" style="margin:6px 0 0;text-transform:none;letter-spacing:0">Before generating, the block shows only:</p>
+          <label class="tgl" style="justify-content:flex-start;gap:8px;font-weight:600;opacity:.6"><input type="checkbox" disabled> Public</label>
+          <button class="cbtn full" type="button">Generate link</button>
+          <div class="h" style="font-size:12px;color:var(--c-soft)">Link becomes active when the offer is sent.</div>
+        </div>
+        <div style="padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+          <div><label for="f-client">Client</label><select id="f-client"><option>"SAMARQAND AGRO INVEST" MChJ</option></select></div>
+          <div><label for="f-contact">Contact (recipient)</label><select id="f-contact" aria-describedby="f-contact-h"><option selected>Dilshod Rahimov — Supply manager · default</option><option>Kamola Saidova — Accountant</option><option>Bekzod Tursunov — Owner</option></select><div class="h" id="f-contact-h">Pre-selected: the client's <b>default contact for offers</b> (set on the company card). The role helps pick the right person.</div></div>
+          <div><label for="f-valid">Valid until</label><input id="f-valid" type="text" value="01.11.2026"></div>
+          <div class="grid2">
+            <div><label for="f-lang">Document language</label><select id="f-lang" aria-invalid="true" aria-describedby="f-tpl-e" style="border-color:#f87171"><option>Oʻzbekcha</option><option selected>Русский</option><option>English</option></select></div>
+            <div><label for="f-tpl">Template</label><select id="f-tpl" aria-invalid="true" aria-describedby="f-tpl-e" style="border-color:#f87171"><option>Standart</option><option>Davlat xaridlari (tender)</option><option selected>Servis xizmatlari (UZ only)</option></select></div>
+          </div>
+          <div class="h" id="f-tpl-e" style="margin-top:-6px;color:var(--bad-fg);font-weight:600">"Servis xizmatlari" has no Russian texts. Sending is blocked.</div>
+          <div class="h" style="margin-top:-6px">Language defaults to the contact's language; template to the default one. The template list marks which languages each one has.</div>
+          <div>
+            <label for="f-ptype">Price type <span class="badge muted" style="margin-left:4px">Internal</span></label>
+            <select id="f-ptype" aria-describedby="f-ptype-h">
+              <option>Mijoz</option>
+              <option>Dasturiy integrator</option>
+              <option selected>Diler — from client card</option>
+            </select>
+            <div class="h" id="f-ptype-h">Taken from the client's card ("SAMARQAND AGRO INVEST": Diler). You can change it for this offer only; the client card stays as it is. Changing it re-prices every line except manual and price-agreement prices (confirmation first). <b>Never shown</b> on print, PDF or the customer link.</div>
+          </div>
+          <div class="mk-sugg" style="border-radius:9px;padding:10px 12px">
+            <div style="font-size:11px;font-weight:700;color:#92400e;margin-bottom:6px">STATE B · client card has no price type</div>
+            <label for="f-ptype2">Price type <span style="color:#dc2626" aria-hidden="true">*</span> <span class="badge muted" style="margin-left:4px">Internal</span></label>
+            <select id="f-ptype2" aria-invalid="true" aria-describedby="f-ptype2-e" style="border-color:#f87171"><option selected value="">Choose a price type…</option><option>Mijoz</option><option>Dasturiy integrator</option><option>Diler</option></select>
+            <div class="h" id="f-ptype2-e" style="color:var(--bad-fg);font-weight:600">"TOSHKENT PRINT SERVIS" has no price type on its card. Choose one before adding lines.</div>
+            <div class="h">Line prices can't be filled until it's chosen. <a href="#s7" style="color:#4338ca;font-weight:600">Set it on the client card</a> to make it the default for future offers.</div>
+          </div>
+          <div style="background:var(--c-bg);border:1px solid var(--c-line);border-radius:9px;padding:8px 10px;font-size:12.5px;color:var(--c-soft)">Example confirmation: "Re-price 4 lines with the Diler price list? 1 line with a manual price stays as it is."</div>
+          <div><label for="f-notes">Notes</label><textarea id="f-notes">Client asked for delivery before 25 Oct.</textarea><div class="h"><b>Internal</b> — never shown to the customer or on the document.</div></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="frame-label">CRM offer lines on a phone (360px) — same one-row table</p>
+      <div class="phone"><div class="scr" id="crm-phone" style="height:auto;min-height:420px"></div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:20px">
+    <div>
+      <p class="frame-label">History entry after a customer accepts (accepted offer)</p>
+      <div class="rpanel">
+        <div class="hd" style="justify-content:space-between"><b style="font-family:inherit">History</b><span class="badge ok">Accepted</span></div>
+        <ol style="list-style:none;margin:0;padding:12px 16px;display:flex;flex-direction:column;gap:12px;font-size:13px">
+          <li><span class="badge ok">Accepted</span> <b>by customer via public link</b><br>
+            Dilshod Rahimov · <a href="tel:+998933456789" style="color:#4338ca">+998 93 345 67 89</a><br>
+            <span style="color:var(--c-soft)">18 Oct 2026, 14:32</span>
+            <details style="display:inline-block;margin-left:6px;position:relative">
+              <summary class="cbtn" style="min-height:26px;padding:0 9px;font-size:12px;list-style:none" aria-label="Technical details of the acceptance">Details ⓘ</summary>
+              <div role="tooltip" style="position:absolute;left:0;top:30px;z-index:5;width:260px;background:#0f172a;color:#fff;border-radius:9px;padding:9px 11px;font-size:12px;line-height:1.5">IP: 213.230.88.14<br>Browser: Chrome 129 on Android 14<br><span style="color:#94a3b8">Full user agent stored; shown to staff only.</span></div>
+            </details></li>
+          <li style="color:var(--c-soft)"><span class="badge info">Sent</span> by Aziza Karimova · 18 Oct 2026, 11:05</li>
+          <li style="color:var(--c-soft)"><span class="badge muted">Draft</span> created by Aziza Karimova · 17 Oct 2026, 16:40</li>
+        </ol>
+      </div>
+    </div>
+    <div class="mk-note" style="margin:0">
+      <b>Design notes</b>
+      <ul>
+        <li><b>Lines always one row</b> (user, 2026-10-18): the CRM offer view and editor use the same columns as the public page. Product (SKU under it) · Qty with unit · Price · Disc. ("—" when none) · Total, right-aligned tabular figures. At phone width it is the same compact table as screen 2.</li>
+        <li><b>Sending is blocked</b> when the chosen template has no texts in the offer's language. The error shows by the panel's Send button and on the Language/Template fields.</li>
+        <li>Customer acceptance is logged with name, phone, IP and browser. The history shows name + phone. IP/browser are behind "Details ⓘ" (works with keyboard via <code>&lt;details&gt;</code>).</li>
+        <li><b>Recipient contact</b> (user, 2026-10-18): a company has several contacts, each with a role (Supply manager, Owner, Accountant, …) and one <b>default contact for offers</b> set on the company card. The offer form pre-selects the default, and <b>Send to customer</b> opens a modal to confirm the recipient (role, phone, email, whether they have Telegram) and the channel: Telegram via the main-profile bot, email with the PDF, or just mark as sent.</li>
+        <li><b>No browser pop-ups</b> (user, 2026-10-18): every confirmation is the same modal form instead of <code>window.alert/confirm</code>. It covers Create order (shows the order total), Reject (required reason field), Regenerate link (red confirm), and the price-type re-pricing confirmation. It has a title, a plain-language consequence, Cancel + one labelled confirm button, focus trapped, Esc/overlay/✕ to cancel, and focus returns to the button. On phones it becomes a bottom sheet. Try it with the buttons above.</li>
+        <li><b>Create order</b> replaces the staff "Accept" button on sent offers (user, 2026-10-18): one click marks the offer accepted, creates the order from its lines and redirects to the order. It stays the only filled button.</li>
+        <li>The document buttons (Print, Save as PDF, Open as customer) form their own "Customer document" group using the existing <code>x-crm.panel-action</code> (secondary, full width, labelled).</li>
+        <li><b>Public link is manual</b> (user, 2026-10-18). The block has a <b>Public</b> checkbox and <b>Generate link</b>. It can be prepared on a draft but only works once the offer is sent (hint shown). After generating: a read-only URL field + <b>Copy</b> ("Copied" feedback). Unticking Public disables the same link (404); <b>Regenerate link</b> asks for confirmation, then the old link stops working.</li>
+        <li>Link code: a short random 16-character letters/digits code, separate from the ULID (e.g. <code>/offer/k7Rm2xQp9WtL4bNa</code>).</li>
+        <li>Language and Template are in the panel next to Client/Valid until; once sent, they become read-only rows in Details.</li>
+        <li><b>Price type</b> (user, 2026-10-18; CRM only): it is <b>assigned on the client card</b> (Company → Price type). A new offer takes it as the default, and the manager may change it for that offer only (the client card stays as it is). If the card has <b>no price type</b>, the offer field starts empty and is <b>required</b>: lines can't be priced until the manager chooses Mijoz / Dasturiy integrator / Diler (state B). There is no silent fallback to Mijoz. A change re-prices the lines that aren't manual or price-agreement prices, after a confirmation. It is labelled "Internal" in the form, the Details panel and the quick view (screen 8). Never on print, PDF or the customer link. Once sent it is read-only like the lines.</li>
+        <li>"Link opened N times" is a suggestion — useful for the manager to know when to call, not decided.</li>
+      </ul>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     SCREEN 8 — CRM offers list + quick-view panel
+     ========================================================= -->
+<section class="screen" id="s8">
+  <div class="mk-h">
+    <h2>8 · CRM Offers list with a quick-view panel</h2>
+    <p>Click any row (or its number with the keyboard). The panel slides over the list, which stays visible behind. Esc, "Close" or a click on the dimmed list closes it. The URL carries <code>?offer=…</code>.</p>
+    <p class="crm-ref" style="margin:8px 0 0;background:#EEF2FF;border:1px solid #C7D2FE;color:#3730A3;border-radius:10px;padding:8px 12px;font-size:13.5px"><b>CRM reference:</b> the reviewed offers list + quick view design (burger navigation: #nav there) is in <a href="../crm/offers-and-templates.html#s8" style="color:#4338CA;font-weight:700;text-decoration:underline">.claude/crm/offers-and-templates.html</a> (crm-ux-designer, 2026-10-18). This screen is the earlier draft; where the two differ, the CRM file is the reference.</p>
+  </div>
+  <div class="crm">
+    <aside class="c-side">
+      <div class="c-brand"><span class="mark">M</span>MyLabel CRM</div>
+      <nav class="c-nav">
+        <div class="c-lbl">Catalog</div><div class="c-item">Categories</div><div class="c-item">Products</div>
+        <div class="c-lbl">Sales</div><div class="c-item">Companies</div><div class="c-item on">Offers</div><div class="c-item">Orders</div>
+        <div class="c-lbl">Team</div><div class="c-item">Users &amp; Roles</div><div class="c-item">Settings</div>
+      </nav>
+    </aside>
+    <div class="c-main">
+      <div class="c-top"><div class="c-search">Search…</div><span class="addr" id="qv-addr" aria-live="polite">/crm/offers</span></div>
+      <div class="c-content qv-host" id="qv-host">
+        <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div><div class="crumb">Sales / Offers</div><h1 class="c-h1">Offers</h1></div>
+          <button class="cbtn pri" type="button">+ New offer</button>
+        </div>
+        <section class="panel">
+          <div class="panel-h" style="justify-content:flex-start;gap:8px">
+            <span class="c-search" style="max-width:280px">Search number or client…</span>
+            <span class="badge info" style="padding:5px 12px">All</span><span class="badge muted" style="padding:5px 12px">Draft</span><span class="badge muted" style="padding:5px 12px">Sent</span><span class="badge muted" style="padding:5px 12px">Accepted</span>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="ctable" id="qv-table">
+              <thead><tr><th>Number</th><th>Client</th><th>Status</th><th>Valid until</th><th>Manager</th><th style="text-align:right">Total, UZS</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+        <div class="qv-overlay" id="qv-overlay"></div>
+        <aside class="qv" id="qv" role="dialog" aria-modal="false" aria-labelledby="qv-title" tabindex="-1"></aside>
+      </div>
+    </div>
+  </div>
+
+  <div class="side-by-side" style="grid-template-columns:376px 1fr">
+    <div>
+      <p class="frame-label">Phone · full-width drawer</p>
+      <div class="phone"><div class="scr" id="qv-phone"></div></div>
+    </div>
+    <div class="mk-note" style="margin:0"><b>Design notes</b>
+      <ul>
+        <li>Same panel as the document page (screen 7): number + status, the commands, details, then lines. The commands depend on status: <i>sent</i> → Create order, Reject; <i>draft</i> → Send to customer; <i>accepted</i> → link to the order. Print, Save as PDF, the Public link block and <b>Open full page</b> are always there.</li>
+        <li>Desktop (≥1100px): a 400px panel slides over the right side of the list. The list stays visible behind a light dim, and the selected row is highlighted (tint + left bar) so you can see which offer is open. Clicking another row swaps the panel content without closing it.</li>
+        <li>Phone: the panel is a full-width drawer with a sticky header and a 40px+ "Close" button, the list underneath is inert and doesn't scroll.</li>
+        <li>Keyboard: each row's number is a button. Opening moves focus into the panel. Esc / Close return focus to the row that opened it. On phones focus is trapped in the drawer.</li>
+        <li>Linkable: opening sets <code>?offer={ulid}</code> on the list URL (Livewire <code>#[Url]</code>, history push), so the link and the browser Back button reopen or close it. Filters and search stay in the URL alongside it.</li>
+        <li><b>Side panels as originally approved</b> (user, 2026-10-18, reverting the burger experiment): the left CRM sidebar is always visible on desktop (burger/off-canvas only on phones, as in <code>.claude/crm/index.html</code>). The offer page keeps its right-hand panel with the "Panel" toggle, as built.</li>
+        <li>Lines summary: the compact one-row table from screens 2/7 (name · qty · price · disc · total), with the total row under it. (Mockup reuses the same sample lines for every row.)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     SCREEN 9 — Link preview (Open Graph) in Telegram
+     ========================================================= -->
+<section class="screen" id="s9">
+  <div class="mk-h">
+    <h2>9 · Link preview — what the customer sees in Telegram before opening the link</h2>
+    <p>Telegram, WhatsApp, email apps and others read <b>Open Graph</b> tags from the page and show a card under the link: site name, title, a short description and an image. Without the tags, it's a bare link.</p>
+  </div>
+  <div class="tg-wrap">
+    <div>
+      <p class="frame-label">Without preview · customers think it is a virus</p>
+      <div class="tg-chat"><div class="tg-msg">Assalomu alaykum! Taklifimiz:<br><a class="tg-link">https://mylabel.uz/offer/k7Rm2xQp9WtL4bNa</a><span class="tg-time">11:05</span></div></div>
+    </div>
+    <div>
+      <p class="frame-label">With preview · Russian offer</p>
+      <div class="tg-chat">
+        <div class="tg-msg">Добрый день! Направляем коммерческое предложение:<br><a class="tg-link">https://mylabel.uz/offer/k7Rm2xQp9WtL4bNa</a>
+          <div class="tg-prev">
+            <div class="tg-site">MYLABEL TRADE</div>
+            <div class="tg-title">Коммерческое предложение № OFR-2026-000148</div>
+            <div class="tg-desc">Для "SAMARQAND AGRO INVEST" MChJ · 5 позиций · действительно до 1 ноября 2026 г. Откройте, чтобы посмотреть, скачать PDF или принять.</div>
+            <div class="og-img" style="--acc:#1E3A8A" role="img" aria-label="Preview image">
+              <div class="og-top"><span class="og-logo">ML</span><span>MYLABEL TRADE</span></div>
+              <div class="og-kind">Коммерческое предложение</div>
+              <div class="og-num">№ OFR-2026-000148</div>
+              <div class="og-meta">для "SAMARQAND AGRO INVEST" MChJ<br>действительно до 1 ноября 2026 г.</div>
+            </div>
+          </div>
+          <span class="tg-time">11:05</span></div>
+      </div>
+    </div>
+    <div>
+      <p class="frame-label">With preview · Uzbek offer (small-image variant)</p>
+      <div class="tg-chat">
+        <div class="tg-msg">Assalomu alaykum! Tijorat taklifimiz:<br><a class="tg-link">https://mylabel.uz/offer/k7Rm2xQp9WtL4bNa</a>
+          <div class="tg-prev tg-small">
+            <div class="og-thumb" style="background:#1E3A8A">ML</div>
+            <div class="tg-site">MYLABEL TRADE</div>
+            <div class="tg-title">Tijorat taklifi № OFR-2026-000148</div>
+            <div class="tg-desc">"SAMARQAND AGRO INVEST" MChJ uchun · 5 ta mahsulot · 2026-yil 1-noyabrgacha amal qiladi. Koʻrish, PDF yuklab olish yoki qabul qilish uchun oching.</div>
+          </div>
+          <span class="tg-time">11:05</span></div>
+      </div>
+      <div class="mk-sugg" style="border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13px;max-width:360px"><span class="mk-tag">Option</span>Add the total to the description, e.g. "· Jami 35 505 000 soʻm". More informative, but the preview then shows prices to anyone the message is forwarded to. <b>Not decided — ask the user.</b></div>
+    </div>
+  </div>
+
+  <div class="mk-note" style="max-width:1180px">
+    <b>Why this is required, not optional</b> (user, 2026-10-18): "if it's just a link, customers think it's a virus". Every public offer link must show a branded preview. The other trust signals:
+    <ul>
+      <li><b>Our own domain</b> (mylabel.uz) over https, never a URL shortener.</li>
+      <li><b>A human message before the link</b> when the bot or a manager sends it: greeting, the manager's name, the offer number and what to do. E.g. "Assalomu alaykum, Dilshod! Aziza Karimova (MYLABEL TRADE) tijorat taklifini yubordi: № OFR-2026-000148. Koʻrish va qabul qilish uchun havolani oching:" + link.</li>
+      <li><b>Sent from a profile the customer already knows</b>: the main Telegram profile or its bot, the same one they wrote to.</li>
+      <li><span class="mk-tag">Option</span> A readable part in the URL, e.g. <code>/offer/OFR-2026-000148-k7Rm2xQp9WtL4bNa</code>. It looks less random, while the 16-character code still protects it. Only the random part is checked.</li>
+    </ul>
+    <b>Tags the public offer page outputs</b> (in the offer's language; nothing internal — no notes, no price type)
+<pre class="og-code">&lt;title&gt;Коммерческое предложение № OFR-2026-000148 — MYLABEL TRADE&lt;/title&gt;
+&lt;meta name="description" content="Для &amp;quot;SAMARQAND AGRO INVEST&amp;quot; MChJ · 5 позиций · действительно до 1 ноября 2026 г."&gt;
+&lt;meta property="og:type" content="website"&gt;
+&lt;meta property="og:site_name" content="MYLABEL TRADE"&gt;
+&lt;meta property="og:title" content="Коммерческое предложение № OFR-2026-000148"&gt;
+&lt;meta property="og:description" content="Для &amp;quot;SAMARQAND AGRO INVEST&amp;quot; MChJ · 5 позиций · действительно до 1 ноября 2026 г. Откройте, чтобы посмотреть, скачать PDF или принять."&gt;
+&lt;meta property="og:url" content="https://mylabel.uz/offer/k7Rm2xQp9WtL4bNa"&gt;
+&lt;meta property="og:image" content="https://mylabel.uz/offer/k7Rm2xQp9WtL4bNa/preview.png"&gt;   &lt;!-- 1200×630 --&gt;
+&lt;meta property="og:image:width" content="1200"&gt;&lt;meta property="og:image:height" content="630"&gt;
+&lt;meta property="og:locale" content="ru_RU"&gt;                       &lt;!-- uz_UZ / en_US by offer language --&gt;
+&lt;meta name="twitter:card" content="summary_large_image"&gt;
+&lt;meta name="robots" content="noindex, nofollow"&gt;</pre>
+    <ul>
+      <li><b>Image:</b> 1200×630 PNG in the template's accent colour with logo, document title, number, client and validity date. <span class="mk-tag">Simpler option</span> One fixed image per template (logo on accent colour), no per-offer image generation. The preview then shows the small-image layout (right frame).</li>
+      <li><b>Closed offers:</b> once accepted, rejected or expired, the tags switch to neutral text ("Tijorat taklifi № … · endi amal qilmaydi" / "no longer available") with no client details. Telegram caches previews, so an older message may keep showing the first preview. Content is kept non-sensitive for that reason.</li>
+      <li><b>Disabled or unknown links (404):</b> generic tags only (company name), so a preview never confirms that a code exists.</li>
+      <li><b>Visits from preview bots</b> (TelegramBot, WhatsApp, facebookexternalhit, …) must not count as the customer opening the link ("Link opened" suggestion, screen 7) and never trigger anything.</li>
+      <li>The tags come from the same "always current" data: offer number and client from the offer, texts from the current template and company details.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- Confirmation modal (CRM style). One component for every confirm; never window.alert/confirm. -->
+<div class="cm" id="cm">
+  <div class="cm-ov" id="cm-ov"></div>
+  <form class="cm-box" id="cm-form" role="dialog" aria-modal="true" aria-labelledby="cm-title" aria-describedby="cm-body" novalidate>
+    <div class="cm-hd"><h3 id="cm-title">Confirm</h3><button type="button" class="cm-x" id="cm-x" aria-label="Close">✕</button></div>
+    <div class="cm-bd"><div id="cm-body"></div>
+      <div id="cm-field" class="cf" style="display:none">
+        <label for="cm-input" id="cm-flabel">Reason</label>
+        <textarea id="cm-input" rows="3" maxlength="1000" aria-describedby="cm-ferr"></textarea>
+        <div id="cm-ferr" style="display:none;color:var(--bad-fg);font-size:12.5px;font-weight:600;margin-top:4px" role="alert">Enter a reason.</div>
+      </div>
+    </div>
+    <div class="cm-ft"><button type="button" class="cbtn" id="cm-cancel">Cancel</button><button type="submit" class="cbtn pri" id="cm-ok">Confirm</button></div>
+  </form>
+</div>
+
+<div id="mk-toast" role="status" style="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;display:none;z-index:200;max-width:90vw"></div>
+
+<script>
+/* ---------- Sample data (fields mirror offers / offer_items) ---------- */
+const OFFER = {number:'OFR-2026-000148', vatRate:12};
+const COMPANY = {name:'"MYLABEL TRADE" MChJ', addr:'Toshkent sh., Chilonzor tumani, Bunyodkor koʻchasi, 12-uy', stir:'305 123 456', bank:'"Kapitalbank" ATB', acc:'2020 8000 9051 2345 6001', mfo:'01158', phone:'+998 71 200 45 45', mail:'sales@mylabel.uz', web:'mylabel.uz'};
+const CLIENT = {name:'"SAMARQAND AGRO INVEST" MChJ', stir:'307 654 321', contact:'Dilshod Rahimov', phone:'+998 93 345 67 89'};
+const MANAGER = {name:'Aziza Karimova', phone:'+998 90 123 45 67', mail:'a.karimova@mylabel.uz'};
+const UNITS = {pcs:{uz:'dona',ru:'шт.',en:'pcs'}, box:{uz:'quti',ru:'кор.',en:'box'}, svc:{uz:'xizmat',ru:'усл.',en:'svc'}};
+const LINES = [
+  {sku:'W1A53A',   name:'Принтер лазерный HP LaserJet Pro M404dn', unit:'pcs', qty:2,  price:4850000, disc:0},
+  {sku:'CF259A',   name:'Картридж HP 59A (CF259A), оригинальный',   unit:'pcs', qty:10, price:1290000, disc:5},
+  {sku:'5951C007', name:'МФУ Canon i-SENSYS MF453dw',              unit:'pcs', qty:1,  price:7400000, disc:0},
+  {sku:'SC-A4-80', name:'Бумага A4 SvetoCopy 80 г/м², коробка 5 пачек', unit:'box', qty:20, price:285000, disc:0},
+  {sku:'SRV-INST', name:'Установка и настройка оборудования',      unit:'svc', qty:3,  price:150000,  disc:0},
+].map(l => { const gross = l.price*l.qty; const amount = Math.round(gross*(1-l.disc/100)); return {...l, gross, amount, vat:Math.round(amount*12/112)}; });
+const TOT = LINES.reduce((t,l)=>({gross:t.gross+l.gross, amount:t.amount+l.amount, vat:t.vat+l.vat}), {gross:0,amount:0,vat:0});
+
+const L = {
+  ru:{no:'№', dated:' от ', date:'18 октября 2026 г.', validUntil:'Действительно до', validDate:'1 ноября 2026 г.', supplier:'Поставщик', buyer:'Покупатель', stir:'ИНН (СТИР)', bank:'Банк', acc:'Р/с', mfo:'МФО', contact:'Контактное лицо', tel:'Тел.',
+      c:{n:'№', sku:'Артикул', name:'Наименование', unit:'Ед.', qty:'Кол-во', price:'Цена с НДС, сум', disc:'Скидка', sum:'Сумма с НДС, сум', vat:'в т.ч. НДС 12%'},
+      gross:'Сумма без скидки', discount:'Скидка', total:'Итого', vatLine:'в т.ч. НДС 12%', cur:'сум', words:'Сумма прописью', wordsVal:'Тридцать пять миллионов пятьсот пять тысяч сум', terms:['Условия оплаты','Сроки поставки','Гарантия'], manager:'Ваш менеджер', page:'Страница 1 из 1'},
+  uz:{no:'№', dated:', ', date:'2026-yil 18-oktabr', validUntil:'Amal qilish muddati', validDate:'2026-yil 1-noyabrgacha', supplier:'Yetkazib beruvchi', buyer:'Xaridor', stir:'STIR', bank:'Bank', acc:'H/r', mfo:'MFO', contact:'Masʼul shaxs', tel:'Tel.',
+      c:{n:'№', sku:'Artikul', name:'Nomi', unit:'Oʻlch.', qty:'Soni', price:'Narxi (QQS bilan), soʻm', disc:'Chegirma', sum:'Summa (QQS bilan), soʻm', vat:'shundan QQS 12%'},
+      gross:'Chegirmasiz summa', discount:'Chegirma', total:'Jami', vatLine:'shundan QQS 12%', cur:'soʻm', words:'Summa yozuvda', wordsVal:'Oʻttiz besh million besh yuz besh ming soʻm', terms:['Toʻlov shartlari','Yetkazib berish muddati','Kafolat'], manager:'Sizning menejeringiz', page:'1-bet / 1'},
+  en:{no:'No.', dated:' dated ', date:'18 October 2026', validUntil:'Valid until', validDate:'1 November 2026', supplier:'Supplier', buyer:'Buyer', stir:'TIN (STIR)', bank:'Bank', acc:'Account', mfo:'MFO', contact:'Contact person', tel:'Tel.',
+      c:{n:'#', sku:'SKU', name:'Description', unit:'Unit', qty:'Qty', price:'Price incl. VAT, UZS', disc:'Discount', sum:'Amount incl. VAT, UZS', vat:'incl. VAT 12%'},
+      gross:'Amount before discount', discount:'Discount', total:'Total', vatLine:'incl. VAT 12%', cur:'UZS', words:'Amount in words', wordsVal:'Thirty-five million five hundred five thousand UZS', terms:['Payment terms','Delivery','Warranty'], manager:'Your manager', page:'Page 1 of 1'},
+};
+
+const TPL = {
+  accent:'#1E3A8A',
+  cols:{sku:true, unit:true, discount:true, vat:true, manager:true, validity:true},
+  texts:{
+    uz:{title:'Tijorat taklifi', intro:'Hurmatli hamkor! Soʻrovingizga javoban quyidagi tovarlar va xizmatlarni yetkazib berishni taklif qilamiz. Narxlar QQS bilan koʻrsatilgan.', pay:'100% oldindan toʻlov, hisob-faktura sanasidan boshlab 5 bank kuni ichida.', delivery:'Toʻlovdan keyin 3–5 ish kuni. Toshkent shahri boʻylab yetkazib berish bepul.', warranty:'Printer va KFQ uchun 12 oy; kartridjlar uchun — ishlab chiqaruvchi kafolati.', position:'Direktor', footer:'Hamkorligingiz uchun rahmat! MYLABEL TRADE — ofis texnikasi va sarf materiallari.'},
+    ru:{title:'Коммерческое предложение', intro:'Уважаемые партнёры! В ответ на ваш запрос предлагаем поставку следующих товаров и услуг. Цены указаны с учётом НДС.', pay:'100% предоплата в течение 5 банковских дней с даты счёта-фактуры.', delivery:'3–5 рабочих дней после оплаты. Доставка по Ташкенту бесплатно.', warranty:'12 месяцев на принтеры и МФУ; на картриджи — гарантия производителя.', position:'Директор', footer:'Благодарим за сотрудничество! MYLABEL TRADE — офисная техника и расходные материалы.'},
+    en:{title:'Commercial offer', intro:'Dear partner, in response to your request we are pleased to offer the following goods and services. Prices include VAT.', pay:'100% prepayment within 5 banking days of the invoice date.', delivery:'3–5 working days after payment. Free delivery within Tashkent.', warranty:'12 months for printers and MFPs; manufacturer warranty for cartridges.', position:'Director', footer:'Thank you for your business! MYLABEL TRADE — office equipment and supplies.'},
+  },
+};
+
+const money = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+const logoSvg = a => `<svg width="150" height="42" viewBox="0 0 150 42" aria-label="Logo"><rect width="42" height="42" rx="9" fill="${a}"/><text x="21" y="27" text-anchor="middle" font-family="DejaVu Sans,Arial" font-weight="bold" font-size="15" fill="#fff">ML</text><text x="52" y="20" font-family="DejaVu Sans,Arial" font-weight="bold" font-size="14" fill="#111827">MYLABEL</text><text x="52" y="35" font-family="DejaVu Sans,Arial" font-size="10.5" letter-spacing="2" fill="#6b7280">TRADE</text></svg>`;
+const sigSvg = () => `<svg width="120" height="40" viewBox="0 0 120 40" aria-label="Signature"><path d="M6 30c10-18 16-22 18-14s-6 16 4 6 14-20 18-10-4 14 6 8 10-14 16-6 8 4 14-2 14-4 30-6" fill="none" stroke="#1d3a8f" stroke-width="2" stroke-linecap="round"/></svg>`;
+const stampSvg = () => `<svg width="88" height="88" viewBox="0 0 88 88" aria-label="Stamp" style="opacity:.85"><circle cx="44" cy="44" r="40" fill="none" stroke="#2f4fb5" stroke-width="2.5"/><circle cx="44" cy="44" r="29" fill="none" stroke="#2f4fb5" stroke-width="1.2"/><text x="44" y="41" text-anchor="middle" font-family="DejaVu Sans,Arial" font-size="9" font-weight="bold" fill="#2f4fb5">MYLABEL</text><text x="44" y="52" text-anchor="middle" font-family="DejaVu Sans,Arial" font-size="8" fill="#2f4fb5">TRADE MChJ</text><text x="44" y="14" text-anchor="middle" font-family="DejaVu Sans,Arial" font-size="6.5" fill="#2f4fb5">STIR 305123456</text><text x="44" y="80" text-anchor="middle" font-family="DejaVu Sans,Arial" font-size="6.5" fill="#2f4fb5">TOSHKENT</text></svg>`;
+
+/** The document. Tables only — this is the markup dompdf gets. */
+function renderDoc(lang, tpl, opts = {}) {
+  const t = L[lang], x = tpl.texts[lang], a = tpl.accent, c = tpl.cols;
+  const cols = ['n', c.sku && 'sku', 'name', c.unit && 'unit', 'qty', 'price', c.discount && 'disc', 'sum', c.vat && 'vat'].filter(Boolean);
+  const right = {qty:1, price:1, disc:1, sum:1, vat:1};
+  const cell = (k, l, i) => ({n:i+1, sku:esc(l.sku), name:esc(l.name), unit:UNITS[l.unit][lang], qty:l.qty, price:money(l.price), disc:l.disc ? l.disc+'%' : '—', sum:'<b>'+money(l.amount)+'</b>', vat:money(l.vat)})[k];
+  const showDisc = c.discount && TOT.gross !== TOT.amount;
+  return `<div class="doc">
+  <table><tr>
+    <td style="width:46%">${logoSvg(a)}</td>
+    <td class="d-co"><b>${esc(COMPANY.name)}</b><br>${t.tel} ${COMPANY.phone}<br>${COMPANY.mail} · ${COMPANY.web}</td>
+  </tr></table>
+  <div style="border-top:3px solid ${a};margin:10px 0 14px"></div>
+  <table><tr>
+    <td><div class="d-h1" style="color:${a}">${esc(x.title)}</div><div class="d-sub">${t.no} <b>${OFFER.number}</b>${t.dated}${t.date}</div></td>
+    ${c.validity ? `<td style="text-align:right;width:34%"><span class="d-valid" style="border-color:${a}">${t.validUntil}<br><b style="font-size:12.5px">${t.validDate}</b></span></td>` : ''}
+  </tr></table>
+  <table class="d-party" style="margin-top:14px"><tr>
+    <td style="width:50%"><div class="d-lbl">${t.supplier}</div><b>${esc(COMPANY.name)}</b><br>${esc(COMPANY.addr)}<br>${t.stir}: ${COMPANY.stir}<br>${t.bank}: ${esc(COMPANY.bank)}, ${t.mfo} ${COMPANY.mfo}<br>${t.acc}: ${COMPANY.acc}</td>
+    <td><div class="d-lbl">${t.buyer}</div><b>${esc(CLIENT.name)}</b><br>${t.stir}: ${CLIENT.stir}<br>${t.contact}: ${CLIENT.contact}<br>${t.tel} ${CLIENT.phone}</td>
+  </tr></table>
+  <p style="margin:14px 0 12px">${esc(x.intro)}</p>
+  <table class="d-lines">
+    <thead><tr>${cols.map(k => `<th style="background:${a}" class="${right[k]?'num':''}">${t.c[k]}</th>`).join('')}</tr></thead>
+    <tbody>${LINES.map((l,i) => `<tr class="${i%2?'z':''}">${cols.map(k => `<td class="${right[k]?'num':''}"${k==='n'?' style="width:20px"':''}>${cell(k,l,i)}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table>
+  <table style="margin-top:8px"><tr><td style="width:45%"></td><td>
+    <table class="d-tot">
+      ${showDisc ? `<tr><td>${t.gross}</td><td class="num">${money(TOT.gross)} ${t.cur}</td></tr><tr><td>${t.discount}</td><td class="num">−${money(TOT.gross-TOT.amount)} ${t.cur}</td></tr>` : ''}
+      <tr class="grand"><td style="border-color:${a};color:${a}">${t.total}</td><td class="num" style="border-color:${a};color:${a}">${money(TOT.amount)} ${t.cur}</td></tr>
+      <tr><td>${t.vatLine}</td><td class="num">${money(TOT.vat)} ${t.cur}</td></tr>
+    </table>
+  </td></tr></table>
+  ${opts.words !== false ? `<div class="d-words mk-sugg"><span class="mk-tag">Suggestion · not decided</span>${t.words}: <i>${t.wordsVal}</i></div>` : ''}
+  <table class="d-terms" style="margin-top:16px">
+    ${[x.pay, x.delivery, x.warranty].map((v,i) => `<tr><td style="width:30%;font-weight:bold">${t.terms[i]}</td><td>${esc(v || '—')}</td></tr>`).join('')}
+  </table>
+  ${c.manager ? `<p style="margin:12px 0 0">${t.manager}: <b>${MANAGER.name}</b>, ${MANAGER.phone}, ${MANAGER.mail}</p>` : ''}
+  <table style="margin-top:22px"><tr>
+    <td style="width:26%;vertical-align:bottom;padding-bottom:6px">${esc(x.position)}</td>
+    <td style="width:32%;border-bottom:1px solid #9ca3af;text-align:center;vertical-align:bottom">${sigSvg()}</td>
+    <td style="vertical-align:bottom;padding:0 0 6px 10px">${esc(tpl.signatory || 'Rustam Aliyev')}</td>
+    <td style="width:100px;text-align:right">${stampSvg()}</td>
+  </tr></table>
+  <table class="d-foot" style="margin-top:26px"><tr><td>${esc(x.footer)}</td><td style="text-align:right;white-space:nowrap">${t.page}</td></tr></table>
+</div>`;
+}
+
+/** Phone card layout (Uzbek). */
+function renderPhone(lang, atEnd) {
+  const t = L[lang], x = TPL.texts[lang];
+  const bar = `<div class="m-bar">
+      <button class="pbtn" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Chop etish</button>
+      <button class="pbtn" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>PDF</button>
+      <a class="pbtn solid" href="#s3"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Qabul qilish</a>
+    </div>`;
+  const head = `<div class="m-top pubhead"><div class="brand"><span class="mark">ML</span>MYLABEL TRADE</div></div>`;
+  const top = `
+    <div class="card">
+      <div class="muted" style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em">${x.title}</div>
+      <h1 class="m-h1">№ ${OFFER.number}</h1>
+      <div class="muted" style="margin-top:2px">${t.date}</div>
+      <div class="m-valid"><span class="dot" aria-hidden="true"></span>${t.validUntil}: <b>${t.validDate}</b> · yana 14 kun</div>
+      <div style="margin-top:12px;font-size:14.5px"><span class="muted">${t.buyer}:</span><br><b>${esc(CLIENT.name)}</b></div>
+    </div>
+    <div class="card" style="background:var(--primary-light);border-color:#C7D2FE">
+      <div class="kv"><span>${t.total}</span><b style="font-size:20px">${money(TOT.amount)} ${t.cur}</b></div>
+      <div class="kv" style="font-size:14px;padding:0"><span class="muted">${t.vatLine}</span><span class="muted">${money(TOT.vat)} ${t.cur}</span></div>
+    </div>
+    <p style="margin:2px 2px 0;font-size:15px;line-height:1.5">${esc(x.intro)}</p>
+    <div class="m-sec">Mahsulotlar (${LINES.length})</div>`;
+  const cards = renderLineTable(lang);
+  const end = `
+    <div class="card">
+      <div class="kv"><span class="muted">${t.gross}</span><span>${money(TOT.gross)} ${t.cur}</span></div>
+      <div class="kv"><span class="muted">${t.discount}</span><span style="color:#BE185D;font-weight:700">−${money(TOT.gross-TOT.amount)} ${t.cur}</span></div>
+      <div class="kv big"><span>${t.total}</span><span>${money(TOT.amount)} ${t.cur}</span></div>
+      <div class="kv" style="font-size:14px"><span class="muted">${t.vatLine}</span><span class="muted">${money(TOT.vat)} ${t.cur}</span></div>
+      <div class="mk-sugg" style="border-radius:8px;padding:6px 8px;margin-top:8px;font-size:13.5px"><span class="mk-tag">Suggestion</span>${t.words}: <i>${t.wordsVal}</i></div>
+    </div>
+    <details class="term" open><summary>${t.terms[0]}</summary><p>${esc(x.pay)}</p></details>
+    <details class="term"><summary>${t.terms[1]}</summary><p>${esc(x.delivery)}</p></details>
+    <details class="term"><summary>${t.terms[2]}</summary><p>${esc(x.warranty)}</p></details>
+    <div class="card">
+      <div class="muted" style="font-size:14px">${t.manager}</div>
+      <div style="font-weight:800;font-size:17px;margin:2px 0 1px">${MANAGER.name}</div>
+      <div class="muted" style="font-size:14.5px">${MANAGER.phone} · ${MANAGER.mail}</div>
+      <a class="pbtn" style="width:100%;margin-top:12px" href="tel:+998901234567">Qoʻngʻiroq qilish</a>
+    </div>
+    <div class="muted" style="font-size:13px;text-align:center;padding:4px 8px">${esc(COMPANY.name)} · ${t.stir} ${COMPANY.stir}<br>${esc(x.position)}: Rustam Aliyev</div>`;
+  return head + `<div class="m-body">${atEnd ? end : top + cards}</div>` + bar;
+}
+
+/** Narrow no-break space as thousands separator: compact, never wraps. */
+const moneyC = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const LT_HEAD = {
+  uz:{name:'Nomi', qty:'Soni', price:'Narxi', disc:'Cheg.', sum:'Summa', cap:'Narxlar QQS bilan, soʻmda'},
+  ru:{name:'Наименование', qty:'Кол.', price:'Цена', disc:'Ск.', sum:'Сумма', cap:'Цены с НДС, в сумах'},
+  en:{name:'Product', qty:'Qty', price:'Price', disc:'Disc.', sum:'Total', cap:'Prices incl. VAT, UZS'},
+};
+/** One row per line: name (SKU under it) · qty+unit · price · discount · total. Same component on phone and CRM. */
+function renderLineTable(lang, opts = {}) {
+  const h = LT_HEAD[lang];
+  return `<div class="lt-wrap"><table class="lt">
+    <colgroup><col><col style="width:46px"><col style="width:60px"><col style="width:32px"><col style="width:70px"></colgroup>
+    <thead><tr><th scope="col">${h.name}</th><th scope="col">${h.qty}</th><th scope="col">${h.price}</th><th scope="col">${h.disc}</th><th scope="col">${h.sum}</th></tr></thead>
+    <tbody>${LINES.map(l => `<tr>
+      <td><button type="button" class="nm" aria-expanded="false" title="${esc(l.name)}">${esc(l.name)}</button><div class="sk">${l.sku}</div></td>
+      <td>${l.qty} <span class="u">${UNITS[l.unit][lang]}</span></td>
+      <td>${moneyC(l.price)}</td>
+      <td>${l.disc ? `<span class="dc">${l.disc}%</span>` : '<span class="nd">—</span>'}</td>
+      <td class="tot">${moneyC(l.amount)}</td></tr>`).join('')}</tbody>
+  </table>${opts.total ? `<div class="lt-cap" style="display:flex;justify-content:space-between;font-size:13px;color:var(--ink)"><b>${opts.total}</b><b style="font-variant-numeric:tabular-nums">${moneyC(TOT.amount)}</b></div>` : ''}<div class="lt-cap">${h.cap}</div></div>`;
+}
+
+function renderCrmLines() {
+  const R = 'style="text-align:right;font-variant-numeric:tabular-nums"';
+  document.getElementById('crm-lines').innerHTML = `<thead><tr><th>SKU</th><th>Product</th><th ${R}>Qty</th><th ${R}>Price</th><th ${R}>Disc.</th><th ${R}>Total</th></tr></thead><tbody>${
+    LINES.map(l => `<tr><td style="font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--c-soft)">${l.sku}</td><td>${esc(l.name)}</td><td ${R}>${l.qty} ${UNITS[l.unit].en}</td><td ${R}>${money(l.price)}</td><td ${R}>${l.disc ? l.disc+'%' : '—'}</td><td ${R}><b>${money(l.amount)}</b></td></tr>`).join('')
+  }<tr><td colspan="5" style="text-align:right;font-weight:700">Total (incl. VAT 12%: ${money(TOT.vat)})</td><td ${R}><b>${money(TOT.amount)}</b></td></tr></tbody>`;
+  document.getElementById('crm-phone').innerHTML = `<div class="m-top" style="font-weight:700;font-family:ui-monospace,Consolas,monospace;font-size:14px">OFR-2026-000148 <span class="badge info" style="font-family:inherit">Sent</span></div>
+    <div class="m-body"><div class="m-sec">Lines (${LINES.length})</div>${renderLineTable('en', {total:'Total'})}</div>`;
+}
+
+/* ---------- Template editor (live preview) ---------- */
+const ED = JSON.parse(JSON.stringify(TPL));
+ED.signatory = 'Rustam Aliyev';
+let edLang = 'uz';
+const ACCENTS = ['#1E3A8A','#4F46E5','#0F766E','#B45309','#BE123C','#111827'];
+function renderPreview() {
+  const sheet = document.getElementById('doc-pv');
+  sheet.innerHTML = renderDoc(edLang, ED);
+  const frame = document.getElementById('pv-frame');
+  const avail = frame.parentElement.clientWidth - 36;
+  const scale = Math.min(1, avail / 794);
+  sheet.style.transform = `scale(${scale})`;
+  frame.style.width = (794*scale) + 'px';
+  frame.style.height = (sheet.offsetHeight*scale) + 'px';
+}
+function loadTexts() {
+  document.querySelectorAll('[data-k]').forEach(el => { el.value = ED.texts[edLang][el.dataset.k]; });
+}
+function initEditor() {
+  const sw = document.getElementById('t-swatches');
+  sw.innerHTML = ACCENTS.map(h => `<button type="button" style="background:${h}" aria-label="Accent ${h}" aria-pressed="${h===ED.accent}" data-h="${h}"></button>`).join('') + `<input type="text" id="t-hex" value="${ED.accent}" style="width:96px;min-height:34px" aria-label="Accent hex">`;
+  sw.addEventListener('click', e => {
+    const h = e.target.dataset && e.target.dataset.h; if (!h) return;
+    ED.accent = h; document.getElementById('t-hex').value = h;
+    sw.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.h === h));
+    renderPreview();
+  });
+  sw.addEventListener('input', e => { if (e.target.id === 't-hex' && /^#[0-9a-f]{6}$/i.test(e.target.value)) { ED.accent = e.target.value; renderPreview(); } });
+  document.getElementById('t-sig-box').innerHTML = sigSvg().replace('width="120" height="40"','width="84" height="30"');
+  document.getElementById('t-stamp-box').innerHTML = stampSvg().replace('width="88" height="88"','width="46" height="46"');
+  document.querySelectorAll('[data-col]').forEach(cb => cb.addEventListener('change', () => { ED.cols[cb.dataset.col] = cb.checked; renderPreview(); }));
+  document.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', () => { ED.texts[edLang][el.dataset.k] = el.value; renderPreview(); }));
+  document.getElementById('t-sname').addEventListener('input', e => { ED.signatory = e.target.value; renderPreview(); });
+  document.querySelectorAll('.ltabs button').forEach(b => b.addEventListener('click', () => {
+    edLang = b.dataset.lang;
+    document.querySelectorAll('.ltabs button').forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-selected', o === b); });
+    loadTexts(); renderPreview();
+  }));
+  loadTexts();
+}
+
+/* ---------- Screen 8: offers list + quick view ---------- */
+const QV_ROWS = [
+  {id:'01JAB7Q3M8K2ZP4XR9T6N1VWCE', number:'OFR-2026-000148', client:'"SAMARQAND AGRO INVEST" MChJ', contact:'Dilshod Rahimov', status:'sent', valid:'1 Nov 2026', created:'17 Oct 2026', sent:'18 Oct 2026, 11:05', lang:'Русский', tpl:'Standart', link:'k7Rm2xQp9WtL4bNa', ptype:'Diler'},
+  {id:'01JAB6H1C4D9EF2GH7JK3LMN0P', number:'OFR-2026-000147', client:'"TOSHKENT PRINT SERVIS" MChJ', contact:'Malika Usmonova', status:'draft', valid:'30 Oct 2026', created:'17 Oct 2026', sent:null, lang:'Oʻzbekcha', tpl:'Standart', link:null, ptype:''},
+  {id:'01JAB5R8S2T6UV4WX9YZ1AB3CD', number:'OFR-2026-000146', client:'"NAVOIY KON TEXNIKA" AJ', contact:'Sardor Ergashev', status:'accepted', valid:'25 Oct 2026', created:'14 Oct 2026', sent:'14 Oct 2026, 15:20', lang:'Русский', tpl:'Davlat xaridlari (tender)', link:'Qw3eR5tY7uI9oP2a', order:'ORD-2026-000091', ptype:'Dasturiy integrator'},
+  {id:'01JAB4E7F3G1HJ5KL8MN2PQ4RS', number:'OFR-2026-000145', client:'"FARGʻONA TEKSTIL" MChJ', contact:'Nodira Yusupova', status:'sent', ptype:'Diler', valid:'24 Oct 2026', created:'12 Oct 2026', sent:'12 Oct 2026, 10:12', lang:'Oʻzbekcha', tpl:'Standart', link:'Zx8cV6bN4mL2kJ0h'},
+  {id:'01JAB3T5U9VW1XY7ZA2BC6DE8F', number:'OFR-2026-000131', client:'"BUXORO DON MAHSULOTLARI" MChJ', contact:'Javlon Hamidov', status:'expired', valid:'10 Oct 2026', created:'1 Oct 2026', sent:'1 Oct 2026, 09:40', lang:'Русский', tpl:'Standart', link:'Pl9oK8iJ7uH6yG5t'},
+];
+const QV_BADGE = {draft:['muted','Draft'], sent:['info','Sent'], accepted:['ok','Accepted'], expired:['bad','Expired']};
+let qvLastRow = null;
+
+function qvPanel(r, inPhone) {
+  const [tone, label] = QV_BADGE[r.status];
+  const cmds = r.status === 'sent'
+    ? `<button class="cbtn pri full" type="button" data-act="create-order">Create order</button><button class="cbtn dng full" type="button" data-act="reject">✕ Reject</button>`
+    : r.status === 'draft' ? `<button class="cbtn pri full" type="button" data-act="send">Send to customer</button>`
+    : r.status === 'accepted' ? `<a class="cbtn full" href="#s8">Order ${r.order} →</a>` : '';
+  const link = r.link
+    ? `<label class="tgl" style="justify-content:flex-start;gap:8px;font-weight:600"><input type="checkbox" ${r.status==='expired'?'':'checked'}> Public</label>
+       <div style="display:flex;gap:6px"><input type="text" readonly value="https://mylabel.uz/offer/${r.link}" aria-label="Customer link" style="font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--c-bg);min-height:38px;border:1px solid var(--c-line);border-radius:9px;padding:0 9px;width:100%"><button class="cbtn" type="button" onclick="this.textContent='✓ Copied';setTimeout(()=>this.textContent='Copy',2500)">Copy</button></div>
+       ${r.status==='draft' ? '<div style="font-size:12px;color:var(--info-fg)">Link becomes active when the offer is sent.</div>' : r.status==='sent' ? '<button class="cbtn full" type="button" data-act="regen">Regenerate link</button>' : '<div style="font-size:12px;color:var(--c-soft)">The customer sees only the "no longer available" notice.</div>'}`
+    : `<button class="cbtn full" type="button">Generate link</button>${r.status==='draft' ? '<div style="font-size:12px;color:var(--c-soft)">Link becomes active when the offer is sent.</div>' : ''}`;
+  return `
+    <div class="hd"><b id="${inPhone?'qvp-title':'qv-title'}">${r.number}</b><span class="badge ${tone}">${label}</span>
+      <button class="qv-close" type="button" ${inPhone?'':'id="qv-close"'} aria-label="Close quick view">✕ Close</button></div>
+    <div class="sec">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="color:var(--c-soft)">Total incl. VAT</span><b style="font-size:18px;font-variant-numeric:tabular-nums">${money(TOT.amount)} UZS</b></div>
+      ${cmds}
+      <div class="grp">Customer document</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="cbtn" type="button">Print</button><button class="cbtn" type="button">Save as PDF</button></div>
+      <a class="cbtn full" href="#s7">Open full page →</a>
+    </div>
+    <div class="sec cf"><div class="grp" style="margin-top:0">Public link</div>${link}</div>
+    <div class="sec"><dl>
+      <dt>Client</dt><dd>${esc(r.client)}</dd><dt>Contact</dt><dd>${r.contact}</dd><dt>Manager</dt><dd>Aziza Karimova</dd>
+      <dt>Created</dt><dd>${r.created}</dd>${r.sent ? `<dt>Sent</dt><dd>${r.sent}</dd>` : ''}<dt>Valid until</dt><dd>${r.valid}</dd>
+      <dt>Language</dt><dd>${r.lang}</dd><dt>Template</dt><dd>${r.tpl}</dd>
+      <dt>Price type</dt><dd>${r.ptype === '' ? '<span class="badge warn">Not chosen — required</span>' : (r.ptype || 'Mijoz') + ' <span class="badge muted">Internal</span>'}</dd>
+    </dl></div>
+    <div class="sec" style="border-bottom:none"><div class="grp" style="margin-top:0">Lines (${LINES.length})</div>${renderLineTable('en', {total:'Total'})}</div>`;
+}
+function qvOpen(i, row) {
+  const r = QV_ROWS[i], host = document.getElementById('qv-host'), qv = document.getElementById('qv');
+  qvLastRow = row;
+  document.querySelectorAll('#qv-table tr.row').forEach(tr => { tr.classList.toggle('sel', tr === row); tr.setAttribute('aria-selected', tr === row); });
+  qv.innerHTML = qvPanel(r, false);
+  host.classList.add('open');
+  document.getElementById('qv-addr').innerHTML = `/crm/offers<b>?offer=${r.id}</b>`;
+  document.getElementById('qv-close').addEventListener('click', qvClose);
+  qv.focus({preventScroll:true});
+}
+function qvClose() {
+  const host = document.getElementById('qv-host');
+  if (!host.classList.contains('open')) { return; }
+  host.classList.remove('open');
+  document.querySelectorAll('#qv-table tr.row').forEach(tr => { tr.classList.remove('sel'); tr.setAttribute('aria-selected', 'false'); });
+  document.getElementById('qv-addr').textContent = '/crm/offers';
+  if (qvLastRow) { qvLastRow.querySelector('.rowlink').focus(); }
+}
+function initQuickView() {
+  const tb = document.querySelector('#qv-table tbody');
+  tb.innerHTML = QV_ROWS.map((r, i) => { const [tone, label] = QV_BADGE[r.status];
+    return `<tr class="row" data-i="${i}" aria-selected="false"><td><button class="rowlink" type="button" aria-controls="qv">${r.number}</button></td><td>${esc(r.client)}</td><td><span class="badge ${tone}">${label}</span></td><td>${r.valid}</td><td>Aziza Karimova</td><td style="text-align:right;font-variant-numeric:tabular-nums;font-weight:600">${money(TOT.amount)}</td></tr>`; }).join('');
+  tb.addEventListener('click', e => { const tr = e.target.closest('tr.row'); if (tr) { qvOpen(+tr.dataset.i, tr); } });
+  document.getElementById('qv-overlay').addEventListener('click', qvClose);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && location.hash === '#s8') { qvClose(); } });
+  document.getElementById('qv-phone').innerHTML = `<div class="qv">${qvPanel(QV_ROWS[0], true)}</div>`;
+}
+
+/* Tap a clamped name to see it in full (and its SKU); tap again to collapse. */
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest(".lt .nm"); if (!b) { return; }
+  const tr = b.closest("tr"); const open = tr.classList.toggle("full"); b.setAttribute("aria-expanded", open);
+});
+
+/* ---------- Misc ---------- */
+function mkToast(msg) {
+  const t = document.getElementById('mk-toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(mkToast.h); mkToast.h = setTimeout(() => t.style.display = 'none', 3200);
+}
+document.getElementById('copy-btn').addEventListener('click', e => {
+  const btn = e.currentTarget, url = document.getElementById('pl-url').value;
+  if (navigator.clipboard) { navigator.clipboard.writeText(url).catch(() => {}); }
+  btn.textContent = '✓ Copied';
+  document.getElementById('copy-toast').classList.add('show');
+  setTimeout(() => { btn.textContent = 'Copy'; document.getElementById('copy-toast').classList.remove('show'); }, 3000);
+});
+document.getElementById('pl-public').addEventListener('change', e => {
+  document.getElementById('pl-on').style.display = e.target.checked ? '' : 'none';
+  document.getElementById('pl-off').style.display = e.target.checked ? 'none' : '';
+});
+/* ---------- Confirmation modal (replaces every browser confirm()/alert()) ---------- */
+let modalReturn = null, modalOnConfirm = null;
+function openModal({title, body, confirmLabel, tone = 'pri', field = null, onConfirm}) {
+  const m = document.getElementById('cm');
+  modalReturn = document.activeElement; modalOnConfirm = onConfirm;
+  document.getElementById('cm-title').textContent = title;
+  document.getElementById('cm-body').innerHTML = body;
+  const f = document.getElementById('cm-field');
+  f.style.display = field ? '' : 'none';
+  if (field) {
+    document.getElementById('cm-flabel').textContent = field.label;
+    document.getElementById('cm-input').value = '';
+    document.getElementById('cm-ferr').style.display = 'none';
+  }
+  const ok = document.getElementById('cm-ok');
+  ok.textContent = confirmLabel; ok.className = 'cbtn ' + tone; ok.dataset.required = field && field.required ? '1' : '';
+  m.classList.add('open');
+  document.querySelectorAll('.screen, .mk-nav').forEach(el => el.inert = true);
+  (field ? document.getElementById('cm-input') : document.getElementById('cm-cancel')).focus();
+}
+function closeModal() {
+  document.getElementById('cm').classList.remove('open');
+  document.querySelectorAll('.screen, .mk-nav').forEach(el => el.inert = false);
+  if (modalReturn) { modalReturn.focus(); }
+}
+function initModal() {
+  document.getElementById('cm-cancel').addEventListener('click', closeModal);
+  document.getElementById('cm-x').addEventListener('click', closeModal);
+  document.getElementById('cm-ov').addEventListener('click', closeModal);
+  document.getElementById('cm').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); closeModal(); }
+    if (e.key === 'Tab') { /* keep focus inside */
+      const items = [...document.querySelectorAll('#cm .cm-box button, #cm .cm-box textarea, #cm .cm-box input')].filter(x => x.offsetParent !== null);
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  document.getElementById('cm-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const ok = document.getElementById('cm-ok'), input = document.getElementById('cm-input');
+    if (ok.dataset.required && !input.value.trim()) {
+      document.getElementById('cm-ferr').style.display = ''; input.setAttribute('aria-invalid', 'true'); input.focus(); return;
+    }
+    const cb = modalOnConfirm; closeModal(); if (cb) { cb(input.value.trim()); }
+  });
+}
+const SEND_CONTACTS = [
+  {name:'Dilshod Rahimov', role:'Supply manager', tg:true, phone:'+998 93 345 67 89', mail:'d.rahimov@sai.uz', def:true},
+  {name:'Kamola Saidova', role:'Accountant', tg:false, phone:'+998 97 210 11 22', mail:'buh@sai.uz'},
+  {name:'Bekzod Tursunov', role:'Owner', tg:true, phone:'+998 90 777 00 55', mail:''},
+];
+const ACTIONS = {
+  'send': () => openModal({
+    title: 'Send OFR-2026-000148 to the customer',
+    body: `<fieldset class="cm-fs"><legend>Recipient</legend>${SEND_CONTACTS.map((c, i) => `
+        <label class="cm-opt"><input type="radio" name="cm-to" ${c.def ? 'checked' : ''}>
+          <span><b>${c.name}</b> <span class="badge muted">${c.role}</span>${c.def ? ' <span class="badge info">Default</span>' : ''}
+          <span class="cm-soft" style="display:block;font-size:12.5px">${c.phone}${c.mail ? ' · ' + c.mail : ''}${c.tg ? ' · Telegram ✓' : ' · no Telegram'}</span></span></label>`).join('')}
+      </fieldset>
+      <fieldset class="cm-fs"><legend>Send via</legend>
+        <label class="cm-opt"><input type="radio" name="cm-via" checked><span><b>Telegram</b> <span class="cm-soft">— from our main profile's bot, with the offer link</span></span></label>
+        <label class="cm-opt"><input type="radio" name="cm-via"><span><b>Email</b> <span class="cm-soft">— PDF attached + link</span></span></label>
+        <label class="cm-opt"><input type="radio" name="cm-via"><span><b>Only mark as sent</b> <span class="cm-soft">— I'll send the link myself</span></span></label>
+      </fieldset>
+      <p class="cm-soft" style="margin:0">After sending, the offer is locked and its public link becomes active.</p>`,
+    confirmLabel: 'Send offer', onConfirm: () => mkToast('Offer sent to Dilshod Rahimov via Telegram. Status: Sent.'),
+  }),
+  'create-order': () => openModal({
+    title: 'Create an order from OFR-2026-000148?',
+    body: `<p>The offer becomes <b>Accepted</b> and an order is created with its 5 lines and prices.</p>
+           <div class="cm-sum"><span>Order total</span><b>${money(TOT.amount)} UZS</b></div>
+           <p class="cm-soft">You'll be taken to the new order. This can't be undone from the offer.</p>`,
+    confirmLabel: 'Create order', onConfirm: () => mkToast('Order ORD-2026-000092 created. Opening the order…'),
+  }),
+  'reject': () => openModal({
+    title: 'Reject OFR-2026-000148?',
+    body: `<p>The offer becomes <b>Rejected</b>. The customer link shows only "This offer is no longer available".</p>`,
+    field: {label: 'Reason (required)', required: true}, confirmLabel: 'Reject offer', tone: 'dng-solid',
+    onConfirm: reason => mkToast('Offer rejected. Reason saved: ' + reason),
+  }),
+  'regen': () => openModal({
+    title: 'Regenerate the customer link?',
+    body: `<p>The current link <b>stops working immediately</b>. Anyone who has it will see "page not found".</p><p class="cm-soft">You'll need to send the new link to the customer.</p>`,
+    confirmLabel: 'Regenerate link', tone: 'dng-solid',
+    onConfirm: () => {
+      const abc = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = ''; for (let i = 0; i < 16; i++) { code += abc[Math.floor(Math.random()*abc.length)]; }
+      const url = document.getElementById('pl-url'); if (url) { url.value = 'https://mylabel.uz/offer/' + code; }
+      mkToast('New link generated. The old link no longer works.');
+    },
+  }),
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-act]'); if (b && ACTIONS[b.dataset.act]) { ACTIONS[b.dataset.act](); }
+});
+(() => { /* price type change → re-price confirmation */
+  const sel = document.getElementById('f-ptype'); let prev = sel.selectedIndex;
+  sel.addEventListener('change', () => {
+    const next = sel.selectedIndex, name = sel.options[next].text.replace(/ — .*/, '');
+    sel.selectedIndex = prev;
+    openModal({
+      title: `Re-price lines with "${name}"?`,
+      body: `<p><b>4 lines</b> get the ${name} price from 1C.</p><p class="cm-soft">1 line with a manual price and lines from a price agreement stay as they are. The total is recalculated.</p>`,
+      confirmLabel: 'Re-price lines', onConfirm: () => { sel.selectedIndex = next; prev = next; mkToast('Lines re-priced with ' + name + '.'); },
+    });
+  });
+})();
+function show() {
+  const id = (location.hash || '#s1').slice(1);
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  document.querySelectorAll('.mk-nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#'+id));
+  if (id === 's6') renderPreview();
+  window.scrollTo(0, 0);
+}
+
+document.getElementById('doc-ru').innerHTML = renderDoc('ru', TPL);
+document.getElementById('doc-uz').innerHTML = renderDoc('uz', TPL);
+document.getElementById('phone-uz').innerHTML = renderPhone('uz', false);
+document.getElementById('phone-uz-end').innerHTML = renderPhone('uz', true);
+renderCrmLines();
+initEditor();
+initQuickView();
+initModal();
+window.addEventListener('hashchange', show);
+window.addEventListener('resize', () => { if (location.hash === '#s6') renderPreview(); });
+show();
+</script>
+</body>
+</html>
