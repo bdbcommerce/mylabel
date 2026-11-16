@@ -1802,17 +1802,17 @@ class SampleDataSeeder extends Seeder
         ]);
         $this->outgoingPayment($invoice1, (float) $invoice1->total);
 
-        // PO2: import from Dubai in USD, partially received, invoiced at 0% VAT (import VAT is paid at customs), 50% prepaid.
-        // PO, invoice and payment each carry their own CBU rate on their own date; the gap is an FX gain/loss.
+        // PO2: import from Dubai, partially received, invoiced at 0% VAT (import VAT is paid at customs), 50% prepaid.
+        // In sums like every PO in S12 (user, 2026-11-16, D1: foreign-currency POs come in a later session).
         $po2 = $this->purchaseOrder('gos', [PurchaseOrderStatus::Draft, PurchaseOrderStatus::PendingApproval, PurchaseOrderStatus::Approved, PurchaseOrderStatus::Sent, PurchaseOrderStatus::PartiallyReceived], [
-            ['99-065A101-00LF00', 4, 190.00, ['vat_rate' => 0]], ['ML-TE-5840-700', 2000, 1.90, ['vat_rate' => 0]],
-        ], approvedByAdmin: true, currency: 'USD', exchangeRate: 12_650.00);
+            ['99-065A101-00LF00', 4, 2_403_500, ['vat_rate' => 0]], ['ML-TE-5840-700', 2000, 24_035, ['vat_rate' => 0]],
+        ], approvedByAdmin: true);
         $receipt2 = $this->goodsReceipt($po2, [GoodsReceiptStatus::Draft, GoodsReceiptStatus::Posted], now()->subDays(8), [[0, 2, 0, null], [1, 2000, 0, null]]);
         $this->registerSerials($receipt2, '99-065A101-00LF00', ['LVX4Z00871', 'LVX4Z00872']);
         $invoice2 = $this->supplierInvoice($po2, $receipt2, [SupplierInvoiceStatus::New, SupplierInvoiceStatus::Matched, SupplierInvoiceStatus::Approved, SupplierInvoiceStatus::PartiallyPaid], 'GOS-INV-26-0198', SupplierInvoiceSource::Manual, [
-            [0, 2, 190.00, MatchState::Matched, ['vat_rate' => 0]], [1, 2000, 1.90, MatchState::Matched, ['vat_rate' => 0]],
-        ], currency: 'USD', exchangeRate: 12_680.00);
-        $this->outgoingPayment($invoice2, DocumentTotals::wholeSum((float) $invoice2->total / 2), currency: 'USD', exchangeRate: 12_710.00);
+            [0, 2, 2_403_500, MatchState::Matched, ['vat_rate' => 0]], [1, 2000, 24_035, MatchState::Matched, ['vat_rate' => 0]],
+        ]);
+        $this->outgoingPayment($invoice2, DocumentTotals::wholeSum((float) $invoice2->total / 2));
 
         // PO3: above threshold, waiting for admin approval; the industrial printer is bought for order E (back-to-back).
         $backorderLine = $this->orders['E']->items->firstWhere('sku', 'ZT41142-T0E0000Z');
@@ -3398,33 +3398,78 @@ class SampleDataSeeder extends Seeder
     }
 
     /**
+     * A sample PO walked through $statuses with the workflow's fields and history (S12): submitted, approved by the
+     * admin (above the threshold) or automatically, sent, cancelled; UZS only (D1); approved ones are already in 1C.
+     *
      * @param  list<PurchaseOrderStatus>  $statuses
      * @param  list<array{0: string, 1: int|float, 2: int|float, 3?: array<string, mixed>}>  $lines
      */
-    private function purchaseOrder(string $supplierKey, array $statuses, array $lines, bool $approvedByAdmin = false, string $currency = 'UZS', float $exchangeRate = 1): PurchaseOrder
+    private function purchaseOrder(string $supplierKey, array $statuses, array $lines, bool $approvedByAdmin = false): PurchaseOrder
     {
         $purchaser = $this->staff['purchase-manager'];
-        $isApproved = in_array(PurchaseOrderStatus::Approved, $statuses, true);
+        $supplier = $this->companies[$supplierKey];
+        $startedAt = now()->subDays(20);
+        $at = fn (PurchaseOrderStatus $status): CarbonInterface => $startedAt->copy()->addHours(array_search($status, $statuses, true) * 20);
+        $has = fn (PurchaseOrderStatus $status): bool => in_array($status, $statuses, true);
+        $isApproved = $has(PurchaseOrderStatus::Approved);
+        $submitted = $has(PurchaseOrderStatus::PendingApproval) || $isApproved;
+        $cancelled = end($statuses) === PurchaseOrderStatus::Cancelled;
+        $inOneC = $isApproved && ! $cancelled;
 
         $purchaseOrder = PurchaseOrder::factory()->create([
             'status' => end($statuses),
-            'company_id' => $this->companies[$supplierKey]->id,
+            'company_id' => $supplier->id,
+            'manager_id' => $purchaser->id,
             'created_by' => $purchaser->id,
             'warehouse_id' => $this->warehouse->id,
             'expected_at' => now()->addDays(7),
+            'language' => $supplier->is_foreign ? 'ru' : 'uz',
+            'submitted_by' => $submitted ? $purchaser->id : null,
+            'submitted_at' => $submitted ? $at($has(PurchaseOrderStatus::PendingApproval) ? PurchaseOrderStatus::PendingApproval : PurchaseOrderStatus::Approved) : null,
             'approved_by' => $isApproved && $approvedByAdmin ? $this->admin?->id : null,
-            'approved_at' => $isApproved ? now()->subDays(18) : null,
+            'approved_at' => $isApproved ? $at(PurchaseOrderStatus::Approved) : null,
+            'sent_at' => $has(PurchaseOrderStatus::Sent) ? $at(PurchaseOrderStatus::Sent) : null,
+            'cancelled_at' => $cancelled ? $at(PurchaseOrderStatus::Cancelled) : null,
+            'cancelled_by' => $cancelled ? $purchaser->id : null,
             'supplier_ref' => $isApproved ? fake()->numerify('ZK-####') : null,
-            'currency' => $currency,
-            'exchange_rate' => $exchangeRate,
-            'exchange_rate_date' => $currency !== 'UZS' ? now()->subDays(20) : null,
-            'notes' => $currency !== 'UZS' ? "Import: Jebel Ali → Toshkent, kurs {$exchangeRate} UZS/{$currency}." : null,
+            'currency' => 'UZS',
+            'exchange_rate' => null,
+            'exchange_rate_date' => null,
+            'notes' => $supplier->is_foreign ? 'Import: Jebel Ali → Toshkent, bojxona rasmiylashtiruvi broker orqali.' : null,
+            'external_1c_id' => $inOneC ? (string) Str::uuid() : null,
+            'external_1c_number' => $inOneC ? fake()->numerify('ZP-#####') : null,
+            'sync_state' => $inOneC ? SyncState::Synced : null,
+            'synced_at' => $inOneC ? $at(PurchaseOrderStatus::Approved)->copy()->addMinutes(5) : null,
+            'sync_version' => $isApproved ? 1 : 0,
+            'synced_version' => $inOneC ? 1 : null,
         ]);
 
         $this->addLines($purchaseOrder, 'items', $lines);
-        $this->recordHistory($purchaseOrder, $statuses, $purchaser, now()->subDays(20));
 
-        return $purchaseOrder;
+        $from = null;
+
+        foreach ($statuses as $status) {
+            [$user, $event, $comment] = match ($status) {
+                PurchaseOrderStatus::PendingApproval => [$purchaser, DocumentHistoryEvent::SubmittedForApproval, null],
+                PurchaseOrderStatus::Approved => $approvedByAdmin ? [$this->admin, DocumentHistoryEvent::Approved, null] : [$purchaser, DocumentHistoryEvent::AutoApproved, null],
+                PurchaseOrderStatus::PartiallyReceived, PurchaseOrderStatus::Received => [null, null, null],
+                PurchaseOrderStatus::Cancelled => [$purchaser, null, 'Taʼminotchi narxni oshirdi, boshqa taʼminotchidan olamiz.'],
+                default => [$purchaser, null, null],
+            };
+
+            $purchaseOrder->statusHistory()->forceCreate([
+                'from_status' => $from,
+                'to_status' => $status->value,
+                'event' => $event,
+                'user_id' => $user?->id,
+                'source' => $user === null ? StatusChangeSource::System : StatusChangeSource::User,
+                'comment' => $comment,
+                'created_at' => $at($status),
+            ]);
+            $from = $status->value;
+        }
+
+        return $purchaseOrder->load('items');
     }
 
     /**

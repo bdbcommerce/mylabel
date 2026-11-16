@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Services\Companies\CompanyHistory;
 use App\Services\OneC\OfferSync;
 use App\Services\OneC\OneCException;
+use App\Services\OneC\PurchaseOrderSync;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -70,6 +71,8 @@ class CompanyCreatePusher extends OutboundPusher
         app(CompanyHistory::class)->event($record, DocumentHistoryEvent::LinkedToOneC, null, meta: ['external_1c_id' => (string) $externalId], source: StatusChangeSource::OneC);
         // Website offers waiting for this company in 1C (S4 QA D1) go now.
         app(OfferSync::class)->companyReady($record->id);
+        // Purchase orders waiting for this supplier in 1C (S12 G27) go now.
+        app(PurchaseOrderSync::class)->companyReady($record->id);
 
         return 'created';
     }

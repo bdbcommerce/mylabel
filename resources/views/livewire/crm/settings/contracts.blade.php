@@ -136,6 +136,24 @@
                 </ul>
             </section>
 
+            <section class="overflow-hidden rounded-[14px] border border-line bg-white" aria-labelledby="po-threshold-title" data-po-threshold-card>
+                <div class="border-b border-line px-4 py-3.5 sm:px-4.5">
+                    <h2 id="po-threshold-title" class="text-[15px] font-bold">{{ __('purchase_orders.settings.title') }}</h2>
+                    <p class="mt-0.5 text-[12.5px] text-ink-soft">{{ __('purchase_orders.settings.intro') }}</p>
+                </div>
+                <div class="px-4 py-4 sm:px-4.5">
+                    <label for="po-threshold" class="mb-1 block text-sm font-semibold sm:text-[12.5px]">{{ __('purchase_orders.settings.label') }}</label>
+                    <input id="po-threshold" type="text" inputmode="numeric" wire:model.live.debounce.300ms="threshold" maxlength="24" autocomplete="off"
+                           aria-describedby="po-threshold-hint{{ $errors->has('threshold') ? ' po-threshold-error' : '' }}" @if ($errors->has('threshold')) aria-invalid="true" @endif
+                           class="{{ $inputClass }} max-w-60 tabular-nums">
+                    <p id="po-threshold-hint" class="mt-1 text-[12.5px] text-ink-soft">{{ __('purchase_orders.settings.hint') }}</p>
+                    @error('threshold') <p id="po-threshold-error" class="mt-1 text-[12.5px] font-semibold text-bad-fg" role="alert">{{ $message }}</p> @enderror
+                    @if (trim($threshold) === '')
+                        <p class="mt-1 rounded-lg bg-warn-bg px-3 py-2 text-[12.5px] text-warn-fg" data-po-threshold-empty>{{ __('purchase_orders.settings.empty') }}</p>
+                    @endif
+                </div>
+            </section>
+
             <div @class(['fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(15,23,42,.08)]', 'hidden' => ! $dirty])
                  data-save-bar data-dirty="{{ $dirty ? 'true' : 'false' }}">
                 <div class="mx-auto flex max-w-3xl flex-wrap items-center justify-end gap-2">

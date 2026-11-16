@@ -25,7 +25,9 @@ class PurchaseOrderFactory extends Factory
             'status' => PurchaseOrderStatus::Draft,
             'company_id' => Company::factory()->supplier(),
             'currency' => 'UZS',
-            'exchange_rate' => 1,
+            // UZS: no rate (S12 C1).
+            'exchange_rate' => null,
+            'language' => 'uz',
             'expected_at' => now()->addWeek(),
         ];
     }
@@ -71,7 +73,8 @@ class PurchaseOrderFactory extends Factory
     }
 
     /**
-     * An import PO in a foreign currency, with its own rate to UZS on its own rate date.
+     * An import PO in a foreign currency, with its own rate to UZS on its own rate date. Schema-level only: the
+     * workflow refuses non-UZS purchase orders in S12 (D1).
      */
     public function imported(string $currency = 'USD', float $exchangeRate = 12650): static
     {

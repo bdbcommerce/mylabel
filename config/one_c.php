@@ -240,7 +240,10 @@ return [
             'response_number_path' => null,
         ],
 
-        // 8a. Purchase orders (CRM → 1C; direction TODO in the template).
+        // 8a. Purchase orders (CRM → 1C, S12 G27): created in 1C on approval with their lines (1C returns its id /
+        // number); after a re-approval the whole document again through 'update' (path may hold {external_1c_id}).
+        // Idempotency key purchase_order:{id}:v{n}. Statuses, cancel and close are never sent (G28). Configured =
+        // method + path filled; until then POs simply stay waiting.
         'purchase_orders' => [
             'method' => null,
             'path' => null,
@@ -250,7 +253,7 @@ return [
             'line_fields' => [],
             'response_id_path' => null,
             'response_number_path' => null,
-            'status' => ['method' => null, 'path' => null, 'fields' => []],
+            'update' => ['method' => null, 'path' => null],
         ],
 
         // 8b. Goods receipts (CRM → 1C): 1C posts them and sends the stock back through the stock sync.
@@ -266,7 +269,7 @@ return [
             'status' => ['method' => null, 'path' => null, 'fields' => []],
         ],
 
-        // 8c. Supplier invoices (CRM → 1C; direction TODO in the template).
+        // 8c. Supplier invoices (CRM → 1C).
         'supplier_invoices' => [
             'method' => null,
             'path' => null,

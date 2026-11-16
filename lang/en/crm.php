@@ -307,6 +307,11 @@ return [
             'reviewed' => 'Marked reviewed',
             'changed_1c' => 'Changed in 1C',
             'payer_resolved' => 'Payer identified',
+            'submitted_for_approval' => 'Submitted for approval',
+            'auto_approved' => 'Approved automatically (below the threshold)',
+            'approved' => 'Approved',
+            'self_approved' => 'Approved by its own author (sole admin)',
+            'withdrawn' => 'Withdrawn from approval',
         ],
         'panel' => [
             'label' => 'Document details and actions',

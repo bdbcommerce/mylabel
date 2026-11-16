@@ -28,9 +28,12 @@ return new class extends Migration
             $table->decimal('line_total', 15, 2)->default(0);
             // VAT contained in line_total: line_total × vat_rate / (100 + vat_rate), rounded per line. Frozen so vat_total is reproducible.
             $table->decimal('vat_amount', 15, 2)->default(0);
-            // Back-to-back link: the client order line this was bought for.
+            // Back-to-back link: the client order line this was bought for. Not used in S12 (G33); never sent to 1C.
             $table->foreignId('order_item_id')->nullable()->constrained()->nullOnDelete();
             $table->timestamps();
+
+            // One line per product (S12 G8): the same product again raises that line's qty.
+            $table->unique(['purchase_order_id', 'product_id'], 'purchase_order_items_product_unique');
         });
     }
 

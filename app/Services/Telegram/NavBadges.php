@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\PriceAgreement;
 use App\Models\User;
 use App\Services\Documents\InvoiceBilling;
+use App\Services\Documents\PurchaseOrderWorkflow;
 use App\Services\Leads\LeadQuery;
 
 /**
@@ -65,6 +66,12 @@ class NavBadges
         // Price agreements waiting for activation (S8 Q6): only for those who activate them (admins).
         if ($user->can('price-agreements.activate')) {
             $badges['price-agreements'] = PriceAgreement::query()->waiting()->count();
+        }
+
+        // Purchase orders waiting for approval (S12 G14): only for those who approve them (admins). No sidebar item
+        // shows it until the PO screens are built.
+        if ($user->can('purchase-orders.approve')) {
+            $badges['purchase-orders'] = PurchaseOrderWorkflow::pendingApprovalCount($user);
         }
 
         return array_filter($badges);

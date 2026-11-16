@@ -339,27 +339,39 @@ class SampleDataSeederTest extends TestCase
         $this->assertTrue(Company::where('is_client', true)->where('is_supplier', true)->exists());
     }
 
-    public function test_it_seeds_an_import_purchase_order_in_usd_with_matching_invoice_and_payment(): void
+    public function test_purchase_orders_are_in_sums_only_including_the_import_one(): void
     {
-        $importOrder = PurchaseOrder::where('currency', 'USD')->sole();
+        // S12 D1 (user, 2026-11-16): UZS only; the import from Dubai is a sums PO with its invoice and payment in sums.
+        $this->assertSame(['UZS'], PurchaseOrder::distinct()->pluck('currency')->all());
+        $this->assertSame(0, PurchaseOrder::whereNotNull('exchange_rate')->orWhereNotNull('exchange_rate_date')->count());
+
+        $importOrder = PurchaseOrder::whereHas('company', fn ($query) => $query->where('is_foreign', true))->sole();
         $invoice = SupplierInvoice::where('purchase_order_id', $importOrder->id)->sole();
         $payment = $invoice->payments()->sole();
 
-        $this->assertSame('USD', $invoice->currency);
-        $this->assertSame('USD', $payment->currency);
+        $this->assertSame('ru', $importOrder->language);
+        $this->assertSame('UZS', $invoice->currency);
+        $this->assertSame('UZS', $payment->currency);
         $this->assertSame(PaymentDirection::Outgoing, $payment->direction);
-
-        foreach (['purchase order' => $importOrder, 'supplier invoice' => $invoice, 'payment' => $payment] as $label => $document) {
-            $this->assertGreaterThan(1, (float) $document->exchange_rate, "The {$label} has no exchange rate of its own.");
-            $this->assertNotNull($document->exchange_rate_date, "The {$label} has no exchange rate date.");
-        }
-
-        $this->assertCount(3, collect([$importOrder, $invoice, $payment])->pluck('exchange_rate')->unique(), 'Each document records its own rate.');
-        $this->assertTrue($importOrder->exchange_rate_date->lt($invoice->exchange_rate_date));
-        $this->assertTrue($invoice->exchange_rate_date->lt($payment->exchange_rate_date));
-        $this->assertNull(PurchaseOrder::where('currency', 'UZS')->first()->exchange_rate_date);
+        $this->assertSame(0.0, (float) $importOrder->vat_total);
         $this->assertNotEmpty($importOrder->goodsReceipts);
         $this->assertSame(['UZS'], Order::distinct()->pluck('currency')->all());
+    }
+
+    public function test_purchase_orders_carry_the_workflow_fields_and_history(): void
+    {
+        $approved = PurchaseOrder::whereNotNull('approved_at')->get();
+
+        $this->assertNotEmpty($approved);
+        $approved->each(function (PurchaseOrder $purchaseOrder): void {
+            $this->assertNotNull($purchaseOrder->submitted_by, "{$purchaseOrder->number} has no submitter.");
+            $this->assertNotSame($purchaseOrder->approved_by, $purchaseOrder->created_by, "{$purchaseOrder->number} was approved by its creator.");
+            $this->assertTrue($purchaseOrder->statusHistory()->whereIn('event', ['approved', 'auto_approved'])->exists(), "{$purchaseOrder->number} has no approval history.");
+        });
+
+        $this->assertTrue(PurchaseOrder::where('status', 'cancelled')->whereNotNull('cancelled_at')->whereNull('external_1c_id')->exists());
+        $this->assertTrue(PurchaseOrder::where('status', 'sent')->whereNotNull('sent_at')->where('sync_state', 'synced')->whereNotNull('external_1c_id')->exists());
+        $this->assertTrue(PurchaseOrder::where('status', 'pending_approval')->whereNull('approved_at')->whereNull('external_1c_id')->exists());
     }
 
     public function test_catalog_has_prices_stock_compatibility_and_serials(): void
@@ -460,7 +472,7 @@ class SampleDataSeederTest extends TestCase
         $this->assertNotEmpty($autoApproved, 'No auto-approved purchase order under the threshold.');
         $autoApproved->each(fn (PurchaseOrder $purchaseOrder) => $this->assertLessThanOrEqual(
             $threshold,
-            (float) $purchaseOrder->total * (float) $purchaseOrder->exchange_rate,
+            (float) $purchaseOrder->total,
             "{$purchaseOrder->number} is above the threshold but has no approver.",
         ));
     }

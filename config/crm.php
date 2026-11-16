@@ -77,6 +77,16 @@ return [
     */
     'bank_numbers_visible_to' => ['admin', 'finance', 'purchase-manager'],
 
+    /*
+    | Purchase orders (S12, user 2026-11-16). Prices, line amounts and totals (our cost) only for these roles (D2);
+    | every other role with purchase-orders.view sees POs without money (PurchaseOrderPolicy::viewMoney,
+    | PurchaseOrderView). No own-records scope on POs. Currencies: UZS only in S12 (D1).
+    */
+    'purchase_orders' => [
+        'money_visible_to' => ['admin', 'purchase-manager', 'finance'],
+        'currencies' => ['UZS'],
+    ],
+
     'groups' => [
         'overview' => ['dashboard'],
         'leads' => ['leads'],

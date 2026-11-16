@@ -17,13 +17,16 @@ use Illuminate\Database\Eloquent\Model;
 class StatusRecorder
 {
     /**
+     * $event names a status change whose plain from → to says too little (e.g. a purchase order auto-approved).
+     *
      * @param  array<string, mixed>|null  $meta
      */
-    public function record(Model $document, ?BackedEnum $from, BackedEnum $to, ?User $user, ?string $comment = null, ?StatusChangeSource $source = null, ?array $meta = null): DocumentStatusHistory
+    public function record(Model $document, ?BackedEnum $from, BackedEnum $to, ?User $user, ?string $comment = null, ?StatusChangeSource $source = null, ?array $meta = null, ?DocumentHistoryEvent $event = null): DocumentStatusHistory
     {
         return $document->statusHistory()->create([
             'from_status' => $from?->value,
             'to_status' => $to->value,
+            'event' => $event,
             'user_id' => $user?->id,
             'source' => $source ?? self::defaultSource($user),
             'comment' => $comment,

@@ -8,6 +8,7 @@ use App\Services\OneC\Handlers;
 use App\Services\OneC\InvoiceSync;
 use App\Services\OneC\OfferSync;
 use App\Services\OneC\OneCClient;
+use App\Services\OneC\PurchaseOrderSync;
 use App\Services\OneC\RefundSync;
 
 /**
@@ -72,6 +73,7 @@ enum OneCSyncType: string
             self::Deliveries => DeliverySync::hasDue(),
             self::ClientInvoices => InvoiceSync::hasDue(),
             self::Refunds => RefundSync::hasDue(),
+            self::PurchaseOrders => PurchaseOrderSync::hasDue(),
             default => true,
         };
     }
@@ -88,6 +90,7 @@ enum OneCSyncType: string
             self::Deliveries => 'deliveries.push',
             self::ClientInvoices => 'client_invoices.push',
             self::Refunds => 'refunds.push',
+            self::PurchaseOrders => 'purchase_orders.push',
             default => $this->operation(),
         };
     }
@@ -142,7 +145,8 @@ enum OneCSyncType: string
      * Cron expression of the scheduled run (routes/console.php), or null when it only runs on demand / per record.
      * Reference data daily, stock every 15 min, prices hourly, products/companies/payments every 30 min,
      * outbound documents every 5 min (picks up what failed or changed since its last push), offers every minute but only
-     * while an unsynced offer's back-off has passed (hasWork()); contracts, shipments (deliveries) and client invoices the same way.
+     * while an unsynced offer's back-off has passed (hasWork()); contracts, shipments (deliveries), client invoices, refunds and
+     * purchase orders (S12) the same way.
      */
     public function schedule(): ?string
     {
@@ -152,8 +156,8 @@ enum OneCSyncType: string
             self::Products, self::Companies, self::Payments => '*/30 * * * *',
             self::Prices => '5 * * * *',
             self::Stock => '*/15 * * * *',
-            self::Orders, self::PurchaseOrders, self::GoodsReceipts, self::SupplierInvoices => '*/5 * * * *',
-            self::Offers, self::SalesContracts, self::Deliveries, self::ClientInvoices, self::Refunds => '* * * * *',
+            self::Orders, self::GoodsReceipts, self::SupplierInvoices => '*/5 * * * *',
+            self::Offers, self::SalesContracts, self::Deliveries, self::ClientInvoices, self::Refunds, self::PurchaseOrders => '* * * * *',
             self::CompanyCreate => null,
         };
     }

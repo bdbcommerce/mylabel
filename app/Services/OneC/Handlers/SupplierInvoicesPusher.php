@@ -5,7 +5,7 @@ namespace App\Services\OneC\Handlers;
 use App\Models\SupplierInvoice;
 
 /**
- * Supplier invoices to 1C once finance approves them, then their status changes. Direction is TODO in the template (assumed CRM to 1C).
+ * Supplier invoices to 1C once finance approves them, then their status changes. CRM → 1C (`.claude/integrations/1c-api.md` §8).
  */
 class SupplierInvoicesPusher extends DocumentPusher
 {

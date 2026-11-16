@@ -61,6 +61,16 @@ enum DocumentHistoryEvent: string
     case ChangedInOneC = 'changed_1c';
     case PayerResolved = 'payer_resolved';
 
+    // Purchase orders (S12 G37), set on the status rows themselves: draft → pending_approval (submitted_for_approval),
+    // draft → approved under the threshold (auto_approved), pending_approval → approved by an admin (approved, or
+    // self_approved for a sole admin's own PO, D3), pending_approval → draft by the creator (withdrawn). Returned and
+    // reopened (above) are reused; lines_changed marks line edits of a PO that was submitted before.
+    case SubmittedForApproval = 'submitted_for_approval';
+    case AutoApproved = 'auto_approved';
+    case Approved = 'approved';
+    case SelfApproved = 'self_approved';
+    case Withdrawn = 'withdrawn';
+
     public function label(): string
     {
         return __("crm.documents.events.{$this->value}");

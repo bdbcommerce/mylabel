@@ -307,6 +307,11 @@ return [
             'reviewed' => 'Koʻrib chiqildi',
             'changed_1c' => '1C da oʻzgardi',
             'payer_resolved' => 'Toʻlovchi aniqlandi',
+            'submitted_for_approval' => 'Tasdiqlashga yuborildi',
+            'auto_approved' => 'Avtomatik tasdiqlandi (chegaradan past)',
+            'approved' => 'Tasdiqlandi',
+            'self_approved' => 'Muallifning oʻzi tasdiqladi (yagona admin)',
+            'withdrawn' => 'Tasdiqlashdan qaytarib olindi',
         ],
         'panel' => [
             'label' => 'Hujjat rekvizitlari va amallar',
