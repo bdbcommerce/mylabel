@@ -79,6 +79,8 @@ class NavBadges
         // the PO badge.
         if ($user->can('goods-receipts.approve')) {
             $badges['goods-receipts'] = GoodsReceiptWorkflow::waitingCount($user);
+            // Amber (spec §2): goods are in the warehouse that 1C doesn't know yet.
+            $badges['goods-receipts:warn'] = (int) ($badges['goods-receipts'] > 0);
         }
 
         return array_filter($badges);

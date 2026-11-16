@@ -191,6 +191,20 @@
                         </dd>
                     @endforeach
                 </dl>
+                {{-- S12 G31: expected stock from purchase orders (purchase-orders.view only; information, not availability). --}}
+                @if ($expected = \App\Livewire\Crm\Purchasing\ExpectedHints::card($product->id, auth()->user()))
+                    <div class="border-t border-line px-4 py-3 text-sm sm:px-4.5 sm:text-[13px]" data-expected>
+                        <p class="font-semibold text-expected">{{ __('purchasing.expected.label') }}: {{ \App\Services\Documents\OfferDocument::quantity($expected['total']) }}</p>
+                        <ul class="mt-1 space-y-0.5">
+                            @foreach ($expected['rows'] as $row)
+                                <li><a href="{{ route('crm.purchase-orders.show', $row['purchase_order_id']) }}" class="inline-flex min-h-11 items-center font-mono text-primary hover:underline sm:min-h-0">{{ $row['number'] }}</a> · {{ \App\Services\Documents\OfferDocument::quantity($row['open']) }} {{ \App\Models\Product::unitLabel($row['unit']) }} · {{ \App\Livewire\Crm\Purchasing\ExpectedHints::date($row['expected_at']) }}</li>
+                            @endforeach
+                            @foreach ($expected['pending'] as $pendingPo)
+                                <li class="text-ink-soft"><a href="{{ route('crm.purchase-orders.show', $pendingPo) }}" class="inline-flex min-h-11 items-center font-mono hover:underline sm:min-h-0">{{ $pendingPo->number }}</a> · {{ __('purchasing.expected.not_counted') }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
             </section>
         </div>
 

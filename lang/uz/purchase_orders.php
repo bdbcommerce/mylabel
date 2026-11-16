@@ -35,8 +35,10 @@ return [
     'settings' => [
         'title' => 'Taʼminotchi buyurtmalarini tasdiqlash',
         'intro' => 'Summasi (QQS bilan) shu chegaradan yuqori boʻlgan taʼminotchi buyurtmalari admin tasdigʻini kutadi; chegarada va undan past boʻlsa, avtomatik tasdiqlanadi.',
-        'label' => 'Tasdiqlash chegarasi, soʻm',
-        'hint' => 'Butun soʻm. Boʻsh — har bir buyurtma tasdiqlanadi. 0 — ham har bir buyurtma.',
+        'label' => 'Tasdiqlash chegarasi',
+        'hint' => 'QQS bilan; butun soʻm. Yuqori boʻlsa admin tasdiqlaydi; teng yoki kam — avtomatik. Boʻsh = har bir buyurtma tasdiqlanadi; 0 — ham har biri.',
+        'page_title' => 'Xaridlar',
+        'applies_later' => 'Oʻzgarish undan keyin yuborilgan buyurtmalarga taʼsir qiladi.',
         'empty' => 'Belgilanmagan: har bir taʼminotchi buyurtmasi tasdiqlanadi.',
         'invalid' => 'Butun soʻm kiriting (0 yoki undan koʻp) yoki maydonni boʻsh qoldiring.',
     ],

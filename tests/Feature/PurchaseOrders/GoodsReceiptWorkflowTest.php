@@ -59,7 +59,7 @@ class GoodsReceiptWorkflowTest extends TestCase
         $po = $this->orderedPo();
 
         $this->assertRefused(fn () => $this->counted($po, 3, ['A', 'B', 'C'], 99, labelsRejected: 2),
-            __('goods_receipts.errors.over_open', ['line' => 2, 'open' => '100', 'unit' => 'roll']));
+            __('goods_receipts.errors.over_open', ['line' => 2, 'open' => '100', 'unit' => __('crm.units.roll')]));
 
         $first = $this->counted($po, 1, ['A'], 60, labelsRejected: 5);
         $second = $this->counted($po, 2, ['B', 'C'], 35);
@@ -81,7 +81,7 @@ class GoodsReceiptWorkflowTest extends TestCase
 
         $this->assertRefused(fn () => $create(['purchase_order_item_id' => $labelLine, 'qty_received' => 1, 'qty_rejected' => 1]), __('goods_receipts.errors.reject_reason', ['line' => 2]));
         $this->assertRefused(fn () => $create(['purchase_order_item_id' => $labelLine, 'qty_received' => 1, 'qty_rejected' => 1, 'reject_reason_code' => 'other']), __('goods_receipts.errors.reject_reason_text', ['line' => 2]));
-        $this->assertRefused(fn () => $create(['purchase_order_item_id' => $labelLine, 'qty_received' => 1.5]), __('goods_receipts.errors.whole_qty', ['line' => 2, 'unit' => 'roll']));
+        $this->assertRefused(fn () => $create(['purchase_order_item_id' => $labelLine, 'qty_received' => 1.5]), __('goods_receipts.errors.whole_qty', ['line' => 2, 'unit' => __('crm.units.roll')]));
         $this->assertRefused(fn () => $create(['purchase_order_item_id' => $labelLine, 'qty_received' => 1, 'serials' => ['X']]), __('goods_receipts.errors.serials_not_serialized', ['line' => 2]));
         $this->assertRefused(fn () => $create(['purchase_order_item_id' => $printerLine, 'qty_received' => 1, 'serials' => ['A', 'B']]), __('goods_receipts.errors.serials_too_many', ['line' => 1, 'count' => 2, 'qty' => 1]));
         $this->assertRefused(fn () => $create(['purchase_order_item_id' => $printerLine, 'qty_received' => 2, 'serials' => ['sn-7', ' SN-7 ']]), __('goods_receipts.errors.serial_duplicate', ['serial' => 'SN-7']));

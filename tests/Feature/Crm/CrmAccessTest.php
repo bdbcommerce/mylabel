@@ -160,6 +160,8 @@ class CrmAccessTest extends TestCase
         $this->actingAs($courier)->get(route('crm.deliveries'))->assertOk();
         $this->actingAs($courier)->get(route('crm.orders'))->assertForbidden();
         $this->actingAs($courier)->get(route('crm.products'))->assertForbidden();
+        $this->actingAs($courier)->get(route('crm.purchase-orders'))->assertForbidden();
+        $this->actingAs($courier)->get(route('crm.goods-receipts'))->assertForbidden();
     }
 
     public function test_user_without_a_role_is_kept_out_of_the_crm(): void
@@ -207,7 +209,7 @@ class CrmAccessTest extends TestCase
     {
         $buyer = $this->staff('purchase-manager');
 
-        foreach (['dashboard', 'products', 'categories'] as $section) {
+        foreach (['dashboard', 'products', 'categories', 'suppliers', 'purchase-orders', 'goods-receipts'] as $section) {
             $this->actingAs($buyer)->get(route("crm.{$section}"))->assertOk();
         }
 

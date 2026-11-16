@@ -9,6 +9,8 @@ return [
         'other' => 'Boshqa',
     ],
 
+    'conditions' => ['new' => 'Yangi', 'used' => 'Ishlatilgan', 'refurbished' => 'Qayta tiklangan'],
+
     'expense_types' => [
         'delivery' => 'Tashish',
         'customs_duty' => 'Bojxona boji',

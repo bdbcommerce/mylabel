@@ -119,7 +119,7 @@ class PurchaseOrderWorkflowTest extends TestCase
                 $this->workflow()->update($purchaseOrder, $this->purchaser, [], [['product_id' => $line[0]->id, 'qty' => $line[1], 'unit_price' => $line[2]]]);
                 $this->fail("{$key} was accepted.");
             } catch (TransitionNotAllowed $exception) {
-                $this->assertSame(__($key, ['line' => 1, 'unit' => 'pcs']), $exception->getMessage());
+                $this->assertSame(__($key, ['line' => 1, 'unit' => __('crm.units.pcs')]), $exception->getMessage());
             }
         }
 

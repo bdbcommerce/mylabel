@@ -10,4 +10,9 @@ enum EquipmentCondition: string
     case New = 'new';
     case Used = 'used';
     case Refurbished = 'refurbished';
+
+    public function label(): string
+    {
+        return __("goods_receipts.conditions.{$this->value}");
+    }
 }

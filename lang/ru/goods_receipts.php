@@ -9,6 +9,8 @@ return [
         'other' => 'Другое',
     ],
 
+    'conditions' => ['new' => 'Новый', 'used' => 'Б/у', 'refurbished' => 'Восстановленный'],
+
     'expense_types' => [
         'delivery' => 'Доставка',
         'customs_duty' => 'Таможенная пошлина',

@@ -8,7 +8,7 @@
     </div>
 
     <div class="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
-        @include('livewire.crm.settings.partials.nav')
+        @include('livewire.crm.settings.partials.nav', ['activePage' => 'company'])
 
         <form wire:submit="save" class="flex max-w-3xl flex-col gap-4 pb-24">
             <p class="text-sm text-ink-soft">{{ __('crm.settings.company.intro') }}</p>

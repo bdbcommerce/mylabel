@@ -7,6 +7,7 @@ use App\Http\Controllers\Crm\InvoiceDocumentController;
 use App\Http\Controllers\Crm\LogoutController;
 use App\Http\Controllers\Crm\OfferDocumentController;
 use App\Http\Controllers\Crm\OrderDocumentController;
+use App\Http\Controllers\Crm\PurchaseOrderDocumentController;
 use App\Http\Controllers\Crm\TelegramFileController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PublicOfferController;
@@ -49,6 +50,12 @@ use App\Livewire\Crm\Products\Images as ProductImages;
 use App\Livewire\Crm\Products\Index as ProductsIndex;
 use App\Livewire\Crm\Products\SaasPricing as ProductSaasPricing;
 use App\Livewire\Crm\Profile;
+use App\Livewire\Crm\Purchasing\GoodsReceipts\Index as GoodsReceiptsIndex;
+use App\Livewire\Crm\Purchasing\GoodsReceipts\Show as GoodsReceiptShow;
+use App\Livewire\Crm\Purchasing\PurchaseOrders\Create as PurchaseOrderCreate;
+use App\Livewire\Crm\Purchasing\PurchaseOrders\Form as PurchaseOrderForm;
+use App\Livewire\Crm\Purchasing\PurchaseOrders\Index as PurchaseOrdersIndex;
+use App\Livewire\Crm\Purchasing\PurchaseOrders\Show as PurchaseOrderShow;
 use App\Livewire\Crm\Refunds\Index as RefundsIndex;
 use App\Livewire\Crm\Refunds\Show as RefundShow;
 use App\Livewire\Crm\Registrations\Index as RegistrationsIndex;
@@ -58,6 +65,7 @@ use App\Livewire\Crm\Settings\Contracts as SettingsContracts;
 use App\Livewire\Crm\Settings\Drawings as SettingsDrawings;
 use App\Livewire\Crm\Settings\OfferTemplateEditor as SettingsOfferTemplateEditor;
 use App\Livewire\Crm\Settings\OfferTemplates as SettingsOfferTemplates;
+use App\Livewire\Crm\Settings\Purchasing as SettingsPurchasing;
 use App\Livewire\Crm\Telegram\Index as TelegramIndex;
 use App\Livewire\Crm\Telegram\Show as TelegramShow;
 use App\Livewire\Crm\Users\Index as UsersIndex;
@@ -408,6 +416,21 @@ Route::prefix('crm')->name('crm.')->group(function () {
             ->name('deliveries.pdf');
 
         /**
+         * Purchasing (S12): purchase orders (purchase-orders.view; money and the supplier PDF only for D2 roles via
+         * PurchaseOrderPolicy::viewMoney) and goods receipts (goods-receipts.view). A draft PO opens its editor for
+         * purchase-orders.manage; a receipt has one page for every state (counting, approval with expenses, posted).
+         */
+        Route::livewire('purchase-orders', PurchaseOrdersIndex::class)->middleware('can:purchase-orders.view')->name('purchase-orders');
+        Route::livewire('purchase-orders/create', PurchaseOrderCreate::class)->middleware('can:purchase-orders.manage')->name('purchase-orders.create');
+        Route::livewire('purchase-orders/{purchaseOrder}', PurchaseOrderShow::class)->middleware('can:purchase-orders.view')->name('purchase-orders.show');
+        Route::livewire('purchase-orders/{purchaseOrder}/edit', PurchaseOrderForm::class)->middleware('can:purchase-orders.manage')->name('purchase-orders.edit');
+        Route::get('purchase-orders/{purchaseOrder}/print', [PurchaseOrderDocumentController::class, 'print'])->middleware('can:purchase-orders.view')->name('purchase-orders.print');
+        Route::get('purchase-orders/{purchaseOrder}/pdf', [PurchaseOrderDocumentController::class, 'pdf'])->middleware('can:purchase-orders.view')->name('purchase-orders.pdf');
+        Route::livewire('goods-receipts', GoodsReceiptsIndex::class)->middleware('can:goods-receipts.view')->name('goods-receipts');
+        Route::livewire('goods-receipts/{receipt}', GoodsReceiptShow::class)->middleware('can:goods-receipts.view')->name('goods-receipts.show');
+        Route::get('goods-receipts/{receipt}/print', [PurchaseOrderDocumentController::class, 'receivingSheet'])->middleware('can:goods-receipts.view')->name('goods-receipts.print');
+
+        /**
          * A signed delivery-note photo (S10 F32), private disk; DeliveryPolicy::viewPhoto decides (uploading courier,
          * deliveries.manage).
          */
@@ -469,6 +492,7 @@ Route::prefix('crm')->name('crm.')->group(function () {
             Route::livewire('settings/offer-templates/{template}/edit', SettingsOfferTemplateEditor::class)->name('settings.offer-templates.edit');
             Route::livewire('settings/contracts', SettingsContracts::class)->name('settings.contracts');
             Route::livewire('settings/drawings', SettingsDrawings::class)->name('settings.drawings');
+            Route::livewire('settings/purchasing', SettingsPurchasing::class)->name('settings.purchasing');
         });
 
         /**

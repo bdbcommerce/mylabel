@@ -280,7 +280,7 @@ class PurchaseOrderWorkflow
 
             foreach ($items as $item) {
                 if ((float) $item->unit_price <= 0) {
-                    throw new TransitionNotAllowed(__('purchase_orders.errors.price_required', ['line' => $item->line_no]));
+                    throw TransitionNotAllowed::on('line:'.($item->line_no - 1).':unit_price', __('purchase_orders.errors.price_required', ['line' => $item->line_no]));
                 }
 
                 if ($item->product_id === null || Product::query()->whereKey($item->product_id)->whereNotNull('external_1c_id')->doesntExist()) {
@@ -688,13 +688,13 @@ class PurchaseOrderWorkflow
             $qty = $line['qty'] ?? null;
 
             if (! is_numeric($qty) || (float) $qty <= 0 || (float) $qty > self::MAX_QTY) {
-                throw new TransitionNotAllowed(__('purchase_orders.errors.bad_qty', ['line' => $lineNo]));
+                throw TransitionNotAllowed::on('line:'.($lineNo - 1).':qty', __('purchase_orders.errors.bad_qty', ['line' => $lineNo]));
             }
 
             $unit = $current?->unit ?? $product->unit;
 
             if (! Quantity::fitsUnit($qty, $unit)) {
-                throw new TransitionNotAllowed(__(Quantity::isWholeUnit($unit) ? 'purchase_orders.errors.whole_qty' : 'purchase_orders.errors.bad_qty', ['line' => $lineNo, 'unit' => $unit]));
+                throw TransitionNotAllowed::on('line:'.($lineNo - 1).':qty', __(Quantity::isWholeUnit($unit) ? 'purchase_orders.errors.whole_qty' : 'purchase_orders.errors.bad_qty', ['line' => $lineNo, 'unit' => Product::unitLabel($unit)]));
             }
 
             $price = self::price($line['unit_price'] ?? null, $lineNo)
@@ -705,7 +705,7 @@ class PurchaseOrderWorkflow
             $qty = Quantity::fromMilli(Quantity::milli($qty));
 
             if ($price * $qty > self::MAX_LINE_TOTAL) {
-                throw new TransitionNotAllowed(__('purchase_orders.errors.line_too_large', ['line' => $lineNo]));
+                throw TransitionNotAllowed::on('line:'.($lineNo - 1).':unit_price', __('purchase_orders.errors.line_too_large', ['line' => $lineNo]));
             }
 
             $lines[] = [
@@ -780,11 +780,11 @@ class PurchaseOrderWorkflow
         }
 
         if (! is_numeric($value) || (float) $value < 0 || (float) $value > self::MAX_PRICE) {
-            throw new TransitionNotAllowed(__('purchase_orders.errors.bad_price', ['line' => $lineNo]));
+            throw TransitionNotAllowed::on('line:'.($lineNo - 1).':unit_price', __('purchase_orders.errors.bad_price', ['line' => $lineNo]));
         }
 
         if (abs((float) $value - round((float) $value)) > 1e-9) {
-            throw new TransitionNotAllowed(__('purchase_orders.errors.whole_price', ['line' => $lineNo]));
+            throw TransitionNotAllowed::on('line:'.($lineNo - 1).':unit_price', __('purchase_orders.errors.whole_price', ['line' => $lineNo]));
         }
 
         return (float) round((float) $value);
@@ -797,7 +797,7 @@ class PurchaseOrderWorkflow
         }
 
         if (! is_numeric($value) || (float) $value < 0 || (float) $value > 100 || abs((float) $value * 100 - round((float) $value * 100)) > 1e-6) {
-            throw new TransitionNotAllowed(__('purchase_orders.errors.bad_vat', ['line' => $lineNo]));
+            throw TransitionNotAllowed::on('line:'.($lineNo - 1).':vat_rate', __('purchase_orders.errors.bad_vat', ['line' => $lineNo]));
         }
 
         return round((float) $value, 2);
@@ -833,7 +833,7 @@ class PurchaseOrderWorkflow
         try {
             return ($value instanceof CarbonInterface ? Carbon::instance($value) : Carbon::parse((string) $value, config('app.timezone')))->startOfDay();
         } catch (Throwable) {
-            throw new TransitionNotAllowed(__('purchase_orders.errors.bad_date'));
+            throw TransitionNotAllowed::on('expected_at', __('purchase_orders.errors.bad_date'));
         }
     }
 

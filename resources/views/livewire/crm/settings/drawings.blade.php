@@ -22,7 +22,7 @@
     </div>
 
     <div class="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
-        @include('livewire.crm.settings.partials.nav')
+        @include('livewire.crm.settings.partials.nav', ['activePage' => 'drawings'])
 
         <form wire:submit="save" class="flex max-w-3xl min-w-0 flex-col gap-4 pb-24" novalidate>
             <p class="sr-only" role="status">{{ $saved }}</p>

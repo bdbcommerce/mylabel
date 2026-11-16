@@ -3,6 +3,11 @@
 namespace Tests\Feature\Crm;
 
 use App\Livewire\Crm\Users\Index as UsersIndex;
+use App\Models\Company;
+use App\Models\GoodsReceipt;
+use App\Models\GoodsReceiptItem;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderItem;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -133,6 +138,29 @@ class MobileLayoutTest extends TestCase
         $this->get(route('crm.users', ['role' => 'no-such-role']))
             ->assertOk()
             ->assertSee('Elena Kuznetsova');
+    }
+
+    public function test_purchasing_pages_work_at_phone_width(): void
+    {
+        $admin = $this->staff('admin');
+        $supplier = Company::factory()->supplier()->create();
+        $po = PurchaseOrder::factory()->sent()->create(['company_id' => $supplier->id]);
+        PurchaseOrderItem::factory()->create(['purchase_order_id' => $po->id]);
+        $receipt = GoodsReceipt::factory()->create(['purchase_order_id' => $po->id]);
+        GoodsReceiptItem::factory()->create(['goods_receipt_id' => $receipt->id, 'purchase_order_item_id' => $po->items()->value('id')]);
+
+        foreach ([route('crm.purchase-orders'), route('crm.goods-receipts')] as $url) {
+            $html = $this->actingAs($admin)->get($url)->assertOk()->getContent();
+            // Below 56rem of list width the rows become cards; filters become one select on phones.
+            $this->assertStringContainsString('@4xl:hidden', $html, $url);
+            $this->assertMatchesRegularExpression('/<select[^>]*class="[^"]*min-h-11[^"]*sm:hidden/', $html, $url);
+        }
+
+        foreach ([route('crm.purchase-orders.show', $po), route('crm.goods-receipts.show', $receipt), route('crm.purchase-orders.create'), route('crm.settings.purchasing')] as $url) {
+            $html = $this->actingAs($admin)->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString('min-h-11', $html, $url);
+            $this->assertStringNotContainsString('min-w-[', $html, "{$url} forces a minimum width");
+        }
     }
 
     public function test_unknown_role_filter_is_ignored_instead_of_failing(): void

@@ -20,6 +20,7 @@ use App\Models\Equipment;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptExpense;
 use App\Models\GoodsReceiptItem;
+use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\SupplierInvoiceItem;
@@ -580,7 +581,7 @@ class GoodsReceiptWorkflow
         }
 
         if ($row->received_at === null || $row->received_at->gt(now()->addMinute())) {
-            throw new TransitionNotAllowed(__('goods_receipts.errors.future_date'));
+            throw TransitionNotAllowed::on('received_at', __('goods_receipts.errors.future_date'));
         }
 
         $this->validatedLines($po, $poItems, $this->openQuantities($po, $poItems, $row), $items->map(fn (GoodsReceiptItem $item): array => [
@@ -625,22 +626,23 @@ class GoodsReceiptWorkflow
                 throw new TransitionNotAllowed(__('goods_receipts.errors.line_twice', ['line' => $no]));
             }
 
-            $received = self::qty($line['qty_received'] ?? 0, $poItem, $no);
-            $rejected = self::qty($line['qty_rejected'] ?? 0, $poItem, $no);
+            $at = fn (string $part, callable $check): mixed => self::on("line:{$poItem->id}:{$part}", $check);
+            $received = $at('qty_received', fn (): int => self::qty($line['qty_received'] ?? 0, $poItem, $no));
+            $rejected = $at('qty_rejected', fn (): int => self::qty($line['qty_rejected'] ?? 0, $poItem, $no));
 
             if ($received + $rejected > ($open[$poItem->id] ?? 0)) {
-                throw new TransitionNotAllowed(__('goods_receipts.errors.over_open', [
+                throw TransitionNotAllowed::on("line:{$poItem->id}:qty_received", __('goods_receipts.errors.over_open', [
                     'line' => $no,
                     'open' => OfferDocument::quantity(Quantity::fromMilli($open[$poItem->id] ?? 0)),
-                    'unit' => $poItem->unit,
+                    'unit' => Product::unitLabel($poItem->unit),
                 ]));
             }
 
-            [$reasonCode, $reasonText] = $rejected > 0 ? self::rejectReason($line, $no) : [null, null];
+            [$reasonCode, $reasonText] = $rejected > 0 ? $at('reason', fn (): array => self::rejectReason($line, $no)) : [null, null];
             $condition = EquipmentCondition::tryFrom((string) ($line['condition'] ?? 'new'))
-                ?? throw new TransitionNotAllowed(__('goods_receipts.errors.bad_condition', ['line' => $no]));
-            $warranty = self::warranty($line['supplier_warranty_months'] ?? null, $no);
-            $serials = $this->validatedSerials($poItem, $received, (array) ($line['serials'] ?? []), $complete, $no, $seenSerials);
+                ?? throw TransitionNotAllowed::on("line:{$poItem->id}:condition", __('goods_receipts.errors.bad_condition', ['line' => $no]));
+            $warranty = $at('warranty', fn (): ?int => self::warranty($line['supplier_warranty_months'] ?? null, $no));
+            $serials = $at('serials', fn (): array => $this->validatedSerials($poItem, $received, (array) ($line['serials'] ?? []), $complete, $no, $seenSerials));
 
             $rows[$poItem->id] = [
                 'line_no' => $no,
@@ -691,7 +693,7 @@ class GoodsReceiptWorkflow
         }
 
         if ($receivedMilli % 1000 !== 0) {
-            throw new TransitionNotAllowed(__('goods_receipts.errors.whole_qty', ['line' => $no, 'unit' => $poItem->unit]));
+            throw new TransitionNotAllowed(__('goods_receipts.errors.whole_qty', ['line' => $no, 'unit' => Product::unitLabel($poItem->unit)]));
         }
 
         $units = intdiv($receivedMilli, 1000);
@@ -706,20 +708,20 @@ class GoodsReceiptWorkflow
 
         foreach ($serials as $serial) {
             if (mb_strlen($serial) > self::MAX_SERIAL) {
-                throw new TransitionNotAllowed(__('goods_receipts.errors.serial_too_long', ['serial' => $serial]));
+                throw TransitionNotAllowed::on("serial:{$poItem->id}:{$serial}", __('goods_receipts.errors.serial_too_long', ['serial' => $serial]));
             }
 
             $key = $poItem->product_id.'|'.Equipment::normalizeSerial($serial);
 
             if (isset($seen[$key])) {
-                throw new TransitionNotAllowed(__('goods_receipts.errors.serial_duplicate', ['serial' => $serial]));
+                throw TransitionNotAllowed::on("serial:{$poItem->id}:{$serial}", __('goods_receipts.errors.serial_duplicate', ['serial' => $serial]));
             }
 
             $seen[$key] = true;
             $existing = Equipment::withTrashed()->where('product_id', $poItem->product_id)->where('serial_normalized', Equipment::normalizeSerial($serial))->with('goodsReceiptItem.goodsReceipt')->first();
 
             if ($existing !== null) {
-                throw new TransitionNotAllowed(__('goods_receipts.errors.serial_taken', [
+                throw TransitionNotAllowed::on("serial:{$poItem->id}:{$serial}", __('goods_receipts.errors.serial_taken', [
                     'serial' => $serial,
                     'number' => $existing->goodsReceiptItem?->goodsReceipt?->number ?? '—',
                     'status' => $existing->status?->value ?? '—',
@@ -830,20 +832,20 @@ class GoodsReceiptWorkflow
         $typeText = self::text($input['type_text'] ?? null, 255);
 
         if ($type->needsText() && $typeText === null) {
-            throw new TransitionNotAllowed(__('goods_receipts.errors.expense_type_text'));
+            throw TransitionNotAllowed::on('expense:type_text', __('goods_receipts.errors.expense_type_text'));
         }
 
         $amount = $input['amount'] ?? null;
 
         if (! is_numeric($amount) || (float) $amount <= 0 || (float) $amount > 9_999_999_999_999 || abs((float) $amount - round((float) $amount)) > 1e-9) {
-            throw new TransitionNotAllowed(__('goods_receipts.errors.expense_amount'));
+            throw TransitionNotAllowed::on('expense:amount', __('goods_receipts.errors.expense_amount'));
         }
 
         $amount = (float) round((float) $amount);
         $vatRate = $input['vat_rate'] ?? 12;
 
         if (! is_numeric($vatRate) || ! in_array((float) $vatRate, array_map('floatval', (array) config('crm.purchase_orders.expense_vat_rates', [12, 0])), true)) {
-            throw new TransitionNotAllowed(__('goods_receipts.errors.expense_vat'));
+            throw TransitionNotAllowed::on('expense:vat_rate', __('goods_receipts.errors.expense_vat'));
         }
 
         $method = ExpenseAllocationMethod::tryFrom((string) ($input['allocation_method'] ?? 'value')) ?? throw new TransitionNotAllowed(__('goods_receipts.errors.expense_method'));
@@ -857,11 +859,11 @@ class GoodsReceiptWorkflow
             try {
                 $documentDate = Carbon::parse((string) $input['document_date'], config('app.timezone'))->startOfDay();
             } catch (Throwable) {
-                throw new TransitionNotAllowed(__('goods_receipts.errors.bad_date'));
+                throw TransitionNotAllowed::on('expense:document_date', __('goods_receipts.errors.bad_date'));
             }
 
             if ($documentDate->gt(today())) {
-                throw new TransitionNotAllowed(__('goods_receipts.errors.expense_future_date'));
+                throw TransitionNotAllowed::on('expense:document_date', __('goods_receipts.errors.expense_future_date'));
             }
         }
 
@@ -878,7 +880,7 @@ class GoodsReceiptWorkflow
                 }
 
                 if (! is_numeric($share) || (float) $share < 0 || abs((float) $share - round((float) $share)) > 1e-9) {
-                    throw new TransitionNotAllowed(__('goods_receipts.errors.manual_share'));
+                    throw TransitionNotAllowed::on('expense:manual_shares', __('goods_receipts.errors.manual_share'));
                 }
 
                 $manual[(int) $poItemId] = (int) round((float) $share);
@@ -934,7 +936,7 @@ class GoodsReceiptWorkflow
         $name = self::text($input['provider_name'] ?? null, 255);
 
         if (($companyId === null) === ($name === null)) {
-            throw new TransitionNotAllowed(__('goods_receipts.errors.provider_one'));
+            throw TransitionNotAllowed::on('expense:provider', __('goods_receipts.errors.provider_one'));
         }
 
         if ($companyId === null) {
@@ -945,7 +947,7 @@ class GoodsReceiptWorkflow
 
         if ($company === null || ! ($company->is_transport || $company->is_other || $company->is_supplier)
             || $company->trashed() || $company->registration_status !== RegistrationStatus::Approved) {
-            throw new TransitionNotAllowed(__('goods_receipts.errors.provider_invalid'));
+            throw TransitionNotAllowed::on('expense:provider', __('goods_receipts.errors.provider_invalid'));
         }
 
         if ($company->status === CompanyStatus::Blocked) {
@@ -994,6 +996,25 @@ class GoodsReceiptWorkflow
     }
 
     /**
+     * Run $check; an error it raises without a field gets $field (S12 review M3: the screen links the error to it).
+     *
+     * @template T
+     *
+     * @param  callable(): T  $check
+     * @return T
+     */
+    private static function on(string $field, callable $check): mixed
+    {
+        try {
+            return $check();
+        } catch (TransitionNotAllowed $exception) {
+            $exception->field ??= $field;
+
+            throw $exception;
+        }
+    }
+
+    /**
      * A qty in thousandths: ≥ 0, whole for piece-like units, at most 3 decimals.
      */
     private static function qty(mixed $value, PurchaseOrderItem $poItem, int $no): int
@@ -1007,7 +1028,7 @@ class GoodsReceiptWorkflow
         }
 
         if (! Quantity::fitsUnit($value, $poItem->unit)) {
-            throw new TransitionNotAllowed(__(Quantity::isWholeUnit($poItem->unit) ? 'goods_receipts.errors.whole_qty' : 'goods_receipts.errors.bad_qty', ['line' => $no, 'unit' => $poItem->unit]));
+            throw new TransitionNotAllowed(__(Quantity::isWholeUnit($poItem->unit) ? 'goods_receipts.errors.whole_qty' : 'goods_receipts.errors.bad_qty', ['line' => $no, 'unit' => Product::unitLabel($poItem->unit)]));
         }
 
         return Quantity::milli($value);
@@ -1060,11 +1081,11 @@ class GoodsReceiptWorkflow
         try {
             $at = $value instanceof CarbonInterface ? Carbon::instance($value) : Carbon::parse((string) $value, config('app.timezone'));
         } catch (Throwable) {
-            throw new TransitionNotAllowed(__('goods_receipts.errors.bad_date'));
+            throw TransitionNotAllowed::on('received_at', __('goods_receipts.errors.bad_date'));
         }
 
         if ($at->gt(now()->addMinute())) {
-            throw new TransitionNotAllowed(__('goods_receipts.errors.future_date'));
+            throw TransitionNotAllowed::on('received_at', __('goods_receipts.errors.future_date'));
         }
 
         return $at;

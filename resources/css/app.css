@@ -8,6 +8,8 @@
     --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 
     --color-primary: #4f46e5;
+    /* S12 G31: "expected" stock from purchase orders, never read as available stock (7.1:1 on white). */
+    --color-expected: #6d28d9;
     --color-primary-dark: #4338ca;
     --color-primary-light: #eef2ff;
     --color-ink: #0f172a;

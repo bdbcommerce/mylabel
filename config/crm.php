@@ -95,7 +95,9 @@ return [
         'overview' => ['dashboard'],
         'leads' => ['leads'],
         'catalog' => ['categories', 'products', 'brands', 'price-types'],
-        'sales' => ['customers', 'suppliers', 'registrations', 'price-agreements', 'offers', 'orders', 'deliveries', 'tenders'],
+        'sales' => ['customers', 'registrations', 'price-agreements', 'offers', 'orders', 'deliveries', 'tenders'],
+        // S12 G39: Purchasing between Sales and Operations; Suppliers moved here from Sales.
+        'purchasing' => ['suppliers', 'purchase-orders', 'goods-receipts'],
         'operations' => ['tasks', 'payments', 'invoices', 'refunds'],
         'website' => ['website-banners', 'website-posts', 'website-pages', 'website-appearance'],
         'integrations' => ['sync-1c', 'telegram'],
@@ -114,8 +116,11 @@ return [
         'price-types' => ['icon' => 'price-types', 'ability' => 'price-types.view', 'columns' => ['name', 'code']],
         // S8 (user, 2026-11-05): App\Livewire\Crm\Clients\Index in customers / suppliers mode; the card is crm.clients.show.
         'customers' => ['icon' => 'customers', 'ability' => 'customers.view'],
-        // Suppliers (S8): in Sales until a Purchasing group exists (S12).
+        // Suppliers (S8), in the Purchasing group since S12.
         'suppliers' => ['icon' => 'truck', 'ability' => 'suppliers.view'],
+        // S12: App\Livewire\Crm\Purchasing\PurchaseOrders\* (money only for D2 roles) and GoodsReceipts\* (approval: admin).
+        'purchase-orders' => ['icon' => 'orders', 'ability' => 'purchase-orders.view'],
+        'goods-receipts' => ['icon' => 'archive', 'ability' => 'goods-receipts.view'],
         // Telegram Mini App registrations waiting for review (App\Livewire\Crm\Registrations\Index).
         'registrations' => ['icon' => 'customers', 'ability' => 'registrations.view'],
         // App\Livewire\Crm\PriceAgreements\{Index,Show} (S8); activating needs price-agreements.activate (admin).

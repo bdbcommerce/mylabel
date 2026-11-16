@@ -6,7 +6,6 @@ use App\Models\DocumentSequence;
 use App\Models\SalesContract;
 use App\Models\Setting;
 use App\Services\Documents\ContractNumberFormat;
-use App\Services\Documents\PurchaseOrderWorkflow;
 use App\Services\Documents\SalesContracts;
 use App\Services\Documents\TransitionNotAllowed;
 use Illuminate\Contracts\View\View;
@@ -19,8 +18,7 @@ use Livewire\Component;
  * Settings → Contracts (settings.manage, user 2026-10-21): the sales contract number format (tokens, validation, live
  * preview) and the yearly counters. The current and next year's "next number" are editable (e.g. to continue from
  * paper contracts), never at or below a number already issued; skipping numbers ahead asks first. Changes apply to
- * new contracts only. Also holds the purchase order approval threshold (S12 G9, admin only): whole sums, empty =
- * every PO needs approval.
+ * new contracts only.
  */
 #[Layout('layouts::crm')]
 class Contracts extends Component
@@ -33,11 +31,6 @@ class Contracts extends Component
      * @var array<int, string>
      */
     public array $next = [];
-
-    /**
-     * Purchase order approval threshold in whole sums, as typed; empty = not set (every PO needs approval).
-     */
-    public string $threshold = '';
 
     public ?string $saved = null;
 
@@ -98,7 +91,7 @@ class Contracts extends Component
 
     public function isDirty(): bool
     {
-        if ($this->format !== ContractNumberFormat::current() || self::normalThreshold($this->threshold) !== self::storedThreshold()) {
+        if ($this->format !== ContractNumberFormat::current()) {
             return true;
         }
 
@@ -166,12 +159,6 @@ class Contracts extends Component
             }
         }
 
-        $threshold = self::normalThreshold($this->threshold);
-
-        if ($threshold === false) {
-            $this->addError('threshold', __('purchase_orders.settings.invalid'));
-        }
-
         if ($this->getErrorBag()->isNotEmpty()) {
             return null;
         }
@@ -181,17 +168,13 @@ class Contracts extends Component
         }
 
         try {
-            DB::transaction(function () use ($contracts, $changes, $threshold): void {
+            DB::transaction(function () use ($contracts, $changes): void {
                 if ($this->format !== ContractNumberFormat::current()) {
                     Setting::query()->updateOrCreate(['key' => ContractNumberFormat::SETTING_KEY], ['value' => $this->format, 'updated_by' => auth()->id()]);
                 }
 
                 foreach ($changes as $year => $next) {
                     $contracts->setNextNumber($year, $next);
-                }
-
-                if ($threshold !== self::storedThreshold()) {
-                    Setting::query()->updateOrCreate(['key' => PurchaseOrderWorkflow::THRESHOLD_SETTING], ['value' => $threshold, 'updated_by' => auth()->id()]);
                 }
             });
         } catch (TransitionNotAllowed $exception) {
@@ -220,29 +203,9 @@ class Contracts extends Component
     private function fillFromSettings(): void
     {
         $this->format = ContractNumberFormat::current();
-        $this->threshold = (string) (self::storedThreshold() ?? '');
         unset($this->formatErrors);
         $this->next = collect($this->counters)->filter(fn (array $row): bool => $row['editable'])
             ->mapWithKeys(fn (array $row): array => [$row['year'] => (string) $row['next']])->all();
-    }
-
-    /**
-     * The typed threshold as whole sums: null = empty (not set), false = invalid. Spaces are allowed ("50 000 000").
-     */
-    private static function normalThreshold(string $typed): int|false|null
-    {
-        $typed = preg_replace('/[\s\x{00A0}]+/u', '', $typed) ?? '';
-
-        if ($typed === '') {
-            return null;
-        }
-
-        return ctype_digit($typed) && strlen($typed) <= 15 ? (int) $typed : false;
-    }
-
-    private static function storedThreshold(): ?int
-    {
-        return PurchaseOrderWorkflow::threshold();
     }
 
     public function render(): View

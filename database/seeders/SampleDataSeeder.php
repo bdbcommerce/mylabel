@@ -3444,6 +3444,9 @@ class SampleDataSeeder extends Seeder
             'warehouse_id' => $this->warehouse->id,
             'expected_at' => now()->addDays(7),
             'language' => $supplier->is_foreign ? 'ru' : 'uz',
+            // Review m9: created when its history starts (before it was submitted).
+            'created_at' => $startedAt,
+            'updated_at' => $startedAt,
             'submitted_by' => $submitted ? $purchaser->id : null,
             'submitted_at' => $submitted ? $at($has(PurchaseOrderStatus::PendingApproval) ? PurchaseOrderStatus::PendingApproval : PurchaseOrderStatus::Approved) : null,
             'approved_by' => $isApproved && $approvedByAdmin ? $this->admin?->id : null,

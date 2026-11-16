@@ -35,8 +35,10 @@ return [
     'settings' => [
         'title' => 'Purchase order approval',
         'intro' => 'Purchase orders above this total (incl. VAT) wait for an admin’s approval; at or below it they are approved automatically.',
-        'label' => 'Approval threshold, sums',
-        'hint' => 'Whole sums. Empty = every purchase order needs approval. 0 = every purchase order needs approval.',
+        'label' => 'Approval threshold',
+        'hint' => 'Incl. VAT; whole sums. Above it an admin approves; equal or below — automatic. Empty = every PO needs approval; 0 = also every PO.',
+        'page_title' => 'Purchasing',
+        'applies_later' => 'A change applies to purchase orders submitted after it.',
         'empty' => 'Not set: every purchase order needs approval.',
         'invalid' => 'Enter a whole number of sums (0 or more), or leave it empty.',
     ],

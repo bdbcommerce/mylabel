@@ -265,6 +265,9 @@
                                 <span class="min-w-0">
                                     <span class="block font-semibold break-words">{{ $product->name }}</span>
                                     <span class="block font-mono text-xs text-ink-soft">{{ $product->sku }}</span>
+                                    @if ($expectedHint = ($expectedHints ??= \App\Livewire\Crm\Purchasing\ExpectedHints::for(collect($this->productResults)->map(fn ($r) => $r['product']->id)->all(), auth()->user()))[$product->id] ?? null)
+                                        <span class="mt-0.5 block text-[12px] font-semibold text-expected" data-expected>{{ $expectedHint }}</span>
+                                    @endif
                                     @if ($result['on_order'] !== null)
                                         <span class="mt-0.5 block text-[12px] font-semibold text-info-fg" data-on-order>{{ __('orders.editor.on_order', ['qty' => $result['on_order'].' '.$unit]) }}</span>
                                     @endif
@@ -315,6 +318,10 @@
                                     </button>
                                     @if ($line['unavailable'] ?? false)
                                         <x-crm.badge tone="warn" class="mt-1">{{ __('crm.documents.'.($line['unavailable_reason'] ?? 'archived').'_product') }}</x-crm.badge>
+                                    @endif
+                                    {{-- S12 G31 / review m9: stock expected from purchase orders on an added line (purchase-orders.view only). --}}
+                                    @if ($line['product_id'] !== null && ($lineExpected = ($lineExpectedHints ??= \App\Livewire\Crm\Purchasing\ExpectedHints::for(collect($lines)->pluck('product_id')->filter()->all(), auth()->user()))[$line['product_id']] ?? null))
+                                        <span class="block text-[12px] font-semibold text-expected" data-line-expected>{{ $lineExpected }}</span>
                                     @endif
                                     @if ($line['manual'] && $line['product_id'] !== null && ! ($line['unavailable'] ?? false))
                                         <button type="button" wire:click="resetPrice({{ $index }})" class="hidden cursor-pointer text-[12px] font-semibold text-primary hover:underline @xl:inline">{{ __('crm.offers.form.reset_price') }}</button>

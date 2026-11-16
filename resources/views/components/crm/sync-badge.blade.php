@@ -4,10 +4,14 @@
     $awaitingClient (S4): a website draft of a company under verification is never pushed: "Waiting for client verification".
     $awaitingCompany (S4 QA D1): a website offer of an approved company with no 1C id yet waits: "Waiting for the client in 1C".
 --}}
-@props(['state' => null, 'awaitingClient' => false, 'awaitingCompany' => false, 'awaitingOrder' => false, 'awaitingDelivery' => false])
+@props(['state' => null, 'awaitingClient' => false, 'awaitingCompany' => false, 'awaitingOrder' => false, 'awaitingDelivery' => false, 'awaiting' => null])
 
+{{-- $awaiting (S12): a never-flagged wait named by key: supplier (PO), purchase_order (receipt), receipt / provider (expense). --}}
+@if ($awaiting !== null && $state === \App\Enums\SyncState::Pending)
+    <x-crm.badge {{ $attributes->merge(['data-sync-state' => 'awaiting_'.$awaiting]) }} tone="muted"
+                 title="{{ __('purchasing.one_c.awaiting.'.$awaiting) }}">{{ __('purchasing.one_c.awaiting.'.$awaiting) }}</x-crm.badge>
 {{-- $awaitingDelivery (S11, review E12): an issued invoice whose delivery has no 1C realisation yet waits: "Waiting for the delivery in 1C". --}}
-@if ($awaitingDelivery && $state === \App\Enums\SyncState::Pending)
+@elseif ($awaitingDelivery && $state === \App\Enums\SyncState::Pending)
     <x-crm.badge {{ $attributes->merge(['data-sync-state' => 'awaiting_delivery']) }} tone="muted"
                  title="{{ __('invoices.one_c.awaiting_delivery') }}">{{ __('invoices.one_c.awaiting_delivery') }}</x-crm.badge>
 {{-- $awaitingOrder (S10): a completed delivery whose order has no 1C id yet waits: "Waiting for the order in 1C". --}}

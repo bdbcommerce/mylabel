@@ -9,6 +9,8 @@ return [
         'other' => 'Other',
     ],
 
+    'conditions' => ['new' => 'New', 'used' => 'Used', 'refurbished' => 'Refurbished'],
+
     'expense_types' => [
         'delivery' => 'Freight',
         'customs_duty' => 'Customs duty',

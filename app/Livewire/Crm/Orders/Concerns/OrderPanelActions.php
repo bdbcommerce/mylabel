@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Crm\Orders\Concerns;
 
+use App\Livewire\Crm\Purchasing\ExpectedHints;
 use App\Models\Order;
 use App\Services\Documents\CreditBlocked;
 use App\Services\Documents\OfferDocument;
@@ -267,13 +268,16 @@ trait OrderPanelActions
     protected function acceptDialog(Order $order, array $preview): array
     {
         $warehouse = $preview['warehouse'] === null ? '—' : $preview['warehouse']['code'];
+        // S12 G31: backorder lines name the stock expected from purchase orders (purchase-orders.view only).
+        $productByLine = $order->items->mapWithKeys(fn ($item): array => [(int) $item->line_no => (int) $item->product_id]);
+        $expected = ExpectedHints::for($productByLine->values()->all(), auth()->user());
         $short = collect($preview['lines'])->where('short', '>', 0)->map(fn (array $line): string => __('orders.accept.short_line', [
             'line' => $line['line_no'],
             'name' => $line['name'],
             'qty' => OfferDocument::quantity($line['qty']),
             'available' => OfferDocument::quantity(max(0, $line['available'])),
             'short' => OfferDocument::quantity($line['short']),
-        ]))->values()->all();
+        ]).(isset($expected[$productByLine[$line['line_no']] ?? 0]) ? ' · '.$expected[$productByLine[$line['line_no']]] : ''))->values()->all();
 
         return [
             'title' => __('orders.accept.title', ['number' => $order->number]),
