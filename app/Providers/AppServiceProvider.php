@@ -131,6 +131,8 @@ class AppServiceProvider extends ServiceProvider
             'purchase_order_item' => Models\PurchaseOrderItem::class,
             'goods_receipt' => Models\GoodsReceipt::class,
             'goods_receipt_item' => Models\GoodsReceiptItem::class,
+            'goods_receipt_expense' => Models\GoodsReceiptExpense::class,
+            'goods_receipt_expense_allocation' => Models\GoodsReceiptExpenseAllocation::class,
             'equipment' => Models\Equipment::class,
             'service_ticket' => Models\ServiceTicket::class,
             'service_ticket_item' => Models\ServiceTicketItem::class,

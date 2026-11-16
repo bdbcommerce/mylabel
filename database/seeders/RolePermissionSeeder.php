@@ -49,7 +49,9 @@ class RolePermissionSeeder extends Seeder
         'orders' => ['view', 'manage', 'assign', 'cancel'],
         'deliveries' => ['view', 'manage', 'update-status'],
         'purchase-orders' => ['view', 'manage', 'approve'],
-        'goods-receipts' => ['view', 'manage'],
+        // approve (S12 addendum §2, user 2026-11-16): admin only; approving a receipt posts it with its expenses. Not
+        // for the receipt's creator or submitter unless they are the sole admin (policy).
+        'goods-receipts' => ['view', 'manage', 'approve'],
         'supplier-invoices' => ['view', 'manage', 'approve'],
         'client-invoices' => ['view', 'manage'],
         'payments' => ['view', 'manage'],
@@ -84,7 +86,7 @@ class RolePermissionSeeder extends Seeder
     /**
      * Permissions granted to each non-admin role, as "resource.action" strings.
      * admin always gets every permission and isn't listed here; brands.manage,
-     * price-types.view and purchase-orders.approve are held by admin only.
+     * price-types.view, purchase-orders.approve and goods-receipts.approve are held by admin only.
      *
      * sales-manager works their own leads/clients/documents end to end;
      * "only their own records" is a query scope added with each model, not

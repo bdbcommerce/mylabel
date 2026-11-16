@@ -256,7 +256,9 @@ return [
             'update' => ['method' => null, 'path' => null],
         ],
 
-        // 8b. Goods receipts (CRM → 1C): 1C posts them and sends the stock back through the stock sync.
+        // 8b. Goods receipts (CRM → 1C, S12 G30): sent once when an admin approves the receipt, after its PO is in 1C;
+        // idempotency key goods_receipt:{id}; never updated, cancel never sent (C6). Lines carry the accepted qty at the
+        // PO price; serials per line. 1C posts it and the stock comes back through the stock sync.
         'goods_receipts' => [
             'method' => null,
             'path' => null,
@@ -266,7 +268,23 @@ return [
             'line_fields' => [],
             'response_id_path' => null,
             'response_number_path' => null,
-            'status' => ['method' => null, 'path' => null, 'fields' => []],
+        ],
+
+        // 8b'. Receipt expenses (CRM → 1C, S12 addendum §6): each expense its own document ("Поступление доп.
+        // расходов"), sent once after its receipt is in 1C; key goods_receipt_expense:{id}. A provider company
+        // without a 1C id holds only its own expense. Sent on the "Goods receipts" line. Open 1C questions:
+        // .claude/integrations/1c-api.md §8.
+        'goods_receipt_expenses' => [
+            'method' => null,
+            'path' => null,
+            'query' => [],
+            'fields' => [],
+            'lines_key' => null,
+            'line_fields' => [],
+            'response_id_path' => null,
+            'response_number_path' => null,
+            // 1C expense item (статья затрат) per GoodsReceiptExpenseType value, e.g. 'delivery' => '…'. TODO (user).
+            'expense_items' => [],
         ],
 
         // 8c. Supplier invoices (CRM → 1C).

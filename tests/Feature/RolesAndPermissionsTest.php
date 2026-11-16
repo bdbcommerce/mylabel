@@ -167,9 +167,9 @@ class RolesAndPermissionsTest extends TestCase
     {
         $this->seed(RolePermissionSeeder::class);
 
-        $this->assertSame(58, Permission::count());
+        $this->assertSame(59, Permission::count());
         $this->assertSame(
-            ['admin' => 58, 'sales-manager' => 28, 'operator' => 23, 'finance' => 17, 'delivery' => 3, 'technical-service' => 14, 'purchase-manager' => 14],
+            ['admin' => 59, 'sales-manager' => 28, 'operator' => 23, 'finance' => 17, 'delivery' => 3, 'technical-service' => 14, 'purchase-manager' => 14],
             collect(config('crm.staff_roles'))->mapWithKeys(fn (string $role): array => [$role => Role::findByName($role)->permissions()->count()])->all(),
         );
     }

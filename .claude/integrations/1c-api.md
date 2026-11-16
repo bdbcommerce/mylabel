@@ -381,6 +381,11 @@ Create + status change endpoints (same structure as orders, §7). TODO
 ### 8b. Goods receipts — direction: CRM → 1C
 Sent when posted; stock changes only after 1C posts it and the stock sync brings it back. TODO
 
+#### 8b'. Receipt additional expenses (S12 addendum §6) — open questions
+- TODO: does 1C use the CRM's split per receipt line, or spread the expense by its own method?
+- TODO: does 1C accept a free-text counterparty (name only, no 1C id / STIR)?
+- TODO: 1C expense items (статьи затрат) per expense type (freight, customs duty, customs fee, insurance, other), for `config/one_c.php` `goods_receipt_expenses.expense_items`.
+
 ### 8c. Supplier invoices — direction: CRM → 1C
 Created in the CRM (purchase manager / Telegram OCR bot), sent to 1C once approved. TODO
 

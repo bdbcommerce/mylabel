@@ -4,6 +4,7 @@ namespace App\Enums;
 
 use App\Services\OneC\ContractSync;
 use App\Services\OneC\DeliverySync;
+use App\Services\OneC\GoodsReceiptSync;
 use App\Services\OneC\Handlers;
 use App\Services\OneC\InvoiceSync;
 use App\Services\OneC\OfferSync;
@@ -74,6 +75,7 @@ enum OneCSyncType: string
             self::ClientInvoices => InvoiceSync::hasDue(),
             self::Refunds => RefundSync::hasDue(),
             self::PurchaseOrders => PurchaseOrderSync::hasDue(),
+            self::GoodsReceipts => GoodsReceiptSync::hasDue(),
             default => true,
         };
     }
@@ -91,6 +93,7 @@ enum OneCSyncType: string
             self::ClientInvoices => 'client_invoices.push',
             self::Refunds => 'refunds.push',
             self::PurchaseOrders => 'purchase_orders.push',
+            self::GoodsReceipts => 'goods_receipts.push',
             default => $this->operation(),
         };
     }
@@ -156,8 +159,8 @@ enum OneCSyncType: string
             self::Products, self::Companies, self::Payments => '*/30 * * * *',
             self::Prices => '5 * * * *',
             self::Stock => '*/15 * * * *',
-            self::Orders, self::GoodsReceipts, self::SupplierInvoices => '*/5 * * * *',
-            self::Offers, self::SalesContracts, self::Deliveries, self::ClientInvoices, self::Refunds, self::PurchaseOrders => '* * * * *',
+            self::Orders, self::SupplierInvoices => '*/5 * * * *',
+            self::Offers, self::SalesContracts, self::Deliveries, self::ClientInvoices, self::Refunds, self::PurchaseOrders, self::GoodsReceipts => '* * * * *',
             self::CompanyCreate => null,
         };
     }

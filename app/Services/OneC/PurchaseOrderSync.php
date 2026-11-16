@@ -206,6 +206,11 @@ class PurchaseOrderSync
         }
 
         $this->markSynced($purchaseOrder, $version, $ids);
+
+        if ($operation === 'create') {
+            // Receipts waiting for this PO in 1C (G30) go now.
+            app(GoodsReceiptSync::class)->purchaseOrderReady($purchaseOrder->id);
+        }
         $log->update([
             'status' => IntegrationLogStatus::Success,
             'response' => $ids ?: null,

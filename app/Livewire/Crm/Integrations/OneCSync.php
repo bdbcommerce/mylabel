@@ -13,6 +13,7 @@ use App\Models\Offer;
 use App\Models\SalesContract;
 use App\Services\OneC\ContractSync;
 use App\Services\OneC\DeliverySync;
+use App\Services\OneC\GoodsReceiptSync;
 use App\Services\OneC\InvoiceSync;
 use App\Services\OneC\OfferSync;
 use App\Services\OneC\OneCClient;
@@ -75,6 +76,10 @@ class OneCSync extends Component
 
         if ($syncType === OneCSyncType::PurchaseOrders) {
             PurchaseOrderSync::retryAllNow();
+        }
+
+        if ($syncType === OneCSyncType::GoodsReceipts) {
+            GoodsReceiptSync::retryAllNow();
         }
 
         RunOneCSync::dispatch($syncType, SyncTrigger::Manual, auth()->id());

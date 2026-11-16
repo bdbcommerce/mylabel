@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PriceAgreement;
 use App\Models\User;
+use App\Services\Documents\GoodsReceiptWorkflow;
 use App\Services\Documents\InvoiceBilling;
 use App\Services\Documents\PurchaseOrderWorkflow;
 use App\Services\Leads\LeadQuery;
@@ -72,6 +73,12 @@ class NavBadges
         // shows it until the PO screens are built.
         if ($user->can('purchase-orders.approve')) {
             $badges['purchase-orders'] = PurchaseOrderWorkflow::pendingApprovalCount($user);
+        }
+
+        // Goods receipts waiting for approval (S12 addendum §1): for those who approve them (admins), not merged with
+        // the PO badge.
+        if ($user->can('goods-receipts.approve')) {
+            $badges['goods-receipts'] = GoodsReceiptWorkflow::waitingCount($user);
         }
 
         return array_filter($badges);

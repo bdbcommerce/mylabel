@@ -7,6 +7,7 @@ use App\Enums\RegistrationStatus;
 use App\Enums\StatusChangeSource;
 use App\Models\Company;
 use App\Services\Companies\CompanyHistory;
+use App\Services\OneC\GoodsReceiptExpenseSync;
 use App\Services\OneC\OfferSync;
 use App\Services\OneC\OneCException;
 use App\Services\OneC\PurchaseOrderSync;
@@ -73,6 +74,8 @@ class CompanyCreatePusher extends OutboundPusher
         app(OfferSync::class)->companyReady($record->id);
         // Purchase orders waiting for this supplier in 1C (S12 G27) go now.
         app(PurchaseOrderSync::class)->companyReady($record->id);
+        // ... and receipt expenses waiting for this provider (S12 addendum §5).
+        app(GoodsReceiptExpenseSync::class)->companyReady($record->id);
 
         return 'created';
     }

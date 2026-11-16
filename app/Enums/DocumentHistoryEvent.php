@@ -70,6 +70,10 @@ enum DocumentHistoryEvent: string
     case Approved = 'approved';
     case SelfApproved = 'self_approved';
     case Withdrawn = 'withdrawn';
+    // On a purchase order (S12 G37): one of its goods receipts was approved (posted) or cancelled; meta {receipt}.
+    // Goods receipts themselves reuse submitted_for_approval, withdrawn, returned, approved / self_approved.
+    case ReceiptPosted = 'receipt_posted';
+    case ReceiptCancelled = 'receipt_cancelled';
 
     public function label(): string
     {

@@ -7,6 +7,8 @@ use App\Enums\StatusChangeSource;
 use App\Models\Company;
 use App\Models\PriceType;
 use App\Services\Companies\CompanyHistory;
+use App\Services\OneC\GoodsReceiptExpenseSync;
+use App\Services\OneC\PurchaseOrderSync;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 
@@ -85,6 +87,9 @@ class CompaniesImporter extends InboundImporter
 
         if ($linksNow) {
             $history->event($company, DocumentHistoryEvent::LinkedToOneC, null, meta: ['external_1c_id' => $externalId], source: StatusChangeSource::OneC);
+            // POs and receipt expenses waiting for this company in 1C go now (S12, as after create-by-STIR).
+            app(PurchaseOrderSync::class)->companyReady($company->id);
+            app(GoodsReceiptExpenseSync::class)->companyReady($company->id);
         }
 
         foreach ($switchedOn as $flag) {

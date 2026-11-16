@@ -308,10 +308,12 @@ return [
             'changed_1c' => '1C da oʻzgardi',
             'payer_resolved' => 'Toʻlovchi aniqlandi',
             'submitted_for_approval' => 'Tasdiqlashga yuborildi',
-            'auto_approved' => 'Avtomatik tasdiqlandi (chegaradan past)',
+            'auto_approved' => 'Avtomatik tasdiqlandi (chegaradan oshmagan)',
             'approved' => 'Tasdiqlandi',
             'self_approved' => 'Muallifning oʻzi tasdiqladi (yagona admin)',
             'withdrawn' => 'Tasdiqlashdan qaytarib olindi',
+            'receipt_posted' => 'Tovar kirimi tasdiqlandi',
+            'receipt_cancelled' => 'Tovar kirimi bekor qilindi',
         ],
         'panel' => [
             'label' => 'Hujjat rekvizitlari va amallar',

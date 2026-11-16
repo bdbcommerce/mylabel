@@ -17,6 +17,8 @@ return new class extends Migration
             $table->foreignId('product_id')->nullable()->constrained()->nullOnDelete();
             $table->string('model_text')->nullable();
             $table->string('serial_number', 64)->index();
+            // DeliveryItemSerial::normalize(serial_number), set by the model (S12 G22, C5).
+            $table->string('serial_normalized', 64);
             // Current owner; null means our own stock.
             $table->foreignId('company_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('goods_receipt_item_id')->nullable()->constrained()->nullOnDelete();
@@ -32,7 +34,8 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
 
-            $table->unique(['product_id', 'serial_number']);
+            // One unit per product + normalised serial; a cancelled receipt hard-deletes its units so they can be entered again.
+            $table->unique(['product_id', 'serial_normalized'], 'equipment_product_serial_unique');
         });
     }
 

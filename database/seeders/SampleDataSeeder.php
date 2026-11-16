@@ -18,6 +18,9 @@ use App\Enums\DeliveryStatus;
 use App\Enums\DocumentHistoryEvent;
 use App\Enums\EquipmentCondition;
 use App\Enums\EquipmentStatus;
+use App\Enums\ExpenseAllocationMethod;
+use App\Enums\GoodsReceiptExpenseType;
+use App\Enums\GoodsReceiptRejectReason;
 use App\Enums\GoodsReceiptStatus;
 use App\Enums\IntegrationDirection;
 use App\Enums\IntegrationLogStatus;
@@ -73,6 +76,7 @@ use App\Models\DeliveryItem;
 use App\Models\DocumentSequence;
 use App\Models\Equipment;
 use App\Models\GoodsReceipt;
+use App\Models\GoodsReceiptExpense;
 use App\Models\IntegrationLog;
 use App\Models\LabelSpec;
 use App\Models\Lead;
@@ -109,6 +113,7 @@ use App\Services\Documents\InvoiceBilling;
 use App\Services\Documents\InvoiceWorkflow;
 use App\Services\Documents\OfferPublicLink;
 use App\Services\Documents\OfferWorkflow;
+use App\Services\Documents\ReceiptExpenseAllocator;
 use App\Services\Documents\SalesContracts;
 use App\Services\Documents\StatusRecorder;
 use App\Services\Payments\CreditPosition;
@@ -1795,8 +1800,18 @@ class SampleDataSeeder extends Seeder
         $po1 = $this->purchaseOrder('txd', [PurchaseOrderStatus::Draft, PurchaseOrderStatus::PendingApproval, PurchaseOrderStatus::Approved, PurchaseOrderStatus::Sent, PurchaseOrderStatus::Received], [
             ['ZD4A042-30EM00EZ', 5, 5_600_000], ['ML-RW-110300-O', 400, 70_000],
         ], approvedByAdmin: true);
-        $receipt1 = $this->goodsReceipt($po1, [GoodsReceiptStatus::Draft, GoodsReceiptStatus::Posted], now()->subDays(14), [[0, 5, 0, null], [1, 400, 0, null]]);
+        // First entered with the wrong waybill: approved, then cancelled by the admin (its expense kept as cancelled).
+        $wrongReceipt = $this->goodsReceipt($po1, [GoodsReceiptStatus::Draft, GoodsReceiptStatus::Posted, GoodsReceiptStatus::Cancelled], now()->subDays(16), [[1, 400, 0]]);
+        $this->receiptExpense($wrongReceipt, ['type' => GoodsReceiptExpenseType::Insurance, 'provider_name' => '"Kafolat" sugʻurta kompaniyasi', 'amount' => 150_000, 'vat_rate' => 0, 'allocation_method' => ExpenseAllocationMethod::Value, 'document_number' => 'POL-2026-1180'])
+            ->update(['cancelled_at' => $wrongReceipt->cancelled_at]);
+        $receipt1 = $this->goodsReceipt($po1, [GoodsReceiptStatus::Draft, GoodsReceiptStatus::Posted], now()->subDays(14), [[0, 5, 0], [1, 400, 0]]);
         $this->registerSerials($receipt1, 'ZD4A042-30EM00EZ', ['VNB3K10231', 'VNB3K10232', 'VNB3K10233', 'VNB3K10234', 'VNB3K10235']);
+        // Freight split by weight (1C sends the weights) and unloading split by hand (S12 Q16).
+        $this->products['ZD4A042-30EM00EZ']->update(['weight' => 2.3]);
+        $this->products['ML-RW-110300-O']->update(['weight' => 0.35]);
+        $this->receiptExpense($receipt1->fresh(), ['type' => GoodsReceiptExpenseType::Delivery, 'provider_company_id' => $this->carrier()->id, 'amount' => 448_000, 'vat_rate' => 12, 'allocation_method' => ExpenseAllocationMethod::Weight, 'document_number' => 'TTN-26-0912']);
+        $this->receiptExpense($receipt1->fresh(), ['type' => GoodsReceiptExpenseType::Other, 'type_text' => 'Tushirish va omborga joylash', 'provider_name' => 'Yukchilar brigadasi', 'amount' => 300_000, 'vat_rate' => 0, 'allocation_method' => ExpenseAllocationMethod::Manual,
+            'manual_shares' => [$po1->items[0]->id => 100_000, $po1->items[1]->id => 200_000]]);
         $invoice1 = $this->supplierInvoice($po1, $receipt1, [SupplierInvoiceStatus::New, SupplierInvoiceStatus::Matched, SupplierInvoiceStatus::Approved, SupplierInvoiceStatus::Paid], '1452', SupplierInvoiceSource::Manual, [
             [0, 5, 5_600_000, MatchState::Matched], [1, 400, 70_000, MatchState::Matched],
         ]);
@@ -1807,8 +1822,11 @@ class SampleDataSeeder extends Seeder
         $po2 = $this->purchaseOrder('gos', [PurchaseOrderStatus::Draft, PurchaseOrderStatus::PendingApproval, PurchaseOrderStatus::Approved, PurchaseOrderStatus::Sent, PurchaseOrderStatus::PartiallyReceived], [
             ['99-065A101-00LF00', 4, 2_403_500, ['vat_rate' => 0]], ['ML-TE-5840-700', 2000, 24_035, ['vat_rate' => 0]],
         ], approvedByAdmin: true);
-        $receipt2 = $this->goodsReceipt($po2, [GoodsReceiptStatus::Draft, GoodsReceiptStatus::Posted], now()->subDays(8), [[0, 2, 0, null], [1, 2000, 0, null]]);
-        $this->registerSerials($receipt2, '99-065A101-00LF00', ['LVX4Z00871', 'LVX4Z00872']);
+        $receipt2 = $this->goodsReceipt($po2, [GoodsReceiptStatus::Draft, GoodsReceiptStatus::Posted], now()->subDays(8), [[0, 2, 0], [1, 2000, 0]]);
+        $this->registerSerials($receipt2, '99-065A101-00LF00', ['LVX4Z00871', 'LVX4Z00872'], 24);
+        // The import's landed costs (S12 Q15–Q16): customs duty at 0% VAT split by value, freight by a carrier split by qty.
+        $this->receiptExpense($receipt2, ['type' => GoodsReceiptExpenseType::CustomsDuty, 'provider_name' => 'Toshkent-Tovar bojxona posti', 'amount' => 3_460_000, 'vat_rate' => 0, 'allocation_method' => ExpenseAllocationMethod::Value, 'document_number' => 'GTD-26001-0457']);
+        $this->receiptExpense($receipt2, ['type' => GoodsReceiptExpenseType::Delivery, 'provider_company_id' => $this->carrier()->id, 'amount' => 2_240_000, 'vat_rate' => 12, 'allocation_method' => ExpenseAllocationMethod::Qty, 'document_number' => 'CMR-88412']);
         $invoice2 = $this->supplierInvoice($po2, $receipt2, [SupplierInvoiceStatus::New, SupplierInvoiceStatus::Matched, SupplierInvoiceStatus::Approved, SupplierInvoiceStatus::PartiallyPaid], 'GOS-INV-26-0198', SupplierInvoiceSource::Manual, [
             [0, 2, 2_403_500, MatchState::Matched, ['vat_rate' => 0]], [1, 2000, 24_035, MatchState::Matched, ['vat_rate' => 0]],
         ]);
@@ -1828,15 +1846,17 @@ class SampleDataSeeder extends Seeder
         $po6 = $this->purchaseOrder('oti', [PurchaseOrderStatus::Draft, PurchaseOrderStatus::Approved, PurchaseOrderStatus::Sent], [
             ['ML-TE-4325-2000', 50, 27_000], ['ML-PR-TE200', 20, 150_000],
         ]);
-        $receipt6 = $this->goodsReceipt($po6, [GoodsReceiptStatus::Draft], now(), [[0, 48, 2, 'Qadoq shikastlangan'], [1, 20, 0, null]]);
+        $receipt6 = $this->goodsReceipt($po6, [GoodsReceiptStatus::Draft], now(), [[0, 48, 2, GoodsReceiptRejectReason::Damaged, 'Qadoq shikastlangan'], [1, 20, 0]]);
         $this->supplierInvoice($po6, $receipt6, [SupplierInvoiceStatus::New, SupplierInvoiceStatus::NeedsReview], '0877', SupplierInvoiceSource::Manual, [
             [0, 50, 28_000, MatchState::PriceMismatch], [1, 20, 150_000, MatchState::Matched],
         ]);
 
         // PO7: receipt paper and labels from the media wholesaler, below threshold, sent.
-        $this->purchaseOrder('pqs', [PurchaseOrderStatus::Draft, PurchaseOrderStatus::Approved, PurchaseOrderStatus::Sent], [
+        $po7 = $this->purchaseOrder('pqs', [PurchaseOrderStatus::Draft, PurchaseOrderStatus::Approved, PurchaseOrderStatus::Sent], [
             ['ML-RP-5830', 400, 2_600], ['ML-PP-10050-1000', 60, 110_000],
         ]);
+        // Counted and submitted: waiting for the admin's approval (S12 addendum §1).
+        $this->goodsReceipt($po7, [GoodsReceiptStatus::Draft], now()->subHours(5), [[0, 400, 0], [1, 58, 2, GoodsReceiptRejectReason::NotOrdered]], waiting: true);
 
         // An OCR'd invoice photo from Telegram: supplier not identified yet, no PO matched.
         $ocrInvoice = SupplierInvoice::factory()->create([
@@ -1883,11 +1903,11 @@ class SampleDataSeeder extends Seeder
         $soldMfp = Equipment::where('serial_number', 'LVX4Z00872')->firstOrFail();
 
         $clientPrinter = Equipment::create([
-            'model_text' => 'Zebra ZD420t', 'serial_number' => 'D4J182701145', 'company_id' => $this->companies['ctk']->id,
+            'model_text' => 'Zebra ZD420t', 'serial_number' => 'D4J182701145', 'serial_normalized' => Equipment::normalizeSerial('D4J182701145'), 'company_id' => $this->companies['ctk']->id,
             'condition' => EquipmentCondition::Used, 'status' => EquipmentStatus::ClientOwned, 'counter_reading' => 48_210,
         ]);
         $tradeInUnit = Equipment::create([
-            'product_id' => $this->products['011-G50A02-000']->id, 'serial_number' => 'VCF8Y04410',
+            'product_id' => $this->products['011-G50A02-000']->id, 'serial_number' => 'VCF8Y04410', 'serial_normalized' => Equipment::normalizeSerial('VCF8Y04410'),
             'condition' => EquipmentCondition::Refurbished, 'status' => EquipmentStatus::Reserved, 'counter_reading' => 23_540,
             'notes' => 'Trade-in orqali qabul qilingan; sotuvdan oldin test majburiy.',
         ]);
@@ -3473,57 +3493,161 @@ class SampleDataSeeder extends Seeder
     }
 
     /**
+     * A sample receipt (S12 addendum §1): counted by the purchase manager; posted ones were submitted and approved by
+     * the admin and are in 1C; $waiting = submitted, not approved yet.
+     *
      * @param  list<GoodsReceiptStatus>  $statuses
-     * @param  list<array{0: int, 1: int|float, 2: int|float, 3: ?string}>  $lines  [PO line index, qty received, qty rejected, reject reason]
+     * @param  list<array{0: int, 1: int|float, 2: int|float, 3?: ?GoodsReceiptRejectReason, 4?: ?string}>  $lines  [PO line index, accepted, rejected, reason, reason text]
      */
-    private function goodsReceipt(PurchaseOrder $purchaseOrder, array $statuses, CarbonInterface $receivedAt, array $lines): GoodsReceipt
+    private function goodsReceipt(PurchaseOrder $purchaseOrder, array $statuses, CarbonInterface $receivedAt, array $lines, bool $waiting = false): GoodsReceipt
     {
         $purchaser = $this->staff['purchase-manager'];
-        $isPosted = end($statuses) === GoodsReceiptStatus::Posted;
+        $cancelled = end($statuses) === GoodsReceiptStatus::Cancelled;
+        // A cancelled sample receipt was approved (and sent to 1C) before an admin cancelled it.
+        $isPosted = end($statuses) === GoodsReceiptStatus::Posted || $cancelled;
+        $submitted = $isPosted || $waiting;
+        $cancelledAt = $receivedAt->copy()->addDay();
+        $submittedAt = $receivedAt->copy()->addHour();
+        $approvedAt = $receivedAt->copy()->addHours(3);
 
         $receipt = GoodsReceipt::factory()->create([
             'status' => end($statuses),
             'purchase_order_id' => $purchaseOrder->id,
             'company_id' => $purchaseOrder->company_id,
+            'manager_id' => $purchaser->id,
             'created_by' => $purchaser->id,
             'warehouse_id' => $this->warehouse->id,
             'received_by' => $purchaser->id,
             'received_at' => $receivedAt,
+            'submitted_by' => $submitted ? $purchaser->id : null,
+            'submitted_at' => $submitted ? $submittedAt : null,
+            'approved_by' => $isPosted ? $this->admin?->id : null,
+            'approved_at' => $isPosted ? $approvedAt : null,
+            'external_1c_id' => $isPosted ? (string) Str::uuid() : null,
+            'external_1c_number' => $isPosted ? fake()->numerify('PT-#####') : null,
             'sync_state' => $isPosted ? SyncState::Synced : null,
-            'synced_at' => $isPosted ? $receivedAt->copy()->addMinutes(10) : null,
+            'synced_at' => $isPosted ? $approvedAt->copy()->addMinutes(2) : null,
+            'cancelled_by' => $cancelled ? $this->admin?->id : null,
+            'cancelled_at' => $cancelled ? $cancelledAt : null,
         ]);
 
-        foreach ($lines as $index => [$poLineIndex, $qtyReceived, $qtyRejected, $rejectReason]) {
+        foreach ($lines as $index => $line) {
+            [$poLineIndex, $qtyReceived, $qtyRejected] = $line;
             $poLine = $purchaseOrder->items[$poLineIndex];
             $receipt->items()->create([
-                'line_no' => $index + 1, 'purchase_order_item_id' => $poLine->id, 'product_id' => $poLine->product_id,
-                'qty_received' => $qtyReceived, 'qty_rejected' => $qtyRejected, 'reject_reason' => $rejectReason,
+                'line_no' => $poLine->line_no, 'purchase_order_item_id' => $poLine->id, 'product_id' => $poLine->product_id,
+                'qty_received' => $qtyReceived, 'qty_rejected' => $qtyRejected,
+                'reject_reason_code' => $line[3] ?? null, 'reject_reason_text' => $line[4] ?? null,
+                'condition' => EquipmentCondition::New,
             ]);
         }
 
-        $this->recordHistory($receipt, $statuses, $purchaser, $receivedAt->copy()->subHours(2));
+        $receipt->load('items');
+        $history = [[null, GoodsReceiptStatus::Draft, $purchaser, null, $receivedAt->copy()->subHours(2)]];
 
-        return $receipt->load('items');
+        if ($submitted) {
+            $history[] = [GoodsReceiptStatus::Draft, GoodsReceiptStatus::Draft, $purchaser, DocumentHistoryEvent::SubmittedForApproval, $submittedAt];
+        }
+
+        if ($isPosted) {
+            $history[] = [GoodsReceiptStatus::Draft, GoodsReceiptStatus::Posted, $this->admin, DocumentHistoryEvent::Approved, $approvedAt];
+        }
+
+        if ($cancelled) {
+            $history[] = [GoodsReceiptStatus::Posted, GoodsReceiptStatus::Cancelled, $this->admin, null, $cancelledAt, 'Yuk xati raqami notoʻgʻri kiritilgan, qayta kiritildi.'];
+        }
+
+        foreach ($history as $step) {
+            [$from, $to, $user, $event, $at] = $step;
+            $receipt->statusHistory()->forceCreate([
+                'from_status' => $from?->value, 'to_status' => $to->value, 'event' => $event, 'user_id' => $user?->id,
+                'source' => StatusChangeSource::User, 'comment' => $step[5] ?? null, 'created_at' => $at,
+            ]);
+        }
+
+        if ($isPosted) {
+            $purchaseOrder->statusHistory()->forceCreate([
+                'from_status' => $purchaseOrder->status->value, 'to_status' => $purchaseOrder->status->value, 'event' => DocumentHistoryEvent::ReceiptPosted,
+                'user_id' => $this->admin?->id, 'source' => StatusChangeSource::User, 'meta' => ['receipt' => $receipt->number], 'created_at' => $approvedAt,
+            ]);
+        }
+
+        if ($cancelled) {
+            $purchaseOrder->statusHistory()->forceCreate([
+                'from_status' => $purchaseOrder->status->value, 'to_status' => $purchaseOrder->status->value, 'event' => DocumentHistoryEvent::ReceiptCancelled,
+                'user_id' => $this->admin?->id, 'source' => StatusChangeSource::User, 'meta' => ['receipt' => $receipt->number], 'created_at' => $cancelledAt,
+            ]);
+        }
+
+        return $receipt;
     }
 
     /**
+     * Serials on a receipt line and, once posted, its equipment rows with the supplier's warranty (G23; never the
+     * product's client warranty_months, C7).
+     *
      * @param  list<string>  $serials
      */
-    private function registerSerials(GoodsReceipt $receipt, string $sku, array $serials): void
+    private function registerSerials(GoodsReceipt $receipt, string $sku, array $serials, ?int $supplierWarrantyMonths = 12): void
     {
         $receiptLine = $receipt->items->firstWhere('product_id', $this->products[$sku]->id);
-        $warrantyMonths = $this->products[$sku]->warranty_months ?? 12;
+        $receiptLine->update(['serials' => $serials, 'supplier_warranty_months' => $supplierWarrantyMonths]);
+
+        if (! $receipt->isPosted()) {
+            return;
+        }
 
         foreach ($serials as $serial) {
             Equipment::create([
                 'product_id' => $receiptLine->product_id,
                 'serial_number' => $serial,
+                'serial_normalized' => Equipment::normalizeSerial($serial),
                 'goods_receipt_item_id' => $receiptLine->id,
                 'condition' => EquipmentCondition::New,
                 'status' => EquipmentStatus::InStock,
-                'supplier_warranty_until' => $receipt->received_at->copy()->addMonths($warrantyMonths),
+                'supplier_warranty_until' => $supplierWarrantyMonths === null ? null : $receipt->received_at->copy()->addMonths($supplierWarrantyMonths),
             ]);
         }
+    }
+
+    /**
+     * An approved receipt's expense with its allocation, split the way the workflow does it, already in 1C.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function receiptExpense(GoodsReceipt $receipt, array $values): GoodsReceiptExpense
+    {
+        $vat = DocumentTotals::line(1, $values['amount'], 0, $values['vat_rate'])['vat_amount'];
+        $expense = $receipt->expenses()->create($values + [
+            'vat_amount' => $vat,
+            'document_date' => $receipt->received_at->copy()->subDay(),
+            'created_by' => $this->admin?->id,
+            'updated_by' => $this->admin?->id,
+            'external_1c_id' => (string) Str::uuid(),
+            'external_1c_number' => fake()->numerify('DR-#####'),
+            'sync_state' => SyncState::Synced,
+            'synced_at' => $receipt->synced_at,
+        ]);
+
+        $items = $receipt->items()->with(['purchaseOrderItem', 'product'])->get();
+
+        foreach (app(ReceiptExpenseAllocator::class)->allocate($expense, $items) as $allocation) {
+            $expense->allocations()->create(collect($allocation)->except('purchase_order_item_id')->all());
+        }
+
+        return $expense;
+    }
+
+    /**
+     * An approved transport company that bills freight (expense provider, S12 addendum §5).
+     */
+    private function carrier(): Company
+    {
+        return Company::query()->firstOrCreate(['tax_id' => '309112233'], [
+            'legal_name' => '"IPAK YOʻLI LOGISTIKA" MChJ', 'short_name' => 'Ipak Yoʻli Logistika', 'is_client' => false, 'is_supplier' => false,
+            'is_transport' => true, 'status' => CompanyStatus::Active, 'registration_status' => RegistrationStatus::Approved,
+            'external_1c_id' => (string) Str::uuid(), 'phone' => '998712001122',
+        ]);
     }
 
     private function sellUnit(Equipment $unit, DeliveryItem $deliveryItem): void

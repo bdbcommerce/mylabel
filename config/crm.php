@@ -85,6 +85,10 @@ return [
     'purchase_orders' => [
         'money_visible_to' => ['admin', 'purchase-manager', 'finance'],
         'currencies' => ['UZS'],
+        // Receipt expenses (S12 B1): VAT 12% or 0% only (customs duty / fee at 0%; import VAT is not an expense).
+        'expense_vat_rates' => [12, 0],
+        // A received date further back than this many days gets a warning (the 1C period may be closed, G20a).
+        'receipt_backdate_warning_days' => 7,
     ],
 
     'groups' => [

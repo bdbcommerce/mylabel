@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\ClientInvoiceStatus;
 use App\Enums\DeliveryStatus;
+use App\Enums\GoodsReceiptRejectReason;
 use App\Enums\LeadKind;
 use App\Enums\OfferStatus;
 use App\Enums\OrderStatus;
@@ -23,6 +24,9 @@ use App\Models\Company;
 use App\Models\Delivery;
 use App\Models\DocumentSequence;
 use App\Models\Equipment;
+use App\Models\GoodsReceipt;
+use App\Models\GoodsReceiptExpense;
+use App\Models\GoodsReceiptItem;
 use App\Models\Lead;
 use App\Models\Offer;
 use App\Models\OfferItem;
@@ -356,6 +360,37 @@ class SampleDataSeederTest extends TestCase
         $this->assertSame(0.0, (float) $importOrder->vat_total);
         $this->assertNotEmpty($importOrder->goodsReceipts);
         $this->assertSame(['UZS'], Order::distinct()->pluck('currency')->all());
+    }
+
+    public function test_goods_receipts_show_waiting_approved_with_expenses_and_serialized_units(): void
+    {
+        $waiting = GoodsReceipt::query()->waitingForApproval()->get();
+        $this->assertCount(1, $waiting);
+        $this->assertSame(GoodsReceiptRejectReason::NotOrdered, $waiting->sole()->items->firstWhere('qty_rejected', '>', 0)->reject_reason_code);
+
+        // Addendum §7: every split method, and one cancelled receipt whose expense is kept as cancelled.
+        $this->assertSame(['manual', 'qty', 'value', 'weight'], GoodsReceiptExpense::query()->distinct()->pluck('allocation_method')->map->value->sort()->values()->all());
+        $cancelled = GoodsReceipt::where('status', 'cancelled')->sole();
+        $this->assertNotNull($cancelled->expenses()->sole()->cancelled_at);
+        $this->assertTrue($cancelled->needsManualOneCCancel());
+        $this->assertSame(0, GoodsReceiptExpense::query()->whereNull('cancelled_at')->whereHas('goodsReceipt', fn ($query) => $query->where('status', 'cancelled'))->count());
+
+        $import = GoodsReceipt::whereHas('purchaseOrder.company', fn ($query) => $query->where('is_foreign', true))->sole();
+        $this->assertTrue($import->isPosted());
+        $this->assertNotSame($import->approved_by, $import->created_by, 'Counted and approved by different people.');
+        $this->assertSame(['qty', 'value'], $import->expenses->pluck('allocation_method')->map->value->sort()->values()->all());
+        $import->expenses->each(fn ($expense) => $this->assertSame(
+            (int) round($expense->netAmount()),
+            (int) round((float) $expense->allocations->sum('net_amount')),
+            'Allocations add up to the net expense.',
+        ));
+        $this->assertSame(24, $import->items->firstWhere('serials', '!=', null)->supplier_warranty_months);
+
+        // C7: supplier warranty from the receipt line, not the product's client warranty.
+        $unit = Equipment::where('serial_number', 'LVX4Z00871')->sole();
+        $this->assertSame($import->received_at->copy()->addMonths(24)->toDateString(), $unit->supplier_warranty_until->toDateString());
+        $this->assertSame('lvx4z00871', $unit->serial_normalized);
+        $this->assertSame(0, GoodsReceiptItem::whereNull('purchase_order_item_id')->count());
     }
 
     public function test_purchase_orders_carry_the_workflow_fields_and_history(): void

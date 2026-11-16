@@ -24,6 +24,7 @@ class EquipmentFactory extends Factory
         return [
             'product_id' => Product::factory()->equipment(),
             'serial_number' => strtoupper(fake()->unique()->bothify('??#?######')),
+            'serial_normalized' => fn (array $attributes): string => Equipment::normalizeSerial($attributes['serial_number']),
             'condition' => EquipmentCondition::New,
             'status' => EquipmentStatus::InStock,
             'supplier_warranty_until' => now()->addYear(),

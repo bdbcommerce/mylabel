@@ -308,10 +308,12 @@ return [
             'changed_1c' => 'Changed in 1C',
             'payer_resolved' => 'Payer identified',
             'submitted_for_approval' => 'Submitted for approval',
-            'auto_approved' => 'Approved automatically (below the threshold)',
+            'auto_approved' => 'Approved automatically (not above the threshold)',
             'approved' => 'Approved',
             'self_approved' => 'Approved by its own author (sole admin)',
             'withdrawn' => 'Withdrawn from approval',
+            'receipt_posted' => 'Goods receipt approved',
+            'receipt_cancelled' => 'Goods receipt cancelled',
         ],
         'panel' => [
             'label' => 'Document details and actions',
