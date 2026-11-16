@@ -2120,3 +2120,10 @@ Follow-up to "2026-11-14 — S11 Part C: credit block on order accept + S11 phas
 - QA drawing files removed from `storage/app/public/products/*/auto` (the empty folders 23 / 30 / 32 / 43 were there before QA and were left).
 **Result:** PASS. S11b is done.
 **Follow-up:** Not checked: real resvg output, the PDF page-break look, a real device.
+
+## 2026-11-16 — S12: git baseline
+
+**Changed:** local git repo initialised (user, 2026-11-15); baseline commit `32d66ee` "Baseline before S12", 1231 files, no remote. `.gitignore` excludes `.env*` (except `.env.example`), `vendor/`, `node_modules/`, `public/build|storage`, storage uploads/logs/sessions/cache/views, `*.sqlite`, `.claude/settings.local.json`.
+**Tested:** `git status` clean, `git remote -v` empty. `git ls-files`: no `.env`, no `database/*.sqlite`, no vendor/node_modules, storage holds only `.gitignore` placeholders, `settings.local.json` ignored (`git check-ignore` confirms `.env`, `database/database.sqlite`, `.claude/settings.local.json`). `.claude/` (94 files), PROGRESS.md, CLAUDE.md, CLAUDE-history.md tracked. `git grep` over tracked content: no `APP_KEY=base64`, no Telegram token pattern, no private keys, no Stripe/GitHub/AWS/Anthropic keys; `ONE_C_TOKEN=TODO` placeholder only in `.claude/integrations/1c-api.md`; every secret in `.env.example` empty/null.
+**Result:** PASS. No secrets committed.
+**Follow-up:** none. From now on one commit per QA PASS ("S12: <change> — QA PASS").

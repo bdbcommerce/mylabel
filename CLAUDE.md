@@ -175,7 +175,7 @@ CRM + e-commerce platform for **MyLabel**, a reseller of Auto-ID / retail automa
 - **1C** is the master for core catalog data (sku, name, price, stock) and receives offers, orders and purchasing documents. Two-way REST/JSON over a custom 1C HTTP-service.
 - **Telegram**: Mini App (second storefront channel, same backend), assistant bot, and a planned restricted bot that OCRs a supplier invoice photo into `supplier_invoices`.
 - No Filament — custom Livewire 4.4 (`App\Livewire\Crm\*`, `App\Livewire\Shop\*`), Tailwind v4.
-- **Environment**: PHP/Composer not on PATH (OSPanel). PHP 8.4 at `D:\OSPanel\modules\PHP-8.4\PHP\php.exe`; composer at `D:\OSPanel\data\PHP-8.4\default\composer\composer.phar`, run as `php -d output_buffering=0 <phar>`. No git repository yet.
+- **Environment**: PHP/Composer not on PATH (OSPanel). PHP 8.4 at `D:\OSPanel\modules\PHP-8.4\PHP\php.exe`; composer at `D:\OSPanel\data\PHP-8.4\default\composer\composer.phar`, run as `php -d output_buffering=0 <phar>`. Local git repo, no remote (nothing pushed); one commit per QA PASS with message "S12: <change> — QA PASS".
 
 ## Team & Workflow
 
@@ -534,7 +534,7 @@ Later: purchasing, service, invoice-OCR bot; live setup of 1C and Telegram. Noth
 
 User/pm decisions:
 - Invoice bot (S13): the parser uses Claude vision (user decision); the API token comes from `.env` only, never stored, shown or logged. Still open: its sender allowlist (user ids vs role).
-- `app/Providers/AppServiceProvider.php` was emptied and rebuilt from transcripts during S11b (2026-11-14); QA found nothing missing that code relies on, the user is comparing it with the hosting copy. Setting up git is recommended.
+- `app/Providers/AppServiceProvider.php` was emptied and rebuilt from transcripts during S11b (2026-11-14); QA found nothing missing that code relies on, the user is comparing it with the hosting copy.
 - Should `operator` get leads/tenders/tasks (currently no)? Is operator's `deliveries.manage` confirmed?
 - Storefront/Mini App sign-in for customers/suppliers (same Telegram-code flow?).
 - `SampleDataSeeder` doesn't price through `PriceResolver` (awaiting sign-off).
