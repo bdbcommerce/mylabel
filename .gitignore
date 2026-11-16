@@ -42,7 +42,7 @@
 .phpunit.result.cache
 
 # Local agent settings
-.claude/settings.local.json
+/.claude/
 
 # IDE / OS
 /.codex

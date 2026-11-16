@@ -376,7 +376,7 @@ TODO
 For each, fill the endpoint template (direction, method, path, body, response, field table).
 
 ### 8a. Purchase orders — direction: CRM → 1C
-Create + status change endpoints (same structure as orders, §7). TODO
+Create + update endpoints (same structure as orders, §7; update = the whole document again after a re-approval; status is never sent). TODO
 
 ### 8b. Goods receipts — direction: CRM → 1C
 Sent when posted; stock changes only after 1C posts it and the stock sync brings it back. TODO
