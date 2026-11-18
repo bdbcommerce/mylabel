@@ -40,6 +40,8 @@ return [
         'run_off' => 'Run-off settlement',
     ],
 
+    'line_kinds' => ['sale' => 'Sale', 'writeoff' => 'Write-off', 'recovery' => 'Recovery', 'adjustment' => 'Adjustment'],
+
     'contributions' => [
         'cancelled_in_1c' => 'Payment cancelled in 1C',
         'refused' => [

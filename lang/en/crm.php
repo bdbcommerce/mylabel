@@ -45,6 +45,7 @@ return [
             'purchase-orders' => '{1} :count purchase order waiting for approval|[2,*] :count purchase orders waiting for approval',
             'goods-receipts' => '{1} :count goods receipt waiting for approval|[2,*] :count goods receipts waiting for approval',
             'orders' => '{1} :count order waits for credit approval|[2,*] :count orders wait for credit approval',
+            'investments' => '{1} :count action waiting for you|[2,*] :count actions waiting for you',
         ],
         'groups' => [
             'overview' => 'Overview',
@@ -77,6 +78,7 @@ return [
         'payments' => 'Payments',
         'invoices' => 'Client Invoicing',
         'refunds' => 'Refunds',
+        'investments' => 'Investments',
         'website-banners' => 'Banners',
         'website-posts' => 'Posts',
         'website-pages' => 'Pages',
@@ -1081,8 +1083,8 @@ return [
             'cancelled' => 'Cancelled',
         ],
         'investment_payout' => [
-            'requested' => 'Requested',
-            'approved' => 'Approved',
+            'requested' => 'Waiting for approval',
+            'approved' => 'Waiting for the 1C payment',
             'paid' => 'Paid',
             'cancelled' => 'Cancelled',
         ],

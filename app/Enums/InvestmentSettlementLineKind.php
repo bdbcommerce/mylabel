@@ -12,4 +12,9 @@ enum InvestmentSettlementLineKind: string
     case Writeoff = 'writeoff';
     case Recovery = 'recovery';
     case Adjustment = 'adjustment';
+
+    public function label(): string
+    {
+        return __("investments.line_kinds.{$this->value}");
+    }
 }

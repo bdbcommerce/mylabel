@@ -30,10 +30,27 @@
         <x-slot:total><x-crm.money :amount="$payment->amount" :currency="$payment->currency === 'UZS'" />@if ($payment->currency !== 'UZS') {{ $payment->currency }}@endif</x-slot:total>
 
         <x-slot:actions>
-            @if ($manage && $flag && $flag !== \App\Enums\PaymentReviewFlag::UnknownCompany)
+            @if ($flag === \App\Enums\PaymentReviewFlag::InvestorPayment && $user->can('investments.manage'))
+                {{-- S12b spec §3.8, B13: link as a contribution, or "not an investor payment" (credit + matched now). --}}
+                @php($agreementOptions = $this->linkableAgreements->map(fn ($agreement) => ['value' => $agreement->id, 'label' => $agreement->number.' · '.$agreement->badge()['label']])->values())
+                @if ($agreementOptions->isEmpty())
+                    <x-crm.panel-action variant="primary" icon="link" :label="__('investments_ui.payment.link')" disabled data-action="link-contribution" :hint="__('investments_ui.payment.no_agreement')" />
+                @else
+                    <x-crm.panel-action variant="primary" icon="link" :label="__('investments_ui.payment.link')" data-action="link-contribution"
+                                        x-on:click="$store.confirm.ask({ title: {{ \Illuminate\Support\Js::from(__('investments_ui.payment.link')) }}, body: {{ \Illuminate\Support\Js::from(__('investments_ui.payment.link_body')) }}, confirm: {{ \Illuminate\Support\Js::from(__('investments_ui.payment.link')) }}, summary: {{ \Illuminate\Support\Js::from([[__('investments_ui.payout.amount'),\App\Services\Documents\OfferDocument::money($payment->amount)]]) }}, selects: [{ name: 'agreement', label: {{ \Illuminate\Support\Js::from(__('investments_ui.fields.agreement')) }}, value: {{ \Illuminate\Support\Js::from($agreementOptions->first()['value']) }}, options: {{ \Illuminate\Support\Js::from($agreementOptions) }} }], action: (input) => $wire.linkContribution(input.selects.agreement) })" />
+                @endif
+                <x-crm.panel-action icon="check" :label="__('investments_ui.payment.not_investor')" data-action="not-investor"
+                                    wire-action="markReviewed" :confirm-title="__('investments_ui.payment.not_investor')" :confirm-body="__('investments_ui.payment.not_investor_body')"
+                                    :confirm-busy="__('crm.confirm.working')" />
+            @elseif ($manage && $flag && $flag !== \App\Enums\PaymentReviewFlag::UnknownCompany)
                 <x-crm.panel-action variant="primary" icon="check" :label="__('payments.review.action')" data-action="mark-reviewed"
                                     wire-action="markReviewed" :confirm-title="__('payments.review.title')" :confirm-body="__('payments.review.body', ['flag' => $flag->label()])"
                                     :confirm-label="__('payments.review.action')" :confirm-busy="__('crm.confirm.working')" />
+            @endif
+            @if ($payment->investment_agreement_id && $payment->investmentContribution && $user->can('manageContributions', $payment->investmentAgreement))
+                <x-crm.panel-action variant="danger" icon="close" :label="__('investments_ui.payment.unlink')" data-action="unlink-contribution" wire-action="unlinkContribution"
+                                    :confirm-title="__('investments_ui.payment.unlink')" :confirm-body="__('investments_ui.payment.unlink_body')" confirm-reason="required"
+                                    :confirm-reason-label="__('crm.confirm.reason')" :confirm-busy="__('crm.confirm.working')" />
             @endif
             @if ($payment->company && $this->credit > 0 && $user->can('create', [\App\Models\Refund::class, $payment->company]))
                 <x-crm.panel-action icon="refunds" :label="__('refunds.create.action')" wire:click="openRefund({{ $payment->company_id }})" data-action="refund" />
@@ -81,6 +98,18 @@
         </x-slot:sections>
 
         {{-- Alerts per situation (spec §3.6). --}}
+        {{-- S12b spec §3.8: never rendered for users without investments.view. --}}
+        @if ($user->can('investments.view') && $flag === \App\Enums\PaymentReviewFlag::InvestorPayment)
+            <div class="rounded-[11px] border border-amber-200 bg-warn-bg px-4 py-3 text-sm text-warn-fg" role="note" data-investor-payment>
+                <b>{{ __('crm.payment_flags.investor_payment') }}</b>
+                <p class="mt-1">{{ preg_match('/(?<![\p{L}\p{N}])IA-/u', mb_strtoupper((string) $payment->purpose)) ? __('investments_ui.payment.why_ia') : __('investments_ui.payment.why_agreement') }} {{ __('investments_ui.payment.not_matched') }}</p>
+            </div>
+        @elseif ($user->can('investments.view') && $payment->investment_agreement_id)
+            <div class="rounded-[11px] border border-cyan-200 bg-investment-bg px-4 py-3 text-sm text-investment" role="note" data-investment-linked>
+                {{ __($incoming ? 'investments_ui.payment.linked' : 'investments_ui.payment.linked_payout', ['number' => $payment->investmentAgreement?->number]) }}
+                <a href="{{ route('crm.investments.show', $payment->investment_agreement_id) }}" class="ml-1 font-semibold underline">{{ $payment->investmentAgreement?->number }}</a>
+            </div>
+        @endif
         @if ($payment->isUnknownPayer())
             <div class="rounded-[11px] border border-amber-200 bg-warn-bg px-4 py-3 text-sm text-warn-fg" role="note" data-unknown-payer>
                 <p>{{ __('payments.alerts.unknown', ['name' => $payment->payer_name ?? '—', 'tax_id' => $payment->payer_tax_id ?? '—', 'time' => $payment->payer_checked_at?->translatedFormat('j M, H:i') ?? '—']) }}</p>

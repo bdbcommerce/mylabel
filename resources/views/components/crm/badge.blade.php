@@ -12,4 +12,5 @@
     'bg-warn-bg text-warn-fg' => $tone === 'warn',
     'bg-bad-bg text-bad-fg' => $tone === 'bad',
     'bg-muted-bg text-muted-fg' => $tone === 'muted',
+    'bg-investment-bg text-investment' => $tone === 'investment',
 ]) }}>{{ $slot }}</span>

@@ -31,6 +31,7 @@ return [
         'unknown' => 'Unknown payer',
         'review' => 'Needs review',
         'unlinked' => 'Unlinked outgoing',
+        'investor' => 'Investor payment?',
     ],
 
     'columns' => [

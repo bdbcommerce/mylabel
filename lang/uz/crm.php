@@ -45,6 +45,7 @@ return [
             'purchase-orders' => ':count ta xarid buyurtmasi tasdiqlashni kutmoqda',
             'goods-receipts' => ':count ta tovar kirimi tasdiqlashni kutmoqda',
             'orders' => ':count ta buyurtma kredit tasdigʻini kutmoqda',
+            'investments' => 'sizni kutayotgan :count ta amal',
         ],
         'groups' => [
             'overview' => 'Umumiy',
@@ -77,6 +78,7 @@ return [
         'payments' => 'Toʻlovlar',
         'invoices' => 'Mijozlarga hisob-fakturalar',
         'refunds' => 'Qaytarishlar',
+        'investments' => 'Investitsiyalar',
         'website-banners' => 'Bannerlar',
         'website-posts' => 'Nashrlar',
         'website-pages' => 'Sahifalar',
@@ -1082,8 +1084,8 @@ return [
             'cancelled' => 'Bekor qilingan',
         ],
         'investment_payout' => [
-            'requested' => 'Soʻralgan',
-            'approved' => 'Tasdiqlangan',
+            'requested' => 'Tasdiqlash kutilmoqda',
+            'approved' => '1C toʻlovi kutilmoqda',
             'paid' => 'Toʻlangan',
             'cancelled' => 'Bekor qilingan',
         ],

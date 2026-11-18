@@ -31,6 +31,7 @@ return [
         'unknown' => 'Nomaʼlum toʻlovchi',
         'review' => 'Tekshirish kerak',
         'unlinked' => 'Bogʻlanmagan chiqim',
+        'investor' => 'Investor toʻlovimi?',
     ],
 
     'columns' => [

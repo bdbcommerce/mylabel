@@ -99,6 +99,11 @@
     </x-crm.panel-section>
 @endif
 
+{{-- S12b spec §3.7: the investment tag, admin / finance only (the section doesn't exist for anyone else). --}}
+@if ($user->can('investments.view'))
+    @include('livewire.crm.investments.partials.po-section', ['po' => $po])
+@endif
+
 @if ($po->notes)
     <x-crm.panel-section name="po-note" :title="__('purchasing.fields.notes')">
         <p class="px-4 pb-4 text-sm whitespace-pre-line sm:px-4.5 sm:text-[13px]">{{ $po->notes }}</p>

@@ -5,10 +5,12 @@ namespace App\Livewire\Crm\Purchasing\Concerns;
 use App\Enums\GoodsReceiptStatus;
 use App\Enums\PurchaseOrderStatus;
 use App\Models\GoodsReceipt;
+use App\Models\InvestmentAgreement;
 use App\Models\PurchaseOrder;
 use App\Services\Documents\GoodsReceiptWorkflow;
 use App\Services\Documents\PurchaseOrderWorkflow;
 use App\Services\Documents\TransitionNotAllowed;
+use App\Services\Investments\InvestmentPool;
 use Closure;
 
 /**
@@ -24,6 +26,33 @@ trait PurchaseOrderPanelActions
     abstract protected function panelPurchaseOrder(): ?PurchaseOrder;
 
     protected function afterPanelAction(): void {}
+
+    /**
+     * S12b G10 (spec §3.7): tag the PO to an active agreement (admin, finance), while no receipt is approved.
+     */
+    public function tagToAgreement(InvestmentPool $pool, string $agreementId = ''): ?string
+    {
+        $agreement = InvestmentAgreement::query()->find($agreementId);
+
+        if ($agreement === null) {
+            return __('investments_ui.po.pick');
+        }
+
+        return $this->runOnPurchaseOrder(function (PurchaseOrder $purchaseOrder) use ($pool, $agreement): string {
+            $pool->tag($agreement, $purchaseOrder, auth()->user());
+
+            return __('investments_ui.po.tagged', ['number' => $agreement->number]);
+        });
+    }
+
+    public function untagFromAgreement(InvestmentPool $pool): ?string
+    {
+        return $this->runOnPurchaseOrder(function (PurchaseOrder $purchaseOrder) use ($pool): string {
+            $pool->untag($purchaseOrder, auth()->user());
+
+            return __('investments_ui.po.untagged');
+        });
+    }
 
     public function submitPurchaseOrder(PurchaseOrderWorkflow $workflow): ?string
     {

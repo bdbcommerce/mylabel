@@ -36,6 +36,9 @@
             <div class="flex flex-wrap items-center gap-2">
                 <h1 class="text-[22px] font-bold break-words">{{ $company->displayName() }}</h1>
                 @include('livewire.crm.clients.partials.flags', ['company' => $company, 'suppliers' => $fromSuppliers])
+                @if ($company->is_investor && auth()->user()->can('seeInvestor', $company))
+                    <x-crm.badge tone="investment" data-investor-badge>{{ __('investments.investor') }}</x-crm.badge>
+                @endif
             </div>
             <p class="mt-1 text-sm text-ink-soft" data-company-facts>
                 {{ collect([

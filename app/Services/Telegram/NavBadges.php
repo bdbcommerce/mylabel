@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Documents\GoodsReceiptWorkflow;
 use App\Services\Documents\InvoiceBilling;
 use App\Services\Documents\PurchaseOrderWorkflow;
+use App\Services\Investments\InvestmentQueues;
 use App\Services\Leads\LeadQuery;
 
 /**
@@ -81,6 +82,15 @@ class NavBadges
             $badges['goods-receipts'] = GoodsReceiptWorkflow::waitingCount($user);
             // Amber (spec §2): goods are in the warehouse that 1C doesn't know yet.
             $badges['goods-receipts:warn'] = (int) ($badges['goods-receipts'] > 0);
+        }
+
+        // S12b spec §2: one badge for everything waiting for this admin / finance user.
+        if ($user->can('investments.view')) {
+            $queues = InvestmentQueues::for($user);
+            $badges['investments'] = $queues['total'];
+            $badges['investments:warn'] = (int) $queues['warn'];
+            // The title + sr text list the parts (spec §2).
+            $badges['investments:parts'] = __('investments_ui.subnav.parts', ['agreements' => $queues['agreements'], 'carry' => $queues['carry'], 'payouts' => $queues['payouts']]);
         }
 
         return array_filter($badges);

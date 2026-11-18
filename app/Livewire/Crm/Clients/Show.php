@@ -7,8 +7,11 @@ use App\Enums\ContactRole;
 use App\Enums\ContactStatus;
 use App\Enums\ContractType;
 use App\Enums\DocumentHistoryEvent;
+use App\Enums\InvestmentPayoutStatus;
+use App\Enums\InvestmentPayoutType;
 use App\Enums\OfferStatus;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentReviewFlag;
 use App\Livewire\Crm\Concerns\CreatesRefunds;
 use App\Models\ClientInvoice;
 use App\Models\Company;
@@ -17,6 +20,7 @@ use App\Models\CompanyBankAccount;
 use App\Models\CompanyRegistration;
 use App\Models\CompanyUser;
 use App\Models\DocumentStatusHistory;
+use App\Models\InvestmentAgreement;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Payment;
@@ -32,6 +36,8 @@ use App\Services\Companies\CompanyContacts;
 use App\Services\Companies\CompanyHistory;
 use App\Services\Companies\CompanyManager;
 use App\Services\Documents\TransitionNotAllowed;
+use App\Services\Investments\InvestmentAgreementWorkflow;
+use App\Services\Investments\InvestmentFigures;
 use App\Services\Payments\CreditPosition;
 use App\Services\PriceAgreements\PriceAgreementWorkflow;
 use App\Services\Telegram\UnreadMessages;
@@ -60,7 +66,7 @@ class Show extends Component
 {
     use CreatesRefunds;
 
-    public const TABS = ['overview', 'contacts', 'agreements', 'finance', 'documents', 'history'];
+    public const TABS = ['overview', 'contacts', 'agreements', 'finance', 'investor', 'documents', 'history'];
 
     public const HISTORY_FILTERS = ['all', 'terms', 'contacts', 'status'];
 
@@ -180,6 +186,8 @@ class Show extends Component
             'agreements' => $company->is_client && $user->can('seesClientSections', $company) && $user->can('price-agreements.view'),
             // Moliya (S11 Q8): every client-side viewer with client-invoices.view.
             'finance' => $company->is_client && $user->can('seesClientSections', $company) && $user->can('client-invoices.view'),
+            // S12b spec §3.6 (Q11): after Moliya, investors only, investments.view only.
+            'investor' => $company->is_investor && $user->can('seeInvestor', $company),
             default => true,
         }));
     }
@@ -223,6 +231,67 @@ class Show extends Component
     {
         $this->tab = in_array($tab, $this->tabs(), true) ? $tab : 'overview';
         $this->cancelEdit();
+    }
+
+    /**
+     * Set or clear the investor flag (S12b G2, B6), investments.manage; returned string = shown in the dialog.
+     */
+    public function setInvestor(CompanyManager $companies, bool $isInvestor): ?string
+    {
+        abort_unless(auth()->user()->can('setInvestor', $this->company), 403);
+
+        try {
+            $companies->setInvestor($this->company, auth()->user(), $isInvestor);
+        } catch (TransitionNotAllowed $exception) {
+            return $exception->getMessage();
+        }
+
+        $this->refreshCompany();
+        $this->typesSaved = $isInvestor ? __('investments_ui.company.flag_set') : __('investments_ui.company.flag_cleared');
+
+        return null;
+    }
+
+    /**
+     * "Yangi kelishuv" from the Investor tab (design review Minor 16): a draft for this company, or the refusal.
+     */
+    public function newInvestmentAgreement(InvestmentAgreementWorkflow $workflow): ?string
+    {
+        try {
+            $agreement = $workflow->create($this->company, auth()->user());
+        } catch (TransitionNotAllowed $exception) {
+            $this->addError('investor', $exception->getMessage());
+
+            return $exception->getMessage();
+        }
+
+        $this->redirectRoute('crm.investments.show', $agreement, navigate: false);
+
+        return null;
+    }
+
+    /**
+     * The Investor tab (spec §3.6): tiles, agreements by chain (newest chain first), payouts, held payments.
+     *
+     * @return array<string, mixed>
+     */
+    private function investorData(): array
+    {
+        $agreements = InvestmentAgreement::query()->where('company_id', $this->companyId)->with('payouts')->orderBy('starts_on')->get();
+        $paidProfit = $agreements->flatMap->payouts->where('type', InvestmentPayoutType::ProfitShare)
+            ->where('status', InvestmentPayoutStatus::Paid)->sum(fn ($payout): float => (float) $payout->paid_amount);
+        $principal = $agreements->map(fn ($agreement) => InvestmentFigures::principal($agreement));
+
+        return [
+            'chains' => $agreements->groupBy(fn ($agreement) => $agreement->chainRootId())->sortByDesc(fn ($chain) => $chain->max('starts_on')),
+            'contributed' => $principal->sum('contributed'),
+            'tied' => $principal->sum('tied'),
+            'free' => $principal->sum('free'),
+            'paidProfit' => $paidProfit,
+            'loss' => $agreements->map->chainRootId()->unique()->mapWithKeys(fn ($root) => [$agreements->firstWhere('id', $root)?->number ?? $root => InvestmentFigures::lossBalance($root)]),
+            'payouts' => $agreements->flatMap->payouts->sortByDesc('created_at')->values(),
+            'held' => Payment::query()->where('company_id', $this->companyId)->where('review_flag', PaymentReviewFlag::InvestorPayment)->latest('paid_at')->get(),
+        ];
     }
 
     private function refreshCompany(): void
@@ -899,7 +968,10 @@ class Show extends Component
                 'newOffer' => $company->isActiveClient() && $user->can('create', Offer::class),
                 'newOrder' => $company->isActiveClient() && $user->can('create', Order::class),
                 'admin' => $user->hasRole('admin'),
+                'seeInvestor' => $user->can('seeInvestor', $company),
+                'setInvestor' => $user->can('setInvestor', $company),
             ],
+            'investor' => $this->tab === 'investor' ? $this->investorData() : null,
             'canManage' => $user->can('editSalesTerms', $company),
             'priceTypes' => PriceType::orderBy('id')->get(['id', 'code', 'name']),
             'managers' => CompanyManager::managers(),

@@ -576,8 +576,9 @@ class InvestmentSettlementWorkflow
                     continue;
                 }
 
+                // The consumed part keeps the item's total minus what is carried on (exact whole sums, QA m1).
                 $update($item, ['status' => InvestmentCarryStatus::Recognised, 'settled_in_id' => $settlement->id, 'qty' => $consumed,
-                    'cost_total' => DocumentTotals::wholeSum((float) $item->landed_unit_cost * $consumed)]);
+                    'cost_total' => DocumentTotals::wholeSum((float) $item->cost_total - (float) ($remainder['cost_total'] ?? 0))]);
 
                 if ($remainder !== null) {
                     $create(['kind' => InvestmentCarryKind::Unsold, 'product_id' => $item->product_id, 'goods_receipt_item_id' => $item->goods_receipt_item_id,

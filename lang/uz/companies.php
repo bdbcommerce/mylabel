@@ -72,6 +72,7 @@ return [
         'contacts' => 'Kontaktlar',
         'agreements' => 'Narx kelishuvlari',
         'finance' => 'Moliya',
+        'investor' => 'Investor',
         'documents' => 'Hujjatlar',
         'history' => 'Tarix',
     ],

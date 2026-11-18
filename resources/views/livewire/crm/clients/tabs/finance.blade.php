@@ -19,6 +19,7 @@
             <div class="{{ $head }}"><h2 id="fin-exposure" class="text-[15px] font-bold">{{ __('finance.exposure.title') }}</h2></div>
             <div class="px-4 py-3 sm:px-4.5">
                 <x-crm.credit-summary :check="$position" />
+                @if ($company->is_investor && $user->can('investments.view'))<p class="mt-1 text-[12px] text-ink-soft" data-investment-credit-note>{{ __('investments_ui.company.credit_note') }}</p>@endif
                 @if ($position['overdue_amount'] > 0)<p class="mt-1 text-[12px] text-bad-fg">{{ __('finance.exposure.of_which_overdue', ['amount' => \App\Services\Documents\OfferDocument::money($position['overdue_amount'])]) }}</p>@endif
                 <p class="mt-2 flex justify-between gap-3 text-sm text-ink-soft sm:text-[13px]"><span>{{ __('finance.exposure.terms') }}</span><span>{{ $company->payment_terms_days ? trans_choice('companies.terms.days', $company->payment_terms_days, ['count' => $company->payment_terms_days]) : __('invoices.due.on_invoice_date') }}</span></p>
             </div>

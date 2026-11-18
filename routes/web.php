@@ -29,6 +29,11 @@ use App\Livewire\Crm\Deliveries\Form as DeliveryForm;
 use App\Livewire\Crm\Deliveries\Index as DeliveriesIndex;
 use App\Livewire\Crm\Deliveries\Show as DeliveryShow;
 use App\Livewire\Crm\Integrations\OneCSync;
+use App\Livewire\Crm\Investments\CarryItems as InvestmentCarryItems;
+use App\Livewire\Crm\Investments\Index as InvestmentsIndex;
+use App\Livewire\Crm\Investments\Payouts as InvestmentPayouts;
+use App\Livewire\Crm\Investments\Settlement as InvestmentSettlementPage;
+use App\Livewire\Crm\Investments\Show as InvestmentShow;
 use App\Livewire\Crm\Invoices\Index as InvoicesIndex;
 use App\Livewire\Crm\Invoices\Show as InvoiceShow;
 use App\Livewire\Crm\Leads\Index as LeadsIndex;
@@ -479,6 +484,18 @@ Route::prefix('crm')->name('crm.')->group(function () {
         Route::livewire('payments/{payment}', PaymentShow::class)->middleware('can:payments.view')->name('payments.show');
         Route::livewire('refunds', RefundsIndex::class)->middleware('can:refunds.view')->name('refunds');
         Route::livewire('refunds/{refund}', RefundShow::class)->middleware('can:refunds.view')->name('refunds.show');
+
+        /**
+         * Investments (S12b Part C, spec §3): admin and finance (investments.view). No route middleware on purpose:
+         * every component answers 404 to anyone else (spec §1: never confirm a record exists). Every command is
+         * re-checked by the S12b services and policies.
+         */
+        Route::livewire('investments', InvestmentsIndex::class)->name('investments');
+        Route::livewire('investments/carry-items', InvestmentCarryItems::class)->name('investments.carry-items');
+        Route::livewire('investments/payouts', InvestmentPayouts::class)->name('investments.payouts');
+        Route::livewire('investments/{agreement}', InvestmentShow::class)->whereUlid('agreement')->name('investments.show');
+        Route::livewire('investments/{agreement}/settlements/{settlement}', InvestmentSettlementPage::class)
+            ->whereUlid('agreement')->whereNumber('settlement')->name('investments.settlements.show');
 
         /**
          * A stored Telegram message's file, fetched from Telegram on demand and streamed (never kept).

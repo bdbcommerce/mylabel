@@ -2,18 +2,22 @@
 
 namespace App\Livewire\Crm\Payments;
 
+use App\Enums\InvestmentAgreementStatus;
 use App\Enums\PaymentStatus;
 use App\Livewire\Crm\Concerns\CreatesRefunds;
 use App\Models\ClientInvoice;
+use App\Models\InvestmentAgreement;
 use App\Models\Payment;
 use App\Models\PaymentAllocation;
 use App\Services\Documents\OfferDocument;
 use App\Services\Documents\TransitionNotAllowed;
+use App\Services\Investments\InvestmentContributions;
 use App\Services\Payments\CreditPosition;
 use App\Services\Payments\PaymentAllocations;
 use App\Services\Payments\PaymentChanged;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -249,6 +253,62 @@ class Show extends Component
         }
 
         $this->done(__('payments.remove.flash'));
+
+        return null;
+    }
+
+    /**
+     * S12b spec §3.8: "Hissa sifatida bogʻlash…" — the payer's draft / active agreements.
+     *
+     * @return Collection<int, InvestmentAgreement>
+     */
+    #[Computed]
+    public function linkableAgreements(): Collection
+    {
+        if ($this->payment->company_id === null || ! auth()->user()->can('investments.manage')) {
+            return collect();
+        }
+
+        return InvestmentAgreement::query()->where('company_id', $this->payment->company_id)
+            ->whereIn('status', InvestmentAgreementStatus::acceptingContributions())->orderBy('number')->get(['id', 'number', 'status', 'starts_on', 'ends_on']);
+    }
+
+    public function linkContribution(InvestmentContributions $contributions, string $agreementId = ''): ?string
+    {
+        $agreement = $this->linkableAgreements->firstWhere('id', $agreementId);
+
+        if ($agreement === null) {
+            return __('investments_ui.po.pick');
+        }
+
+        try {
+            $contributions->link($agreement, $this->payment, auth()->user());
+        } catch (TransitionNotAllowed $exception) {
+            return $exception->getMessage();
+        }
+
+        $this->done(__('investments_ui.flash.linked', ['number' => $agreement->number]));
+
+        return null;
+    }
+
+    public function unlinkContribution(InvestmentContributions $contributions, string $reason = ''): ?string
+    {
+        $contribution = $this->payment->investmentContribution;
+
+        if ($contribution === null) {
+            return null;
+        }
+
+        try {
+            $contributions->unlink($contribution, auth()->user(), $reason);
+        } catch (TransitionNotAllowed $exception) {
+            return $exception->getMessage();
+        } catch (ValidationException $exception) {
+            return collect($exception->errors())->flatten()->first();
+        }
+
+        $this->done(__('investments_ui.flash.unlinked'));
 
         return null;
     }

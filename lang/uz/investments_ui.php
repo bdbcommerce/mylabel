@@ -1,0 +1,192 @@
+<?php
+
+// S12b Part C screens (spec .claude/crm/investments.html §5).
+return [
+    'subnav' => ['agreements' => 'Kelishuvlar', 'carry' => 'Qoldiq tovarlar', 'payouts' => 'Investorlarga toʻlovlar', 'waiting' => 'kutmoqda', 'parts' => 'Kelishuvlar :agreements · Qoldiq tovarlar :carry · Toʻlovlar :payouts'],
+
+    'states' => [
+        'draft' => 'Qoralama', 'waiting' => 'Faollashtirish kutilmoqda', 'active' => 'Faol', 'ended' => 'Muddati tugagan',
+        'settled' => 'Hisob-kitob qilingan', 'run_off' => 'Qoldiq savdosi', 'closed' => 'Yopilgan', 'cancelled' => 'Bekor qilingan',
+    ],
+    'queues' => ['due' => 'Hisob-kitob vaqti keldi', 'awaiting' => 'Tasdiq kutmoqda'],
+
+    'list' => [
+        'title' => 'Investitsiya kelishuvlari',
+        'search' => 'IA raqami, qogʻoz raqami, investor, STIR…',
+        'empty' => 'Hali kelishuv yoʻq.',
+        'all' => 'Hammasi',
+        'no_match' => 'Filtrga mos yozuv yoʻq.',
+        'clear_filters' => 'Filtrlarni tozalash',
+    ],
+    'columns' => [
+        'number' => 'Raqam', 'investor' => 'Investor', 'period' => 'Davr', 'share' => 'Ulush', 'contributed' => 'Kiritilgan',
+        'pool' => 'Pul tannarxi', 'fraction' => 'Moliyalashtirilgan', 'status' => 'Holat', 'next' => 'Keyingi qadam',
+    ],
+    'next' => [
+        'admin' => 'Admin tasdigʻi',
+        'until' => ':date gacha',
+        'settle' => 'Hisob-kitob · :days kun kechikdi',
+        'run_off' => 'Keyingi hisob-kitob :date',
+        'run_off_late' => 'Hisob-kitob :date dan kechikdi',
+    ],
+    'create' => [
+        'investor' => 'Investor',
+        'button' => 'Yangi kelishuv',
+        'pick' => 'Investorni tanlang.',
+    ],
+
+    'fields' => [
+        'investor' => 'Investor', 'contact' => 'Kontakt', 'paper' => 'Imzolangan qogʻoz', 'paper_number' => 'Qogʻoz raqami',
+        'period' => 'Davr', 'starts_on' => 'Boshlanish sanasi', 'ends_on' => 'Tugash sanasi', 'signed_on' => 'Imzolangan sana',
+        'share' => 'Foyda ulushi, %', 'committed' => 'Vaʼda qilingan summa (maʼlumot uchun)', 'principal_terms' => 'Asosiy qarz',
+        'language' => 'Til', 'investor_note' => 'Investorga izoh', 'internal_note' => 'Ichki izoh', 'activated' => 'Faollashtirgan',
+        'cancel_reason' => 'Bekor qilish sababi', 'agreement' => 'Kelishuv',
+    ],
+
+    'form' => [
+        'save' => 'Saqlash',
+        'fix' => 'Quyidagilarni tuzating:',
+        'discard_title' => 'Oʻzgarishlar saqlanmagan',
+        'discard_body' => 'Sahifadan chiqsangiz, kiritilganlar yoʻqoladi.',
+    ],
+
+    'show' => [
+        'details' => 'Rekvizitlar', 'chain' => 'Zanjir', 'principal' => 'Asosiy qarz', 'loss_balance' => 'Zarar balansi',
+        'loss_hint' => 'Keyingi foydadan avval qoplanadi; asosiy qarzdan olinmaydi.',
+        'settlements' => 'Hisob-kitoblar', 'no_settlements' => 'Hali hisob-kitob yoʻq.',
+        'payouts' => 'Toʻlovlar', 'no_payouts' => 'Hali toʻlov yoʻq.', 'notes' => 'Izohlar',
+        'period_n' => ':n-davr', 'self_activated' => 'Oʻzi faollashtirgan',
+        'share_text' => 'foydaning :pct%, soliqdan keyin',
+        'not_renewed' => 'Yangilanmagan · qoldiq savdosi',
+        'cancelled' => 'Bekor qilingan: :reason',
+        'closed' => 'Yopildi: barcha tovar sotildi va toʻlandi.',
+        'run_off_box' => 'Keyingi hisob-kitob :date (har 3 oyda).',
+        'pool' => 'Pul · xarid buyurtmalari', 'pool_hint' => 'Tannarx QQSsiz, kirim tasdiqlanganda hisoblanadi',
+        'pool_empty' => 'POlar faollashtirilgandan keyin biriktiriladi.', 'pool_cost' => 'Pul tannarxi',
+        'receipts' => 'kirimlar :approved / :total', 'capped' => '(cheklangan 100%)',
+        'contributions' => 'Hissalar', 'contributions_empty' => 'Hissa 1C toʻlovidan bogʻlanadi.',
+        'link_from_payments' => 'Hissani Toʻlovlardan bogʻlash', 'rolled_over' => 'Oldingi davrdan oʻtkazilgan · :number',
+        'carry_in' => 'Oldingi davrdan oʻtgan', 'carry_in_empty' => 'Oldingi davrdan tovar oʻtmagan.',
+        'carry_out' => 'Keyingi davrga oʻtadigan', 'carry_out_empty' => 'Hisob-kitobda aniqlanadi.',
+    ],
+
+    'principal' => [
+        'contributed' => 'Kiritilgan', 'returned' => 'Qaytarilgan', 'tied' => 'Bogʻlangan (tovarda)', 'free' => 'Boʻsh',
+        'hint' => 'Bogʻlangan qismi tovar bilan keyingi davrga oʻtadi.',
+    ],
+
+    'carry' => [
+        'search' => 'Mahsulot, SKU yoki IA raqami…', 'kind' => 'Turi', 'all_kinds' => 'Barcha turlar',
+        'chips' => ['open' => 'Ochiq', 'aged' => 'Eskirgan', 'proposed' => 'Hisobdan chiqarish kutilmoqda', 'recognised' => 'Tan olingan', 'written_off' => 'Hisobdan chiqarilgan', 'taken_over' => 'Kompaniya oldi'],
+        'run_off' => 'qoldiq savdosi', 'age' => ':months oy', 'aged' => 'Eskirgan',
+        'proposed' => 'Hisobdan chiqarish kutilmoqda · :reason', 'document' => 'Hujjat', 'actions' => 'Amallar',
+        'propose' => 'Hisobdan chiqarishni taklif qilish', 'propose_body' => 'Bogʻlangan asosiy qarz toʻliq boʻshaydi; tannarx × ulush keyingi hisob-kitobda investor natijasiga kiradi.',
+        'reason' => 'Sabab', 'reason_text' => 'Izoh (“Boshqa” uchun majburiy)',
+        'approve' => 'Hisobdan chiqarishni tasdiqlash', 'approve_body' => 'Tovar endi kompaniyaniki: 1C da hisobdan chiqarish yoki oddiy savdo.',
+        'reject' => 'Rad etish', 'empty' => 'Qoldiq tovar yoʻq.',
+        'open_list' => 'Qoldiq tovarlar roʻyxatida ochish', 'all_agreements' => 'Barcha kelishuvlar', 'qty' => 'Miqdor × tannarx',
+        'age_label' => 'Yoshi', 'overdue_days' => ':days kun muddati oʻtgan', 'tied' => 'Bogʻlangan', 'own_hint' => 'boshqa admin tasdiqlaydi',
+    ],
+
+    'payout' => [
+        'request' => 'Toʻlov soʻrash', 'send' => 'Soʻrash', 'type' => 'Turi', 'all_types' => 'Barcha turlar', 'available' => 'mavjud',
+        'amount' => 'Summa', 'tax' => 'Ushlab qolingan soliq', 'net' => 'Toʻlanadi', 'gross' => 'jami',
+        'tax_hint' => 'Ixtiyoriy.', 'tax_hint_individual' => 'Jismoniy shaxs investor (JShShIR): soliq ushlanishini tekshiring.',
+        'account' => 'Bank hisobi', 'no_accounts' => 'Investorda bank hisobi yoʻq: kompaniya kartasida qoʻshing.', 'note' => 'Izoh',
+        'confirm_body' => 'Soʻrov admin tasdigʻiga yuboriladi; pul 1C orqali toʻlanadi.',
+        'statuses' => ['requested' => 'Tasdiqlash kutilmoqda', 'approved' => '1C toʻlovi kutilmoqda', 'paid' => 'Toʻlangan', 'cancelled' => 'Bekor qilingan'],
+        'empty' => 'Hali toʻlov yoʻq.', 'payment' => '1C toʻlovi',
+        'approve' => 'Tasdiqlash', 'approve_body' => 'Toʻlov 1C da qilinadi; 1C toʻlovi IPY raqami bilan kelganda «Toʻlangan» boʻladi.',
+        'own_hint' => 'Oʻzingiz soʻragan toʻlovni boshqa admin tasdiqlaydi.',
+        'cancel' => 'Bekor qilish', 'link' => '1C toʻlovini bogʻlash', 'link_body' => 'Investorga qilingan, hech narsaga bogʻlanmagan chiqim toʻlovi.',
+        'pick_payment' => 'Toʻlovni tanlang.', 'no_payments' => 'Bogʻlanmagan chiqim toʻlovi yoʻq.',
+        'paid_by_1c' => '«Toʻlangan» tugmasi yoʻq: faqat 1C toʻlovi toʻlangan qiladi.',
+        'partly' => 'Qisman toʻlangan · qoldiq :amount',
+        'cancelled_in_1c' => '1C toʻlovi bekor qilindi',
+    ],
+
+    'settlement' => [
+        'period' => 'Davr hisob-kitobi', 'run_off' => 'Qoldiq hisob-kitobi', 'final' => 'Yakuniy hisob-kitob',
+        'reopened' => 'Qayta ochilgan', 'self_approved' => 'Oʻzi tasdiqlagan', 'loss' => 'Zarar',
+        'recompute' => 'Qayta hisoblash', 'computed_at' => 'Hisob :time dagi holat',
+        'estimate' => 'CRM hisobi (taxminiy)', 'finance' => 'Moliya kiritadi',
+        'rows' => ['revenue' => 'Toʻlangan sotuvlar (QQSsiz)', 'recovery' => 'Undirilgan qarzlar', 'cost' => 'Sotuv tannarxi', 'writeoff' => 'Hisobdan chiqarilgan (× ulush)', 'margin' => 'Yalpi marja'],
+        'difference' => 'farq: :amount',
+        'other_costs' => 'Boshqa xarajatlar va qaytarishlar', 'profit_tax' => 'Foyda soligʻi', 'final_profit' => 'Soliqdan keyingi yakuniy natija',
+        'may_be_negative' => 'manfiy boʻlishi mumkin', 'computed' => 'Hisoblangan: marja − xarajatlar − soliq = :amount', 'use' => 'Qoʻyish',
+        'note' => 'Manba izohi', 'file' => 'Manba fayli', 'no_file' => 'Fayl yoʻq (ixtiyoriy).',
+        'share_title' => 'Investor ulushi', 'base' => 'Investor bazasi (natija × ulush)', 'share' => 'Investor ulushi', 'no_share' => 'Toʻlanmaydi · zarar keyingi davrga oʻtadi',
+        'ledger' => [
+            'brought' => 'Oldingi davrlardan oʻtgan zarar', 'used' => 'Shu hisobda qoplandi', 'carried' => 'Keyingi davrga oʻtadigan zarar',
+            'lapsed' => 'Muddati oʻtdi, undirilmaydi', 'not_principal' => 'Asosiy qarzdan olinmaydi', 'not_charged' => 'undirilmaydi',
+        ],
+        'released' => 'Boʻshagan asosiy qarz',
+        'pending' => 'Toʻlanmagan sotuvlar', 'pending_credit' => 'Mijozda kredit bor',
+        'why' => ['no_invoice' => 'hisob-faktura yoʻq', 'unpaid' => 'toʻlanmagan', 'partly_paid' => 'qisman toʻlangan', 'paid_after_cut_off' => 'toʻlov kesish sanasidan keyin'],
+        'client_credit' => 'Mijozda kredit bor: :amount',
+        'recognised' => 'Tan olingan sotuvlar', 'none' => 'Yoʻq.',
+        'confirm' => 'Yakunlash', 'confirm_body' => 'Taqsimotlar shu holatda qotiriladi; keyin admin tasdiqlaydi.',
+        'confirmed_by' => ':name :date yakunladi · tasdiqlang yoki qaytaring',
+        'approve' => 'Tasdiqlash', 'approve_body' => 'Qoldiq keyingi kelishuvga yoki qoldiq savdosiga oʻtadi, ulush toʻlanadigan boʻladi, asosiy qarz boʻshaydi.',
+        'self_note' => 'Siz yagona administratorsiz: oʻzi tasdiqlagan deb yoziladi.', 'own_hint' => 'Oʻzingiz yakunlagan hisob-kitobni boshqa admin tasdiqlaydi.',
+        'send_back' => 'Qaytarish', 'send_back_body' => 'Hisob-kitob moliyaga qaytadi.',
+        'reopen' => 'Qayta ochish', 'reopen_body' => 'Qoldiq va asosiy qarz oʻzgarishlari bekor qilinadi, hisob-kitob qoralamaga qaytadi.',
+    ],
+
+    'actions' => [
+        'waiting' => 'Admin faollashtirishini kutmoqda · :days kun',
+        'submit' => 'Faollashtirishga yuborish', 'submit_title' => ':number ni faollashtirishga yuborasizmi?', 'submit_body' => 'Admin faollashtiradi yoki izoh bilan qaytaradi.',
+        'delete' => 'Oʻchirish', 'delete_title' => ':number oʻchirilsinmi?', 'delete_body' => 'Hech qachon yuborilmagan qoralama butunlay oʻchiriladi.',
+        'withdraw' => 'Qaytarib olish',
+        'activate' => 'Faollashtirish', 'activate_title' => ':number faollashtirilsinmi?', 'activate_body' => 'Kelishuv faol boʻladi: POlarni biriktirish va hissalarni bogʻlash mumkin.',
+        'self_activation' => 'Siz yagona administratorsiz: oʻzi faollashtirgan deb yoziladi.', 'own_hint' => 'Oʻzingiz tuzgan yoki yuborgan kelishuvni boshqa admin faollashtiradi.',
+        'return' => 'Qaytarish', 'return_title' => 'Qoralamaga qaytarish', 'return_body' => 'Izoh yaratuvchiga koʻrinadi.', 'comment' => 'Izoh',
+        'start_settlement' => 'Hisob-kitobni boshlash', 'open_settlement' => 'Hisob-kitobni ochish',
+        'skip' => 'Chorakni oʻtkazib yuborish', 'skip_title' => 'Chorak oʻtkazib yuborilsinmi?', 'skip_body' => 'Bu chorakda tan olinadigan narsa yoʻq; keyingi sana 3 oyga suriladi.',
+        'move' => 'Qoldiqni :number ga oʻtkazish', 'move_body' => 'Ochiq qoldiq, bogʻlangan asosiy qarz va zarar balansi yangi kelishuvga oʻtadi; qoldiq savdosi tugaydi.',
+        'end_run_off' => 'Investor bilan kelishib yakunlash', 'end_run_off_body' => 'Ochiq qoldiqni kompaniya tannarxda oladi; bogʻlangan asosiy qarz toʻliq boʻshaydi; foyda ham, zarar ham yoʻq.',
+        'renew' => 'Yangilash (keyingi davr)', 'renew_title' => ':number yangilansinmi?', 'renew_body' => 'Yangi qoralama :date dan boshlanadi.',
+        'new_end' => 'Yangi tugash sanasi', 'amend' => 'Tugash sanasini oʻzgartirish', 'amend_body' => 'Sabab tarixda saqlanadi.',
+        'end_early' => 'Muddatidan oldin tugatish', 'end_early_body' => 'Davr bugun tugaydi, pul muzlatiladi; keyin hisob-kitob qilinadi.',
+        'cancel' => 'Bekor qilish', 'cancel_title' => ':number bekor qilinsinmi?', 'cancel_body' => 'Hissa, oʻtgan qoldiq yoki biriktirilgan kirim boʻlsa, rad etiladi.',
+        'missing' => ':field kerak',
+        'latest_settlement' => 'Oxirgi hisob-kitob (qayta ochish)',
+        'cancel_has_receipts' => 'Biriktirilgan POda tovar kirimi bor: bekor qilib boʻlmaydi.',
+        'scan' => 'Imzolangan qogʻoz skaneri (PDF, JPG, PNG · 10 MB)', 'upload' => 'Yuklash', 'remove_file' => 'Faylni oʻchirish',
+    ],
+
+    'flash' => [
+        'saved' => 'Saqlandi.', 'submitted' => 'Faollashtirishga yuborildi.', 'withdrawn' => 'Qaytarib olindi.', 'returned' => 'Qoralamaga qaytarildi.',
+        'activated' => 'Faollashtirildi.', 'ended' => 'Muddatidan oldin tugatildi.', 'cancelled' => 'Bekor qilindi.', 'deleted' => 'Qoralama oʻchirildi.',
+        'renewed' => 'Yangi davr qoralamasi yaratildi.', 'file_saved' => 'Fayl saqlandi.', 'file_removed' => 'Fayl oʻchirildi.',
+        'skipped' => 'Chorak oʻtkazib yuborildi.', 'moved' => 'Qoldiq yangi kelishuvga oʻtkazildi.', 'run_off_ended' => 'Qoldiq savdosi yakunlandi.',
+        'payout_requested' => 'Toʻlov soʻraldi.', 'payout_approved' => 'Toʻlov tasdiqlandi.', 'payout_cancelled' => 'Toʻlov bekor qilindi.', 'payout_paid' => 'Toʻlov 1C toʻloviga bogʻlandi.',
+        'recomputed' => 'Qayta hisoblandi.', 'confirmed' => 'Yakunlandi: admin tasdigʻi kutilmoqda.', 'sent_back' => 'Moliyaga qaytarildi.', 'approved' => 'Tasdiqlandi.', 'reopened' => 'Qayta ochildi.',
+        'proposed' => 'Hisobdan chiqarish taklif qilindi.', 'writeoff_approved' => 'Hisobdan chiqarish tasdiqlandi.', 'writeoff_rejected' => 'Taklif rad etildi.',
+        'linked' => ':number ga hissa sifatida bogʻlandi.', 'unlinked' => 'Hissa ajratildi: toʻlov mijoz krediti boʻldi.',
+    ],
+
+    'company' => [
+        'hint' => 'Faqat admin va moliya koʻradi.', 'set' => 'Investor sifatida belgilash', 'clear' => 'Investor belgisini olib tashlash',
+        'confirm_body' => 'Oʻzgarish kompaniya tarixida saqlanadi.', 'flag_set' => 'Investor belgisi qoʻyildi.', 'flag_cleared' => 'Investor belgisi olib tashlandi.',
+        'credit_note' => 'Investitsiya toʻlovlari kreditga kirmaydi.',
+        'principal_left' => 'Asosiy qarz qoldigʻi', 'profit_paid' => 'Toʻlangan foyda',
+    ],
+
+    'po' => [
+        'title' => 'Investitsiya', 'tag' => 'Kelishuvga biriktirish', 'tag_body' => 'Pulga qoʻshish: tannarx kirim tasdiqlanganda hisoblanadi.',
+        'untag' => 'Olib tashlash', 'pick' => 'Kelishuvni tanlang.', 'tagged' => ':number ga biriktirildi.', 'untagged' => 'Biriktirish olib tashlandi.',
+        'locked' => 'qulflangan: :receipt tasdiqlangan :date', 'locked_short' => 'qulflangan', 'locked_untagged' => 'Biriktirib boʻlmaydi: :receipt tasdiqlangan.',
+        'not_active' => 'Kelishuv faol emas: yangi biriktirish mumkin emas.', 'none' => 'Biriktirilmagan.',
+    ],
+
+    'payment' => [
+        'why_agreement' => 'Toʻlovchida faol yoki qoralama investitsiya kelishuvi bor.', 'why_ia' => 'Toʻlov maqsadida IA- raqami bor.',
+        'not_matched' => 'Toʻlov hisob-fakturalarga avtomatik taqsimlanmadi va kreditga kirmaydi.',
+        'link' => 'Hissa sifatida bogʻlash', 'link_body' => 'Summa = toʻlov. Kreditga, avtomatik taqsimotga va «Taqsimlash…» ga kirmaydi.',
+        'not_investor' => 'Investor toʻlovi emas', 'not_investor_body' => 'Pul mijoz krediti boʻladi va hozir bir marta hisob-fakturalarga avtomatik taqsimlanadi.',
+        'linked' => 'Investitsiya hissasi · kreditga, avtomatik taqsimotga va «Taqsimlash…» ga kirmaydi:', 'linked_payout' => 'Investorga toʻlov:',
+        'no_agreement' => 'Toʻlovchida qoralama yoki faol kelishuv yoʻq',
+        'unlink' => 'Bogʻlashni bekor qilish', 'unlink_body' => 'Toʻlov oddiy mijoz puliga aylanadi (kredit).',
+    ],
+];

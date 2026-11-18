@@ -40,6 +40,8 @@ return [
         'run_off' => 'Расчёт распродажи остатков',
     ],
 
+    'line_kinds' => ['sale' => 'Продажа', 'writeoff' => 'Списание', 'recovery' => 'Взысканный долг', 'adjustment' => 'Корректировка'],
+
     'contributions' => [
         'cancelled_in_1c' => 'Платёж отменён в 1С',
         'refused' => [

@@ -10,6 +10,9 @@
     --color-primary: #4f46e5;
     /* S12 G31: "expected" stock from purchase orders, never read as available stock (7.1:1 on white). */
     --color-expected: #6d28d9;
+    /* S12b Q16: investment money (Investor badge, IA tags), never read as client credit or a warning (7.4:1). */
+    --color-investment: #155e75;
+    --color-investment-bg: #ecfeff;
     --color-primary-dark: #4338ca;
     --color-primary-light: #eef2ff;
     --color-ink: #0f172a;

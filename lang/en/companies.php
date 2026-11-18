@@ -81,6 +81,7 @@ return [
         'contacts' => 'Contacts',
         'agreements' => 'Price agreements',
         'finance' => 'Finance',
+        'investor' => 'Investor',
         'documents' => 'Documents',
         'history' => 'History',
     ],

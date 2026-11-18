@@ -1,4 +1,4 @@
-@props(['section', 'definition', 'badge' => null, 'warn' => false])
+@props(['section', 'definition', 'badge' => null, 'warn' => false, 'parts' => null])
 
 @php($isSoon = $definition['soon'] ?? false)
 @php($routeName = $definition['route'] ?? "crm.{$section}")
@@ -22,8 +22,8 @@
         <x-crm.icon :name="$definition['icon']" @class(['opacity-80' => ! $isActive]) />
         <span>{{ __("crm.nav.{$section}") }}</span>
         @if ($badge)
-            <span @class(['ml-auto min-w-5 rounded-full px-1.5 py-px text-center text-[11px] font-bold tabular-nums', 'bg-primary text-white' => ! $warn, 'bg-amber-400 text-ink' => $warn]) @if ($warn) data-nav-badge-warn @endif data-nav-badge="{{ $section }}">
-                {{ $badge > 99 ? '99+' : $badge }}<span class="sr-only"> {{ trans_choice('crm.nav.badge.'.$section, $badge, ['count' => $badge]) }}</span>
+            <span @class(['ml-auto min-w-5 rounded-full px-1.5 py-px text-center text-[11px] font-bold tabular-nums', 'bg-primary text-white' => ! $warn, 'bg-amber-400 text-ink' => $warn]) @if ($warn) data-nav-badge-warn @endif @if ($parts) title="{{ $parts }}" @endif data-nav-badge="{{ $section }}">
+                {{ $badge > 99 ? '99+' : $badge }}<span class="sr-only"> {{ trans_choice('crm.nav.badge.'.$section, $badge, ['count' => $badge]) }}@if ($parts): {{ $parts }}@endif</span>
             </span>
         @endif
     </a>

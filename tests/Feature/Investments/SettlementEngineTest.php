@@ -17,6 +17,8 @@ use App\Models\Company;
 use App\Models\CompanyBankAccount;
 use App\Models\Delivery;
 use App\Models\GoodsReceipt;
+use App\Models\GoodsReceiptExpense;
+use App\Models\GoodsReceiptExpenseAllocation;
 use App\Models\GoodsReceiptItem;
 use App\Models\InvestmentAgreement;
 use App\Models\InvestmentCarryItem;
@@ -165,6 +167,33 @@ class SettlementEngineTest extends TestCase
         $this->assertEquals(2_400_000, (float) $settlement->principal_tied);
         $this->assertEquals(800_000, (float) $settlement->principal_released);
         $this->assertEquals(self::NET_SALE, (float) $settlement->pending_sales_value);
+    }
+
+    public function test_consumed_and_carried_costs_add_up_to_the_pool_landed_cost_exactly(): void
+    {
+        // 3 printers at 2 000 000 incl. VAT: a pool cost that doesn't split evenly into thirds.
+        $agreement = $this->agreementWithPool(Company::factory()->investorOnly()->create(), 3, 6_000_000);
+        PurchaseOrderItem::query()->whereIn('purchase_order_id', $agreement->purchaseOrders()->select('id'))->update(['unit_price' => 2_000_000]);
+        // A landed-cost expense of 100 sums on the line: 3 units never split evenly.
+        $receiptItem = GoodsReceiptItem::query()->whereHas('goodsReceipt', fn ($query) => $query->whereIn('purchase_order_id', $agreement->purchaseOrders()->select('id')))->sole();
+        $expense = GoodsReceiptExpense::factory()->create(['goods_receipt_id' => $receiptItem->goods_receipt_id, 'amount' => 100, 'vat_rate' => 0, 'vat_amount' => 0]);
+        GoodsReceiptExpenseAllocation::factory()->create(['goods_receipt_expense_id' => $expense->id, 'goods_receipt_item_id' => $receiptItem->id, 'amount' => 100, 'net_amount' => 100]);
+        $this->agreement->purchaseOrders()->update(['investment_agreement_id' => null]);
+        $this->sell(1, paid: true);
+        $this->sell(1, paid: false);
+
+        $settlement = $this->approved($agreement, 0);
+
+        $pool = (float) $settlement->pool_landed_cost;
+        $carried = (float) InvestmentCarryItem::query()->where('from_agreement_id', $agreement->id)->sum('cost_total');
+        $this->assertNotEquals(0.0, fmod($pool, 3));
+        $this->assertEquals($pool, (float) $settlement->cost_of_sales + $carried, 'Sold + carried = pool, to the sum.');
+        $this->assertLessThanOrEqual($pool, (float) $settlement->principal_tied, 'Tied principal never exceeds the pool at fraction 1.');
+
+        // Carried on through a run-off settlement: the split item keeps the total too.
+        $before = $carried;
+        $runOff = $this->settlements()->start($agreement->fresh(), $this->finance);
+        $this->assertEquals($before, (float) $runOff->carry_in_value);
     }
 
     public function test_a_sale_paid_after_the_cut_off_is_pending(): void

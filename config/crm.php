@@ -110,7 +110,7 @@ return [
         'sales' => ['customers', 'registrations', 'price-agreements', 'offers', 'orders', 'deliveries', 'tenders'],
         // S12 G39: Purchasing between Sales and Operations; Suppliers moved here from Sales.
         'purchasing' => ['suppliers', 'purchase-orders', 'goods-receipts'],
-        'operations' => ['tasks', 'payments', 'invoices', 'refunds'],
+        'operations' => ['tasks', 'payments', 'invoices', 'refunds', 'investments'],
         'website' => ['website-banners', 'website-posts', 'website-pages', 'website-appearance'],
         'integrations' => ['sync-1c', 'telegram'],
         'team' => ['users', 'settings'],
@@ -147,6 +147,8 @@ return [
         // S11 Part A: App\Livewire\Crm\Invoices\{Index,Show}; creating / issuing / cancelling needs client-invoices.manage.
         'invoices' => ['icon' => 'invoices', 'ability' => 'client-invoices.view'],
         'refunds' => ['icon' => 'refunds', 'ability' => 'refunds.view'],
+        // S12b Part C: App\Livewire\Crm\Investments\* (admin, finance); one combined "waiting for me" badge.
+        'investments' => ['icon' => 'trend', 'ability' => 'investments.view'],
         // Website group (S6, user 2026-11-04): App\Livewire\Crm\Website\*; editing needs website.manage (admin only).
         'website-banners' => ['icon' => 'image', 'ability' => 'website.view', 'route' => 'crm.website.banners'],
         'website-posts' => ['icon' => 'newspaper', 'ability' => 'website.view', 'route' => 'crm.website.posts'],

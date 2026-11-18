@@ -242,6 +242,23 @@
             </div>
         </section>
 
+        {{-- S12b G2 / spec §3.6: the investor flag, only for investments.view; set / clear with investments.manage. --}}
+        @if ($can['seeInvestor'])
+            <section class="{{ $card }}" data-investor-card>
+                <div class="{{ $body }} flex flex-wrap items-center gap-3">
+                    <div class="min-w-0 flex-1">
+                        <b>{{ __('investments.investor') }}</b>
+                        <p class="text-[13px] text-ink-soft">{{ __('investments_ui.company.hint') }}</p>
+                    </div>
+                    @if ($company->is_investor)<x-crm.badge tone="investment">{{ __('investments.investor') }}</x-crm.badge>@endif
+                    @if ($can['setInvestor'])
+                        <button type="button" class="{{ $company->is_investor ? $btnDanger : $btnPrimary }}" data-action="{{ $company->is_investor ? 'clear-investor' : 'set-investor' }}"
+                                x-on:click="$store.confirm.ask({ title: {{ \Illuminate\Support\Js::from($company->is_investor ? __('investments_ui.company.clear') : __('investments_ui.company.set')) }}, body: {{ \Illuminate\Support\Js::from(__('investments_ui.company.confirm_body')) }}, confirm: {{ \Illuminate\Support\Js::from($company->is_investor ? __('investments_ui.company.clear') : __('investments_ui.company.set')) }}, tone: {{ \Illuminate\Support\Js::from($company->is_investor ? 'danger' : 'primary') }}, action: () => $wire.setInvestor({{ $company->is_investor ? 'false' : 'true' }}) })">{{ $company->is_investor ? __('investments_ui.company.clear') : __('investments_ui.company.set') }}</button>
+                    @endif
+                </div>
+            </section>
+        @endif
+
         @include('livewire.crm.clients.partials.registration-card')
 
         {{-- Archive / restore (admin) --}}

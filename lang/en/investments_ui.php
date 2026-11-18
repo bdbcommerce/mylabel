@@ -1,0 +1,192 @@
+<?php
+
+// S12b Part C screens (spec .claude/crm/investments.html §5).
+return [
+    'subnav' => ['agreements' => 'Agreements', 'carry' => 'Carry-over items', 'payouts' => 'Investor payouts', 'waiting' => 'waiting', 'parts' => 'Agreements :agreements · Carry-over :carry · Payouts :payouts'],
+
+    'states' => [
+        'draft' => 'Draft', 'waiting' => 'Waiting for activation', 'active' => 'Active', 'ended' => 'Ended',
+        'settled' => 'Settled', 'run_off' => 'Run-off', 'closed' => 'Closed', 'cancelled' => 'Cancelled',
+    ],
+    'queues' => ['due' => 'Settlement due', 'awaiting' => 'Awaiting approval'],
+
+    'list' => [
+        'title' => 'Investment agreements',
+        'search' => 'IA number, paper number, investor, STIR…',
+        'empty' => 'No agreements yet.',
+        'all' => 'All',
+        'no_match' => 'Nothing matches the filters.',
+        'clear_filters' => 'Clear filters',
+    ],
+    'columns' => [
+        'number' => 'Number', 'investor' => 'Investor', 'period' => 'Period', 'share' => 'Share', 'contributed' => 'Contributed',
+        'pool' => 'Pool cost', 'fraction' => 'Funded', 'status' => 'Status', 'next' => 'Next step',
+    ],
+    'next' => [
+        'admin' => 'Admin approval',
+        'until' => 'until :date',
+        'settle' => 'Settlement · :days days late',
+        'run_off' => 'Next settlement :date',
+        'run_off_late' => 'Settlement late since :date',
+    ],
+    'create' => [
+        'investor' => 'Investor',
+        'button' => 'New agreement',
+        'pick' => 'Choose the investor.',
+    ],
+
+    'fields' => [
+        'investor' => 'Investor', 'contact' => 'Contact', 'paper' => 'Signed paper', 'paper_number' => 'Paper number',
+        'period' => 'Period', 'starts_on' => 'Start date', 'ends_on' => 'End date', 'signed_on' => 'Signed on',
+        'share' => 'Profit share, %', 'committed' => 'Committed amount (information)', 'principal_terms' => 'Principal',
+        'language' => 'Language', 'investor_note' => 'Note for the investor', 'internal_note' => 'Internal note', 'activated' => 'Activated',
+        'cancel_reason' => 'Cancel reason', 'agreement' => 'Agreement',
+    ],
+
+    'form' => [
+        'save' => 'Save',
+        'fix' => 'Please fix the following:',
+        'discard_title' => 'Unsaved changes',
+        'discard_body' => 'If you leave the page, what you typed is lost.',
+    ],
+
+    'show' => [
+        'details' => 'Details', 'chain' => 'Chain', 'principal' => 'Principal', 'loss_balance' => 'Loss balance',
+        'loss_hint' => 'Offset against later profit first; never taken from principal.',
+        'settlements' => 'Settlements', 'no_settlements' => 'No settlements yet.',
+        'payouts' => 'Payouts', 'no_payouts' => 'No payouts yet.', 'notes' => 'Notes',
+        'period_n' => 'Period :n', 'self_activated' => 'Self-activated',
+        'share_text' => ':pct% of profit after tax',
+        'not_renewed' => 'Not renewed · run-off',
+        'cancelled' => 'Cancelled: :reason',
+        'closed' => 'Closed: all goods sold and paid.',
+        'run_off_box' => 'Next settlement :date (every 3 months).',
+        'pool' => 'Pool · purchase orders', 'pool_hint' => 'Cost excl. VAT, counted once a receipt is approved',
+        'pool_empty' => 'POs are tagged once the agreement is active.', 'pool_cost' => 'Pool cost',
+        'receipts' => 'receipts :approved / :total', 'capped' => '(capped at 100%)',
+        'contributions' => 'Contributions', 'contributions_empty' => 'A contribution is linked from a 1C payment.',
+        'link_from_payments' => 'Link a contribution in Payments', 'rolled_over' => 'Rolled over from the previous period · :number',
+        'carry_in' => 'Carried in', 'carry_in_empty' => 'Nothing carried in from the previous period.',
+        'carry_out' => 'Carried out', 'carry_out_empty' => 'Decided in the settlement.',
+    ],
+
+    'principal' => [
+        'contributed' => 'Contributed', 'returned' => 'Returned', 'tied' => 'Tied (in goods)', 'free' => 'Free',
+        'hint' => 'The tied part moves to the next period with the goods.',
+    ],
+
+    'carry' => [
+        'search' => 'Product, SKU or IA number…', 'kind' => 'Kind', 'all_kinds' => 'All kinds',
+        'chips' => ['open' => 'Open', 'aged' => 'Aged', 'proposed' => 'Write-off waiting', 'recognised' => 'Recognised', 'written_off' => 'Written off', 'taken_over' => 'Taken over'],
+        'run_off' => 'run-off', 'age' => ':months mo', 'aged' => 'Aged',
+        'proposed' => 'Write-off waiting · :reason', 'document' => 'Document', 'actions' => 'Actions',
+        'propose' => 'Propose write-off', 'propose_body' => 'Its tied principal is released in full; cost × fraction counts against the investor in the next settlement.',
+        'reason' => 'Reason', 'reason_text' => 'Note (required for “Other”)',
+        'approve' => 'Approve write-off', 'approve_body' => 'The goods are company goods now: a 1C write-off or a normal sale.',
+        'reject' => 'Reject', 'empty' => 'No carry-over items.',
+        'open_list' => 'Open in the carry-over list', 'all_agreements' => 'All agreements', 'qty' => 'Qty × cost',
+        'age_label' => 'Age', 'overdue_days' => ':days days overdue', 'tied' => 'Tied', 'own_hint' => 'another admin approves',
+    ],
+
+    'payout' => [
+        'request' => 'Request payout', 'send' => 'Request', 'type' => 'Type', 'all_types' => 'All types', 'available' => 'available',
+        'amount' => 'Amount', 'tax' => 'Tax withheld', 'net' => 'Net payable', 'gross' => 'gross',
+        'tax_hint' => 'Optional.', 'tax_hint_individual' => 'Individual investor (PINFL): check the withholding tax.',
+        'account' => 'Bank account', 'no_accounts' => 'The investor has no bank account: add one on the company card.', 'note' => 'Note',
+        'confirm_body' => 'The request goes to an admin for approval; the money is paid through 1C.',
+        'statuses' => ['requested' => 'Waiting for approval', 'approved' => 'Waiting for the 1C payment', 'paid' => 'Paid', 'cancelled' => 'Cancelled'],
+        'empty' => 'No payouts yet.', 'payment' => '1C payment',
+        'approve' => 'Approve', 'approve_body' => 'The payment is made in 1C; it becomes “Paid” when the 1C payment with the IPY number arrives.',
+        'own_hint' => 'Another admin approves a payout you requested.',
+        'cancel' => 'Cancel', 'link' => 'Link 1C payment', 'link_body' => 'An outgoing payment to the investor that is not linked to anything.',
+        'pick_payment' => 'Choose the payment.', 'no_payments' => 'No unlinked outgoing payments.',
+        'paid_by_1c' => 'There is no “Paid” button: only a 1C payment makes it paid.',
+        'partly' => 'Partly paid · :amount still due',
+        'cancelled_in_1c' => '1C payment cancelled',
+    ],
+
+    'settlement' => [
+        'period' => 'Period settlement', 'run_off' => 'Run-off settlement', 'final' => 'Final settlement',
+        'reopened' => 'Reopened', 'self_approved' => 'Self-approved', 'loss' => 'Loss',
+        'recompute' => 'Recompute', 'computed_at' => 'Estimate as of :time',
+        'estimate' => 'CRM estimate', 'finance' => 'Finance enters',
+        'rows' => ['revenue' => 'Paid sales (excl. VAT)', 'recovery' => 'Recovered debts', 'cost' => 'Cost of sales', 'writeoff' => 'Written off (× fraction)', 'margin' => 'Gross margin'],
+        'difference' => 'difference: :amount',
+        'other_costs' => 'Other costs and returns', 'profit_tax' => 'Profit tax', 'final_profit' => 'Final after-tax result',
+        'may_be_negative' => 'may be negative', 'computed' => 'Computed: margin − costs − tax = :amount', 'use' => 'Use',
+        'note' => 'Source note', 'file' => 'Source file', 'no_file' => 'No file (optional).',
+        'share_title' => 'Investor share', 'base' => 'Investor base (result × fraction)', 'share' => 'Investor share', 'no_share' => 'Nothing payable · the loss is carried forward',
+        'ledger' => [
+            'brought' => 'Loss brought forward', 'used' => 'Used in this settlement', 'carried' => 'Carried forward',
+            'lapsed' => 'Lapsed, not charged', 'not_principal' => 'Never taken from principal', 'not_charged' => 'not charged',
+        ],
+        'released' => 'Principal released',
+        'pending' => 'Unpaid sales', 'pending_credit' => 'Client has credit',
+        'why' => ['no_invoice' => 'no invoice', 'unpaid' => 'unpaid', 'partly_paid' => 'partly paid', 'paid_after_cut_off' => 'paid after the cut-off'],
+        'client_credit' => 'Client has credit: :amount',
+        'recognised' => 'Recognised sales', 'none' => 'None.',
+        'confirm' => 'Confirm', 'confirm_body' => 'Allocations are frozen as they are now; an admin approves next.',
+        'confirmed_by' => ':name confirmed on :date · approve or send back',
+        'approve' => 'Approve', 'approve_body' => 'The carry-over moves to the renewal or into run-off, the share becomes payable, principal is released.',
+        'self_note' => 'You are the only admin: logged as self-approved.', 'own_hint' => 'Another admin approves a settlement you confirmed.',
+        'send_back' => 'Send back', 'send_back_body' => 'The settlement goes back to finance.',
+        'reopen' => 'Reopen', 'reopen_body' => 'The carry-over and principal changes are undone; the settlement is a draft again.',
+    ],
+
+    'actions' => [
+        'waiting' => 'Waiting for an admin to activate · :days days',
+        'submit' => 'Submit for activation', 'submit_title' => 'Submit :number for activation?', 'submit_body' => 'An admin activates it or returns it with a comment.',
+        'delete' => 'Delete', 'delete_title' => 'Delete :number?', 'delete_body' => 'A draft that was never submitted is deleted for good.',
+        'withdraw' => 'Withdraw',
+        'activate' => 'Activate', 'activate_title' => 'Activate :number?', 'activate_body' => 'The agreement becomes active: POs can be tagged and contributions linked.',
+        'self_activation' => 'You are the only admin: logged as self-activated.', 'own_hint' => 'Another admin activates an agreement you created or submitted.',
+        'return' => 'Return', 'return_title' => 'Return to draft', 'return_body' => 'The creator sees the comment.', 'comment' => 'Comment',
+        'start_settlement' => 'Start settlement', 'open_settlement' => 'Open settlement',
+        'skip' => 'Skip quarter', 'skip_title' => 'Skip this quarter?', 'skip_body' => 'Nothing would be recognised; the next date moves by 3 months.',
+        'move' => 'Move carry-over to :number', 'move_body' => 'Open items, tied principal and the loss balance move to the renewal; the run-off ends.',
+        'end_run_off' => 'End run-off by agreement', 'end_run_off_body' => 'The company takes the open items over at landed cost; tied principal is released in full; no profit, no loss.',
+        'renew' => 'Renew (next period)', 'renew_title' => 'Renew :number?', 'renew_body' => 'The new draft starts on :date.',
+        'new_end' => 'New end date', 'amend' => 'Change end date', 'amend_body' => 'The reason is kept in the history.',
+        'end_early' => 'End early', 'end_early_body' => 'The period ends today and the pool is frozen; then it is settled.',
+        'cancel' => 'Cancel', 'cancel_title' => 'Cancel :number?', 'cancel_body' => 'Refused once a contribution, carried-in goods or a tagged receipt exist.',
+        'missing' => ':field needed',
+        'latest_settlement' => 'Latest settlement (reopen)',
+        'cancel_has_receipts' => 'A tagged PO has a goods receipt: it can’t be cancelled.',
+        'scan' => 'Scan of the signed paper (PDF, JPG, PNG · 10 MB)', 'upload' => 'Upload', 'remove_file' => 'Remove file',
+    ],
+
+    'flash' => [
+        'saved' => 'Saved.', 'submitted' => 'Submitted for activation.', 'withdrawn' => 'Withdrawn.', 'returned' => 'Returned to draft.',
+        'activated' => 'Activated.', 'ended' => 'Ended early.', 'cancelled' => 'Cancelled.', 'deleted' => 'Draft deleted.',
+        'renewed' => 'Draft of the next period created.', 'file_saved' => 'File saved.', 'file_removed' => 'File removed.',
+        'skipped' => 'Quarter skipped.', 'moved' => 'Carry-over moved to the renewal.', 'run_off_ended' => 'Run-off ended.',
+        'payout_requested' => 'Payout requested.', 'payout_approved' => 'Payout approved.', 'payout_cancelled' => 'Payout cancelled.', 'payout_paid' => 'Payout linked to the 1C payment.',
+        'recomputed' => 'Recomputed.', 'confirmed' => 'Confirmed: waiting for an admin.', 'sent_back' => 'Sent back to finance.', 'approved' => 'Approved.', 'reopened' => 'Reopened.',
+        'proposed' => 'Write-off proposed.', 'writeoff_approved' => 'Write-off approved.', 'writeoff_rejected' => 'Proposal rejected.',
+        'linked' => 'Linked as a contribution to :number.', 'unlinked' => 'Contribution unlinked: the payment is client credit now.',
+    ],
+
+    'company' => [
+        'hint' => 'Only admins and finance see this.', 'set' => 'Mark as investor', 'clear' => 'Remove investor flag',
+        'confirm_body' => 'The change is kept in the company history.', 'flag_set' => 'Investor flag set.', 'flag_cleared' => 'Investor flag removed.',
+        'credit_note' => 'Investment payments are never credit.',
+        'principal_left' => 'Principal outstanding', 'profit_paid' => 'Profit paid',
+    ],
+
+    'po' => [
+        'title' => 'Investment', 'tag' => 'Tag to agreement', 'tag_body' => 'Add to the pool: its cost is counted once a receipt is approved.',
+        'untag' => 'Remove', 'pick' => 'Choose the agreement.', 'tagged' => 'Tagged to :number.', 'untagged' => 'Tag removed.',
+        'locked' => 'locked: :receipt approved on :date', 'locked_short' => 'locked', 'locked_untagged' => 'Can’t be tagged: :receipt is approved.',
+        'not_active' => 'The agreement isn’t active: no new tag possible.', 'none' => 'Not tagged.',
+    ],
+
+    'payment' => [
+        'why_agreement' => 'The payer has an active or draft investment agreement.', 'why_ia' => 'The purpose names an IA- number.',
+        'not_matched' => 'It was not matched to invoices and is not client credit.',
+        'link' => 'Link as contribution', 'link_body' => 'Amount = the payment. Never credit, auto-match or “Allocate…”.',
+        'not_investor' => 'Not an investor payment', 'not_investor_body' => 'The money becomes client credit and is matched to invoices once, now.',
+        'linked' => 'Investment contribution · never credit, auto-match or “Allocate…”:', 'linked_payout' => 'Investor payout:',
+        'no_agreement' => 'The payer has no draft or active agreement',
+        'unlink' => 'Unlink contribution', 'unlink_body' => 'The payment becomes ordinary client money (credit).',
+    ],
+];

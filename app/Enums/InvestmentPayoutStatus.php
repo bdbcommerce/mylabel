@@ -21,7 +21,8 @@ enum InvestmentPayoutStatus: string
     public function tone(): string
     {
         return match ($this) {
-            self::Requested => 'muted',
+            // Spec §0: a request needs the admin (as a PO waiting for approval), not "not started".
+            self::Requested => 'warn',
             self::Approved => 'info',
             self::Paid => 'ok',
             self::Cancelled => 'bad',

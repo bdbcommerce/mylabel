@@ -72,6 +72,7 @@ return [
         'contacts' => 'Контакты',
         'agreements' => 'Ценовые соглашения',
         'finance' => 'Финансы',
+        'investor' => 'Инвестор',
         'documents' => 'Документы',
         'history' => 'История',
     ],

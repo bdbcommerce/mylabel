@@ -3,6 +3,7 @@
 namespace App\Livewire\Crm\Payments;
 
 use App\Enums\PaymentDirection;
+use App\Enums\PaymentReviewFlag;
 use App\Enums\PaymentStatus;
 use App\Models\ClientInvoice;
 use App\Models\Company;
@@ -29,7 +30,7 @@ class Index extends Component
 {
     use WithPagination;
 
-    public const FILTERS = ['queue', 'unallocated', 'unknown', 'review', 'unlinked'];
+    public const FILTERS = ['queue', 'unallocated', 'unknown', 'review', 'unlinked', 'investor'];
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -91,6 +92,8 @@ class Index extends Component
             'unknown' => $query->unknownPayer(),
             'review' => $query->needsReview(),
             'unlinked' => $query->unlinkedOutgoing(),
+            // S12b spec §3.8: held by the import as "Investor payment?".
+            'investor' => $query->where($query->qualifyColumn('review_flag'), PaymentReviewFlag::InvestorPayment),
             default => null,
         };
     }

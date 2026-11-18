@@ -70,6 +70,18 @@ class InvestmentAgreement extends Model
         return $this->isDraft() && $this->submitted_at !== null;
     }
 
+    /**
+     * The badge (spec §0): "waiting" is a draft with submitted_at (a label, not a status).
+     *
+     * @return array{state: string, label: string, tone: string}
+     */
+    public function badge(): array
+    {
+        return $this->isWaiting()
+            ? ['state' => 'waiting', 'label' => __('investments_ui.states.waiting'), 'tone' => 'warn']
+            : ['state' => $this->status->value, 'label' => $this->status->label(), 'tone' => $this->status->tone()];
+    }
+
     public function isActive(): bool
     {
         return $this->status === InvestmentAgreementStatus::Active;

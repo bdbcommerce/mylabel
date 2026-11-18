@@ -65,12 +65,12 @@ class SettlementEstimator
             $layers[(int) $item->product_id][] = [
                 'carry_item_id' => $item->id, 'goods_receipt_item_id' => $item->goods_receipt_item_id, 'product_id' => (int) $item->product_id,
                 'milli' => Quantity::milli($item->qty), 'unit_cost' => (float) $item->landed_unit_cost, 'fraction' => (float) $item->funded_fraction,
-                'received_at' => $item->received_at?->toIso8601String(), 'consumed' => 0,
+                'cost' => (float) $item->cost_total, 'received_at' => $item->received_at?->toIso8601String(), 'consumed' => 0,
             ];
         }
 
         foreach ($pool->sortBy([['received_at', 'asc'], ['goods_receipt_item_id', 'asc']]) as $line) {
-            $layers[$line['product_id']][] = $line + ['carry_item_id' => null, 'fraction' => $poolFraction, 'consumed' => 0];
+            $layers[$line['product_id']][] = $line + ['carry_item_id' => null, 'fraction' => $poolFraction, 'cost' => $line['cost_total'], 'consumed' => 0];
         }
 
         $sales = [];
@@ -92,9 +92,10 @@ class SettlementEstimator
                     }
 
                     $take = min($left, $available);
+                    $cost = self::costAt($layer, $layer['consumed'] + $take) - self::costAt($layer, $layer['consumed']);
                     $layer['consumed'] += $take;
                     $available -= $take;
-                    $sale = self::sale($layer, $delivery, $take);
+                    $sale = self::sale($layer, $delivery, $take, $cost);
                     $paid = self::paidState($delivery['invoice'], $cutOff);
 
                     if ($paid['paid']) {
@@ -136,7 +137,7 @@ class SettlementEstimator
                     $unsold[] = [
                         'carry_item_id' => $layer['carry_item_id'], 'goods_receipt_item_id' => $layer['goods_receipt_item_id'],
                         'product_id' => $layer['product_id'], 'qty' => Quantity::fromMilli($left), 'consumed_qty' => Quantity::fromMilli($layer['consumed']),
-                        'unit_cost' => $layer['unit_cost'], 'cost_total' => DocumentTotals::wholeSum($layer['unit_cost'] * Quantity::fromMilli($left)),
+                        'unit_cost' => $layer['unit_cost'], 'cost_total' => DocumentTotals::wholeSum($layer['cost'] - self::costAt($layer, $layer['consumed'])),
                         'fraction' => $layer['fraction'], 'received_at' => $layer['received_at'],
                     ];
                 }
@@ -263,7 +264,7 @@ class SettlementEstimator
                     'product_id' => (int) $products[$line['goods_receipt_item_id']],
                     'milli' => Quantity::milli($line['qty']),
                     'unit_cost' => round($line['landed_total'] / max($line['qty'], 0.001), 2),
-                    'cost_total' => (float) $line['landed_total'],
+                    'cost_total' => DocumentTotals::wholeSum((float) $line['landed_total']),
                     'received_at' => ($receipt->received_at ?? $receipt->approved_at)?->toIso8601String(),
                 ], $this->receipts->landedCost($receipt)['lines']);
             })
@@ -386,11 +387,22 @@ class SettlementEstimator
     }
 
     /**
+     * The whole-UZS cost of the first $milli of a layer: the layer total split by quantity, rounded cumulatively, so the
+     * chunks sold and the remainder carried always add up to the layer total exactly (never a rounded unit cost × qty).
+     *
+     * @param  array<string, mixed>  $layer
+     */
+    private static function costAt(array $layer, int $milli): float
+    {
+        return $layer['milli'] > 0 ? DocumentTotals::wholeSum((float) $layer['cost'] * $milli / $layer['milli']) : 0.0;
+    }
+
+    /**
      * @param  array<string, mixed>  $layer
      * @param  array<string, mixed>  $delivery
      * @return array<string, mixed>
      */
-    private static function sale(array $layer, array $delivery, int $milli): array
+    private static function sale(array $layer, array $delivery, int $milli, float $cost): array
     {
         $qty = Quantity::fromMilli($milli);
         $orderItem = $delivery['delivery_item']->orderItem;
@@ -400,7 +412,7 @@ class SettlementEstimator
             'product_id' => $layer['product_id'], 'goods_receipt_item_id' => $layer['goods_receipt_item_id'], 'carry_item_id' => $layer['carry_item_id'],
             'delivery_item_id' => $delivery['delivery_item']->id, 'order_item_id' => $orderItem->id, 'client_invoice_id' => $delivery['invoice']?->id,
             'company_id' => $delivery['delivery_item']->delivery->company_id, 'qty' => $qty, 'unit_cost' => $layer['unit_cost'],
-            'cost_total' => DocumentTotals::wholeSum($layer['unit_cost'] * $qty), 'revenue_net' => DocumentTotals::wholeSum($netUnit * $qty),
+            'cost_total' => $cost, 'revenue_net' => DocumentTotals::wholeSum($netUnit * $qty),
             'fraction' => $layer['fraction'], 'received_at' => $layer['received_at'],
         ];
     }

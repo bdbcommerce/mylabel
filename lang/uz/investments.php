@@ -40,6 +40,8 @@ return [
         'run_off' => 'Qoldiq sotuvi hisob-kitobi',
     ],
 
+    'line_kinds' => ['sale' => 'Sotuv', 'writeoff' => 'Hisobdan chiqarish', 'recovery' => 'Undirilgan qarz', 'adjustment' => 'Tuzatish'],
+
     'contributions' => [
         'cancelled_in_1c' => '1C da toʻlov bekor qilindi',
         'refused' => [
