@@ -54,6 +54,43 @@ return [
         ],
     ],
 
+    'settlements' => [
+        'moved_to' => 'Carry-over moved to :number',
+        'reopened' => 'Settlement reopened',
+        'errors' => [
+            'not_approved' => 'The settlement is not approved yet.',
+            'not_latest' => 'Only the chain’s latest approved settlement can be reopened.',
+            'paid_out' => 'A payout was requested or paid against this settlement: it can’t be reopened.',
+            'carry_used' => 'Its carry-over has already been used: it can’t be reopened.',
+            'open_settlement' => 'A settlement is still unapproved: finish it first.',
+            'skip_has_sales' => 'Sales or write-offs would be recognised this quarter: settle it instead.',
+            'no_renewal' => 'Moving the carry-over needs a renewal.',
+            'earlier_open' => 'The settlement of :number must be approved first.',
+            'own_confirmation' => 'You can’t approve a settlement you confirmed: another admin approves it.',
+        ],
+    ],
+
+    'writeoffs' => [
+        'errors' => [
+            'reason' => 'Choose a reason.',
+            'already_proposed' => 'A proposal for this item is already waiting.',
+            'not_open' => 'The item is no longer open.',
+            'own_proposal' => 'You can’t approve a write-off you proposed.',
+        ],
+    ],
+
+    'payouts' => [
+        'errors' => [
+            'type' => 'Choose the payout type.',
+            'tax' => 'Tax is a whole amount, not above the payout.',
+            'over_cap' => 'The amount is above what is available: :amount.',
+            'account' => 'Choose one of the investor’s own bank accounts.',
+            'not_approved' => 'The payout is not approved.',
+            'payment_not_outgoing' => 'Only a confirmed outgoing payment can be linked.',
+            'payment_used' => 'This 1C payment is already linked to another document.',
+            'own_request' => 'You can’t approve a payout you requested: another admin approves it.',
+        ],
+    ],
     'errors' => [
         'gone' => 'Agreement not found: reload the page.',
         'not_an_investor' => 'The company is not an approved investor, or it is archived.',

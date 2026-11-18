@@ -27,6 +27,12 @@ Schedule::command('price-agreements:expire')->dailyAt('00:10')->withoutOverlappi
  * Investment agreements (S12b): active ones whose ends_on has passed become ended (pool frozen, settlement due).
  */
 Schedule::command('investments:end-agreements')->dailyAt('00:20')->withoutOverlapping();
+
+/**
+ * Run-off agreements with nothing left open get their final settlement due today (§8.4; also checked at once when an
+ * invoice becomes paid or a write-off is approved).
+ */
+Schedule::command('investments:run-off-due')->dailyAt('00:25')->withoutOverlapping();
 Schedule::job(new SendPriceAgreementReminders)->dailyAt('09:00');
 
 /**

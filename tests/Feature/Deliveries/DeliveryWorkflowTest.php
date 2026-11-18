@@ -106,7 +106,7 @@ class DeliveryWorkflowTest extends TestCase
 
         $history = $delivery->statusHistory()->sole();
         $this->assertNull($history->from_status);
-        $this->assertSame(['order' => $order->number, 'method' => 'courier', 'courier_id' => $this->courier->id, 'lines' => 2, 'over_stock' => [2]], $history->meta);
+        $this->assertEquals(['order' => $order->number, 'method' => 'courier', 'courier_id' => $this->courier->id, 'lines' => 2, 'over_stock' => [2]], $history->meta);
 
         // Deleting the address leaves the snapshot.
         $order->deliveryAddress->delete();

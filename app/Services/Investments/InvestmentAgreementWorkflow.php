@@ -2,7 +2,6 @@
 
 namespace App\Services\Investments;
 
-use App\Enums\AttachmentKind;
 use App\Enums\CompanyStatus;
 use App\Enums\DocumentHistoryEvent;
 use App\Enums\GoodsReceiptStatus;
@@ -25,7 +24,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -180,6 +178,12 @@ class InvestmentAgreementWorkflow
 
             $this->history->record($locked, InvestmentAgreementStatus::Draft, InvestmentAgreementStatus::Active, $actor, null, null,
                 $self ? ['self_activated' => true] : null, $self ? DocumentHistoryEvent::SelfActivated : null);
+
+            // A renewal activated after its predecessor's settlement takes the free principal now (roll-over terms).
+            if ($locked->renewedFrom !== null) {
+                app(InvestmentAccounts::class)->rollOver($locked->renewedFrom, $actor);
+                app(InvestmentAccounts::class)->deriveClosed($locked->renewedFrom->fresh());
+            }
 
             return $locked;
         });
@@ -426,54 +430,14 @@ class InvestmentAgreementWorkflow
     public function uploadScan(InvestmentAgreement $agreement, User $actor, UploadedFile $file): Attachment
     {
         Gate::forUser($actor)->authorize('manageScan', $agreement);
-        $config = (array) config('crm.investments.scan');
+        InvestmentFiles::validate($file);
 
-        if (! $file->isValid() || ! in_array($file->getMimeType(), (array) $config['mimes'], true)) {
-            throw new TransitionNotAllowed(__('investments.errors.scan_type'));
-        }
+        return DB::transaction(function () use ($agreement, $actor, $file): Attachment {
+            $locked = $this->lock($agreement);
+            Gate::forUser($actor)->authorize('manageScan', $locked);
 
-        if ($file->getSize() > (int) $config['max_kb'] * 1024) {
-            throw new TransitionNotAllowed(__('investments.errors.scan_size', ['mb' => (int) round((int) $config['max_kb'] / 1024)]));
-        }
-
-        $disk = (string) $config['disk'];
-        $extension = match ($file->getMimeType()) {
-            'application/pdf' => 'pdf',
-            'image/png' => 'png',
-            default => 'jpg',
-        };
-        $path = (string) $file->storeAs("investment-agreements/{$agreement->id}", Str::lower((string) Str::ulid()).'.'.$extension, $disk);
-
-        try {
-            return DB::transaction(function () use ($agreement, $actor, $file, $disk, $path): Attachment {
-                $locked = $this->lock($agreement);
-                Gate::forUser($actor)->authorize('manageScan', $locked);
-                $old = self::scanOf($locked);
-
-                $attachment = $locked->attachments()->create([
-                    'disk' => $disk,
-                    'path' => $path,
-                    'original_name' => mb_substr($file->getClientOriginalName() ?: basename($path), 0, 255),
-                    'mime' => $file->getMimeType(),
-                    'size' => (int) $file->getSize(),
-                    'kind' => AttachmentKind::SignedAgreement,
-                    'uploaded_by' => $actor->id,
-                ]);
-
-                if ($old !== null) {
-                    $old->delete();
-                    DB::afterCommit(fn () => Storage::disk($old->disk)->delete($old->path));
-                }
-
-                $this->history->event($locked, $locked->status, DocumentHistoryEvent::ScanUploaded, $actor, null, null, ['name' => $attachment->original_name]);
-
-                return $attachment;
-            });
-        } catch (\Throwable $exception) {
-            Storage::disk($disk)->delete($path);
-
-            throw $exception;
-        }
+            return app(InvestmentFiles::class)->store($locked, $file, $actor);
+        });
     }
 
     public function removeScan(InvestmentAgreement $agreement, User $actor): void
@@ -481,21 +445,13 @@ class InvestmentAgreementWorkflow
         DB::transaction(function () use ($agreement, $actor): void {
             $locked = $this->lock($agreement);
             Gate::forUser($actor)->authorize('manageScan', $locked);
-            $scan = self::scanOf($locked);
-
-            if ($scan === null) {
-                return;
-            }
-
-            $scan->delete();
-            DB::afterCommit(fn () => Storage::disk($scan->disk)->delete($scan->path));
-            $this->history->event($locked, $locked->status, DocumentHistoryEvent::ScanRemoved, $actor, null, null, ['name' => $scan->original_name]);
+            app(InvestmentFiles::class)->remove($locked, $actor);
         });
     }
 
     public static function scanOf(InvestmentAgreement $agreement): ?Attachment
     {
-        return $agreement->attachments()->where('kind', AttachmentKind::SignedAgreement)->latest('id')->first();
+        return InvestmentFiles::fileOf($agreement);
     }
 
     /**

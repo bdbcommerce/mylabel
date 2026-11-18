@@ -18,6 +18,7 @@ use App\Services\Documents\DocumentTotals;
 use App\Services\Documents\OfferDocument;
 use App\Services\Documents\StatusRecorder;
 use App\Services\Documents\TransitionNotAllowed;
+use App\Services\Investments\RunOffDue;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -183,6 +184,8 @@ class PaymentAllocations
         Gate::forUser($actor)->authorize('allocate', $payment);
 
         return DB::transaction(function () use ($payment, $actor): Payment {
+            // Company first (the lock order of allocations): "Not an investor payment" may allocate below.
+            Company::withTrashed()->whereKey($payment->company_id)->lockForUpdate()->first();
             $locked = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->review_flag === null || $locked->review_flag === PaymentReviewFlag::UnknownCompany) {
@@ -192,6 +195,17 @@ class PaymentAllocations
             $flag = $locked->review_flag;
             $locked->forceFill(['review_flag' => null])->save();
             $this->history->event($locked, $locked->status, DocumentHistoryEvent::Reviewed, $actor, null, null, ['flag' => $flag->value]);
+
+            // S12b B13: "Not an investor payment" — auto-match runs once now, as for any payment (the import guard
+            // held it back before matching). auto_matched_at is set again, so the guard never holds it a second time.
+            if ($flag === PaymentReviewFlag::InvestorPayment && $locked->investment_agreement_id === null) {
+                $locked->forceFill(['auto_matched_at' => null]);
+                app(PaymentMatcher::class)->match($locked);
+
+                if ($locked->auto_matched_at === null) {
+                    $locked->forceFill(['auto_matched_at' => now()])->save();
+                }
+            }
 
             return $locked;
         });
@@ -217,6 +231,11 @@ class PaymentAllocations
 
         if ($from !== $status) {
             $this->history->record($invoice, $from, $status, $actor, null, $actor === null ? StatusChangeSource::OneC : null, $meta + ['paid_total' => $paid]);
+        }
+
+        // S12b §8.4: a funded sale in run-off may just have become paid, making the final settlement due now.
+        if ($from !== $status && $status === ClientInvoiceStatus::Paid) {
+            app(RunOffDue::class)->forInvoice($invoice);
         }
     }
 

@@ -93,6 +93,20 @@ enum DocumentHistoryEvent: string
     // On a payment (S12b G9): linked to / unlinked from an investment agreement as a contribution, meta {agreement}.
     case InvestmentLinked = 'investment_linked';
     case InvestmentUnlinked = 'investment_unlinked';
+    // S12b Part B. On the agreement: a run-off quarter skipped (meta {old, new}), carry-over moved to a renewal (meta
+    // {renewal, items}), run-off ended by agreement (meta {taken_over, released}, also on that settlement), the chain's
+    // loss balance lapsed at the chain end (meta {amount}), closed / reopened from closed (status rows). On a carry
+    // item: write-off proposed / approved / rejected (meta {reason}); on a payout: linked to its 1C payment.
+    case QuarterSkipped = 'quarter_skipped';
+    case CarryOverMoved = 'carry_over_moved';
+    case RunOffEndedByAgreement = 'run_off_ended_by_agreement';
+    case LossLapsed = 'loss_lapsed';
+    case WriteoffProposed = 'writeoff_proposed';
+    case WriteoffApproved = 'writeoff_approved';
+    case WriteoffRejected = 'writeoff_rejected';
+    case PaymentLinked = 'payment_linked';
+    // A run-off agreement whose last open item cleared: its final settlement is due today (meta {old, new}).
+    case FinalSettlementDue = 'final_settlement_due';
 
     public function label(): string
     {

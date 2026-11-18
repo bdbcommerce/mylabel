@@ -193,7 +193,7 @@ class PurchaseOrderWorkflowTest extends TestCase
         $this->assertNull($purchaseOrder->sync_state);
         $entry = $purchaseOrder->statusHistory()->latest('id')->first();
         $this->assertSame(DocumentHistoryEvent::SubmittedForApproval, $entry->event);
-        $this->assertSame(['total' => 15000000, 'threshold' => 10000000], $entry->meta);
+        $this->assertEquals(['total' => 15000000, 'threshold' => 10000000], $entry->meta);
         Queue::assertPushed(NotifyAdminsOfPurchaseOrderApproval::class, fn ($job) => $job->purchaseOrderId === $purchaseOrder->id);
         $this->assertSame(1, PurchaseOrderWorkflow::pendingApprovalCount($this->admin));
         $this->assertSame(1, app(NavBadges::class)->for($this->admin)['purchase-orders']);

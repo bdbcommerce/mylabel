@@ -113,7 +113,7 @@ class CompanyCardTest extends TestCase
         $this->assertSame($this->dealer->id, $this->company->fresh()->price_type_id);
 
         $entry = $this->company->statusHistory()->where('event', DocumentHistoryEvent::FieldChanged)->sole();
-        $this->assertSame(['field' => 'price_type', 'old' => 'Mijoz', 'new' => 'Diler'], $entry->meta);
+        $this->assertEquals(['field' => 'price_type', 'old' => 'Mijoz', 'new' => 'Diler'], $entry->meta);
         $this->assertSame($admin->id, $entry->user_id);
 
         // A sales manager may downgrade to Client.

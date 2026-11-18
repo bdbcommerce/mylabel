@@ -3,6 +3,7 @@
 use App\Http\Controllers\Crm\DeliveryDocumentController;
 use App\Http\Controllers\Crm\DeliveryPhotoController;
 use App\Http\Controllers\Crm\DevRoleSwitchController;
+use App\Http\Controllers\Crm\InvestmentFileController;
 use App\Http\Controllers\Crm\InvoiceDocumentController;
 use App\Http\Controllers\Crm\LogoutController;
 use App\Http\Controllers\Crm\OfferDocumentController;
@@ -438,6 +439,14 @@ Route::prefix('crm')->name('crm.')->group(function () {
             ->middleware('can:deliveries.view')
             ->whereNumber('attachment')
             ->name('deliveries.photos.show');
+
+        /**
+         * S12b files (agreement scan, settlement source, write-off document), private disk; the document's policy
+         * decides (404 without investments.view).
+         */
+        Route::get('investments/files/{attachment}', InvestmentFileController::class)
+            ->whereNumber('attachment')
+            ->name('investments.files.show');
 
         /**
          * Client invoices (S11 Part A): client-invoices.view opens them; which ones is ClientInvoice::visibleTo()

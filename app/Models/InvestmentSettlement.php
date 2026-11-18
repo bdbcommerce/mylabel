@@ -70,6 +70,9 @@ class InvestmentSettlement extends Model
             'approved_at' => 'datetime',
             'self_approved' => 'boolean',
             'reopened_at' => 'datetime',
+            'snapshot' => 'array',
+            'computed_at' => 'datetime',
+            'is_final' => 'boolean',
         ];
     }
 

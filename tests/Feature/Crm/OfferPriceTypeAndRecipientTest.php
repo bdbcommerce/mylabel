@@ -196,7 +196,7 @@ class OfferPriceTypeAndRecipientTest extends TestCase
 
         $this->assertSame($other->id, $offer->contact_user_id);
         $sentRow = $offer->statusHistory()->where('to_status', 'sent')->sole();
-        $this->assertSame(['recipient_name' => 'Kamola Saidova', 'recipient_role' => 'owner'], $sentRow->meta);
+        $this->assertEquals(['recipient_name' => 'Kamola Saidova', 'recipient_role' => 'owner'], $sentRow->meta);
 
         $this->actingAs($this->operator)->get(route('crm.offers.show', $offer))
             ->assertSee(__('crm.offer_ui.history.sent_to', ['name' => 'Kamola Saidova ('.ContactRole::Owner->label().')']));

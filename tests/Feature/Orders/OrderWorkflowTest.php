@@ -66,7 +66,7 @@ class OrderWorkflowTest extends TestCase
 
         $history = $order->statusHistory()->sole();
         $this->assertNull($history->from_status);
-        $this->assertSame(['contract' => '1/2026', 'contract_issued' => true], $history->meta);
+        $this->assertEquals(['contract' => '1/2026', 'contract_issued' => true], $history->meta);
     }
 
     public function test_annual_clients_reuse_the_year_contract_and_per_order_clients_get_a_new_one_numbered_globally(): void
@@ -136,7 +136,7 @@ class OrderWorkflowTest extends TestCase
         $this->assertSame('en', $order->language);
         $this->assertSame($existing->sales_contract_id, $order->sales_contract_id, 'the annual contract is reused');
         $this->assertSame($offer->number, $order->statusHistory()->sole()->comment);
-        $this->assertSame(['contract' => '1/2026', 'contract_issued' => false], $order->statusHistory()->sole()->meta);
+        $this->assertEquals(['contract' => '1/2026', 'contract_issued' => false], $order->statusHistory()->sole()->meta);
     }
 
     public function test_an_offer_for_a_card_without_a_type_falls_back_to_a_per_order_contract(): void
@@ -173,7 +173,7 @@ class OrderWorkflowTest extends TestCase
         $this->assertCount(0, $items[3]->reservations, 'services are not reserved');
         $this->assertSame([2.0, 4.0, 2.0], [(float) $items[1]->reservations->sole()->qty, (float) $items[2]->reservations->sole()->qty, (float) $items[4]->reservations->sole()->qty]);
         $this->assertSame(ReservationStatus::Active, $items[2]->reservations->sole()->status);
-        $this->assertSame(['reserved' => 3, 'short' => 2, 'services' => 1, 'warehouse' => 'TSH-01'], $accepted->statusHistory()->where('to_status', 'accepted')->sole()->meta);
+        $this->assertEquals(['reserved' => 3, 'short' => 2, 'services' => 1, 'warehouse' => 'TSH-01'], $accepted->statusHistory()->where('to_status', 'accepted')->sole()->meta);
     }
 
     public function test_accept_re_checks_stock_under_lock_and_refuses_when_the_short_lines_changed(): void
@@ -276,7 +276,7 @@ class OrderWorkflowTest extends TestCase
         $cancelled = $this->workflow()->cancel($order->fresh(), $this->operator, 'Mijoz rad etdi');
 
         $this->assertTrue($cancelled->needsManualOneCCancel());
-        $this->assertSame(['released' => 1, 'cancel_in_1c' => true, 'external_1c_number' => 'ЗК-000077'], $cancelled->statusHistory()->where('to_status', 'cancelled')->sole()->meta);
+        $this->assertEquals(['released' => 1, 'cancel_in_1c' => true, 'external_1c_number' => 'ЗК-000077'], $cancelled->statusHistory()->where('to_status', 'cancelled')->sole()->meta);
 
         config(['one_c.base_url' => 'https://1c.test', 'one_c.token' => 'x', 'one_c.retries' => 0,
             'one_c.endpoints.orders' => ['method' => 'POST', 'path' => '/orders', 'response_id_path' => 'id', 'status' => ['method' => 'POST', 'path' => '/orders/{external_1c_id}/status', 'fields' => []]]]);

@@ -171,6 +171,7 @@ class Payment extends Model
     protected function unlinkedOutgoing(Builder $query): void
     {
         $query->where($query->qualifyColumn('direction'), PaymentDirection::Outgoing)
+            ->whereNull($query->qualifyColumn('investment_agreement_id'))
             ->whereDoesntHave('refund')
             ->whereDoesntHave('allocations');
     }

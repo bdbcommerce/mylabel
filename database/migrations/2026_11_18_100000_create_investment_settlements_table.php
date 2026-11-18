@@ -58,6 +58,13 @@ return new class extends Migration
             $table->decimal('investor_share', 15, 2)->default(0);
             $table->decimal('principal_released', 15, 2)->default(0);
             $table->decimal('principal_tied', 15, 2)->default(0);
+            // The estimate's working data (pending sales, unsold layers, carried-in items, write-offs, recoveries),
+            // recomputed on demand in draft and frozen at confirmation; at approval also the carry-over changes made
+            // ("applied"), so Reopen can undo exactly them. computed_at = when the estimate was last run.
+            $table->json('snapshot')->nullable();
+            $table->timestamp('computed_at')->nullable();
+            // The final run-off settlement (nothing left open) or one recorded by "End run-off by agreement".
+            $table->boolean('is_final')->default(false);
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('confirmed_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('confirmed_at')->nullable();

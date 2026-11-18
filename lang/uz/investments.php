@@ -54,6 +54,43 @@ return [
         ],
     ],
 
+    'settlements' => [
+        'moved_to' => 'Qoldiq :number ga oʻtkazildi',
+        'reopened' => 'Hisob-kitob qayta ochildi',
+        'errors' => [
+            'not_approved' => 'Hisob-kitob hali tasdiqlanmagan.',
+            'not_latest' => 'Faqat zanjirdagi oxirgi tasdiqlangan hisob-kitobni qayta ochish mumkin.',
+            'paid_out' => 'Bu hisob-kitob boʻyicha toʻlov soʻralgan yoki toʻlangan: qayta ochib boʻlmaydi.',
+            'carry_used' => 'Keyingi davrga oʻtgan qoldiq allaqachon ishlatilgan: qayta ochib boʻlmaydi.',
+            'open_settlement' => 'Tasdiqlanmagan hisob-kitob bor: avval uni yakunlang.',
+            'skip_has_sales' => 'Bu chorakda tan olinadigan sotuvlar yoki hisobdan chiqarishlar bor: hisob-kitob qiling.',
+            'no_renewal' => 'Qoldiqni oʻtkazish uchun yangilangan kelishuv kerak.',
+            'earlier_open' => 'Avval :number dagi hisob-kitob tasdiqlanishi kerak.',
+            'own_confirmation' => 'Oʻzingiz yakunlagan hisob-kitobni tasdiqlay olmaysiz: boshqa admin tasdiqlaydi.',
+        ],
+    ],
+
+    'writeoffs' => [
+        'errors' => [
+            'reason' => 'Sababni tanlang.',
+            'already_proposed' => 'Bu qoldiq uchun taklif allaqachon kutilmoqda.',
+            'not_open' => 'Qoldiq endi ochiq emas.',
+            'own_proposal' => 'Oʻzingiz taklif qilgan hisobdan chiqarishni tasdiqlay olmaysiz.',
+        ],
+    ],
+
+    'payouts' => [
+        'errors' => [
+            'type' => 'Toʻlov turini tanlang.',
+            'tax' => 'Soliq summasi butun son va toʻlov summasidan oshmasin.',
+            'over_cap' => 'Summa mavjud qoldiqdan oshdi: :amount.',
+            'account' => 'Investorning oʻz bank hisobini tanlang.',
+            'not_approved' => 'Toʻlov tasdiqlanmagan.',
+            'payment_not_outgoing' => 'Faqat tasdiqlangan chiqim toʻlovini bogʻlash mumkin.',
+            'payment_used' => 'Bu 1C toʻlovi allaqachon boshqa hujjatga bogʻlangan.',
+            'own_request' => 'Oʻzingiz soʻragan toʻlovni tasdiqlay olmaysiz: boshqa admin tasdiqlaydi.',
+        ],
+    ],
     'errors' => [
         'gone' => 'Shartnoma topilmadi: sahifani yangilang.',
         'not_an_investor' => 'Kompaniya tasdiqlangan investor emas yoki arxivlangan.',

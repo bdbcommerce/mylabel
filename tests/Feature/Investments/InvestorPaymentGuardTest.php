@@ -124,7 +124,7 @@ class InvestorPaymentGuardTest extends TestCase
     {
         $invoice = $this->issued();
 
-        $this->import([$this->record('P1', (float) $invoice->total, ['purpose' => "Oplata po schetu {$invoice->number}"])]);
+        $this->import([$this->record('P1', (float) $invoice->total, ['purpose' => 'Oldindan toʻlov'])]);
 
         $payment = $this->paymentByOneC('P1');
         $this->assertSame(PaymentReviewFlag::InvestorPayment, $payment->review_flag);
@@ -136,10 +136,41 @@ class InvestorPaymentGuardTest extends TestCase
 
         // Reviewed as client money: credit, allocated by hand, the guard doesn't hold it again on a re-import.
         app(PaymentAllocations::class)->markReviewed($payment, $this->finance);
-        $this->import([$this->record('P1', (float) $invoice->total, ['purpose' => "Oplata po schetu {$invoice->number}", 'reference' => 'X'])]);
+        $this->import([$this->record('P1', (float) $invoice->total, ['purpose' => 'Oldindan toʻlov', 'reference' => 'X'])]);
         $this->assertNull($payment->fresh()->review_flag);
         app(PaymentAllocations::class)->allocate($payment->fresh(), $this->finance, [$invoice->id => (float) $invoice->total]);
         $this->assertSame(ClientInvoiceStatus::Paid, $invoice->fresh()->status);
+    }
+
+    public function test_a_payment_naming_its_own_invoice_is_matched_even_with_an_open_agreement(): void
+    {
+        $byNumber = $this->issued();
+        $byBasis = $this->issued();
+        $byBasis->forceFill(['external_1c_id' => 'INV-1C-77'])->save();
+        $foreign = $this->issued($this->perOrderClient);
+
+        $this->import([
+            $this->record('P11', (float) $byNumber->total, ['purpose' => "Oplata po schetu {$byNumber->number}"]),
+            $this->record('P12', (float) $byBasis->total, ['basis_external_id' => 'INV-1C-77', 'purpose' => 'Oplata']),
+            // Another company's invoice is not "its own": held.
+            $this->record('P13', 1_000_000, ['purpose' => "Oplata {$foreign->number}"]),
+        ]);
+
+        $this->assertNull($this->paymentByOneC('P11')->review_flag);
+        $this->assertSame(ClientInvoiceStatus::Paid, $byNumber->fresh()->status);
+        $this->assertNull($this->paymentByOneC('P12')->review_flag);
+        $this->assertSame(ClientInvoiceStatus::Paid, $byBasis->fresh()->status);
+        $this->assertSame(PaymentReviewFlag::InvestorPayment, $this->paymentByOneC('P13')->review_flag);
+    }
+
+    public function test_an_ia_token_is_held_even_when_it_also_names_an_invoice(): void
+    {
+        $invoice = $this->issued();
+
+        $this->import([$this->record('P14', (float) $invoice->total, ['purpose' => "{$invoice->number} va {$this->agreement->number} hissa"])]);
+
+        $this->assertSame(PaymentReviewFlag::InvestorPayment, $this->paymentByOneC('P14')->review_flag);
+        $this->assertSame(ClientInvoiceStatus::Issued, $invoice->fresh()->status);
     }
 
     public function test_the_import_holds_back_a_payment_naming_an_agreement_even_without_one(): void

@@ -16,6 +16,7 @@ use App\Models\Refund;
 use App\Services\Documents\DocumentTotals;
 use App\Services\Documents\StatusRecorder;
 use App\Services\Investments\InvestmentContributions;
+use App\Services\Investments\InvestmentPayoutWorkflow;
 use App\Services\OneC\OneCClient;
 use App\Services\OneC\OneCException;
 use App\Services\OneC\SyncResult;
@@ -54,6 +55,7 @@ class PaymentsImporter extends InboundImporter
         private PaymentMatcher $matcher,
         private RefundWorkflow $refunds,
         private InvestmentContributions $contributions,
+        private InvestmentPayoutWorkflow $payouts,
     ) {
         parent::__construct($client);
     }
@@ -191,6 +193,11 @@ class PaymentsImporter extends InboundImporter
                     $this->refunds->revertPaid($refund, $payment);
                 }
 
+                // S12b: an outgoing payment that paid an investment payout puts it back to approved.
+                if ($payment->direction === PaymentDirection::Outgoing) {
+                    $this->payouts->revertFromOneC($payment);
+                }
+
                 if ($removed->isNotEmpty() || $refund !== null || $payment->direction === PaymentDirection::Incoming) {
                     $this->flag($payment, PaymentReviewFlag::CancelledInOneC, array_filter(['removed' => $removed->count(), 'refund' => $refund?->number]));
                 }
@@ -236,6 +243,9 @@ class PaymentsImporter extends InboundImporter
         if ($payment->direction === PaymentDirection::Outgoing) {
             if ($payment->status === PaymentStatus::Confirmed && ($refund = $this->refundFor($payment)) !== null) {
                 $this->refunds->markPaid($refund, $payment);
+            } else {
+                // S12b: an IPY number in the purpose (or the payout as basis) pays that approved payout.
+                $this->payouts->matchFromOneC($payment);
             }
 
             return;

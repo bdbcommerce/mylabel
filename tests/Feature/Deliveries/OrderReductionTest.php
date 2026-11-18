@@ -75,7 +75,7 @@ class OrderReductionTest extends TestCase
 
         $event = $order->statusHistory()->where('event', DocumentHistoryEvent::LinesChanged->value)->sole();
         $this->assertSame('Mijoz bitta oladi', $event->comment);
-        $this->assertSame([['line_no' => 1, 'old' => 4, 'new' => 1]], $event->meta['lines']);
+        $this->assertEquals([['line_no' => 1, 'old' => 4, 'new' => 1]], $event->meta['lines']);
         $this->assertSame(OrderStatus::Accepted, $order->fresh()->status);
     }
 

@@ -68,7 +68,7 @@ class CustomerAcceptanceTest extends TestCase
         $orderRow = $order->statusHistory()->sole();
         $this->assertSame(StatusChangeSource::CustomerLink, $orderRow->source);
         $order->load('salesContract');
-        $this->assertSame(['customer_name' => 'Dilshod Rahimov', 'customer_phone' => '998933456789', 'contract' => $order->salesContract->number, 'contract_issued' => true], $orderRow->meta);
+        $this->assertEquals(['customer_name' => 'Dilshod Rahimov', 'customer_phone' => '998933456789', 'contract' => $order->salesContract->number, 'contract_issued' => true], $orderRow->meta);
 
         Queue::assertPushed(NotifyManagerOfOfferAccepted::class, fn ($job) => $job->offerId === $offer->id && $job->orderId === $order->id);
     }

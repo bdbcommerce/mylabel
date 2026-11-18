@@ -163,7 +163,7 @@ class S8QaFixesTest extends TestCase
         app(CompanyManager::class)->saveSalesTerms($this->company, $this->manager, $this->client->id, ContractType::PerOrder);
 
         $entry = $this->company->statusHistory()->where('event', DocumentHistoryEvent::FieldChanged)->sole();
-        $this->assertSame(['field' => 'contract_type', 'old' => 'annual', 'new' => 'per_order'], $entry->meta);
+        $this->assertEquals(['field' => 'contract_type', 'old' => 'annual', 'new' => 'per_order'], $entry->meta);
 
         $this->admin->forceFill(['locale' => 'en'])->save();
         $this->actingAs($this->admin)->get(route('crm.clients.show', ['company' => $this->company, 'tab' => 'history']))

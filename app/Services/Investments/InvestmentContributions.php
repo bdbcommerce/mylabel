@@ -8,6 +8,7 @@ use App\Enums\PaymentDirection;
 use App\Enums\PaymentReviewFlag;
 use App\Enums\PaymentStatus;
 use App\Enums\StatusChangeSource;
+use App\Models\ClientInvoice;
 use App\Models\Company;
 use App\Models\InvestmentAgreement;
 use App\Models\InvestmentContribution;
@@ -35,8 +36,10 @@ class InvestmentContributions
     public function __construct(private StatusRecorder $history) {}
 
     /**
-     * The import guard (G9): an incoming payment whose purpose names an agreement (IA-…) or whose payer has a draft /
-     * active agreement.
+     * The import guard (G9; user 2026-11-18): an incoming payment is held as "Investor payment?" when its purpose
+     * names an agreement (a standalone IA- token, even next to an invoice number), or when its payer has a draft /
+     * active agreement and the payment names none of that payer's invoices (1C basis document = our client invoice,
+     * or an INV- number of that company in the purpose). A payment naming its own invoice is matched as usual.
      */
     public static function looksLikeInvestment(Payment $payment): bool
     {
@@ -48,7 +51,27 @@ class InvestmentContributions
             return true;
         }
 
-        return $payment->company_id !== null && Company::hasAgreementAcceptingContributions($payment->company_id);
+        return $payment->company_id !== null
+            && Company::hasAgreementAcceptingContributions($payment->company_id)
+            && ! self::namesOwnInvoice($payment);
+    }
+
+    /**
+     * The payment points at one of its payer's client invoices: the 1C basis document, or an INV- number in the purpose.
+     */
+    public static function namesOwnInvoice(Payment $payment): bool
+    {
+        $own = fn () => ClientInvoice::query()->where('company_id', $payment->company_id);
+
+        if (filled($payment->basis_external_id) && $own()->where('external_1c_id', $payment->basis_external_id)->exists()) {
+            return true;
+        }
+
+        if (preg_match_all('/\bINV-\d{4}-\d{6}\b/u', mb_strtoupper((string) $payment->purpose), $found)) {
+            return $own()->whereIn('number', array_unique($found[0]))->exists();
+        }
+
+        return false;
     }
 
     /**

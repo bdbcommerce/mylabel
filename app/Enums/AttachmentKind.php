@@ -12,5 +12,8 @@ enum AttachmentKind: string
     case IntakePhoto = 'intake_photo';
     // The scan of a signed investment agreement (S12b G8), private disk.
     case SignedAgreement = 'signed_agreement';
+    // S12b: finance's source document for a settlement (B9) and a write-off's supporting document (§8.9), private disk.
+    case SettlementSource = 'settlement_source';
+    case WriteoffDocument = 'writeoff_document';
     case Other = 'other';
 }

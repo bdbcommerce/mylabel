@@ -135,6 +135,39 @@ class InvestmentAgreementPolicy
     }
 
     /**
+     * Start (or open) a settlement: the period one once ended, run-off ones while in run-off (Part B).
+     */
+    public function startSettlement(User $user, InvestmentAgreement $agreement): Response
+    {
+        return $this->allowIf($user, $user->can('investments.manage')
+            && in_array($agreement->status, [InvestmentAgreementStatus::Ended, InvestmentAgreementStatus::RunOff], true));
+    }
+
+    public function skipQuarter(User $user, InvestmentAgreement $agreement): Response
+    {
+        return $this->allowIf($user, $user->can('investments.manage') && $agreement->status === InvestmentAgreementStatus::RunOff);
+    }
+
+    public function moveCarryOver(User $user, InvestmentAgreement $agreement): Response
+    {
+        return $this->allowIf($user, $user->can('investments.approve') && $agreement->status === InvestmentAgreementStatus::RunOff);
+    }
+
+    public function endRunOff(User $user, InvestmentAgreement $agreement): Response
+    {
+        return $this->allowIf($user, $user->can('investments.approve') && $agreement->status === InvestmentAgreementStatus::RunOff);
+    }
+
+    /**
+     * Payouts are requested once a settlement exists (settled, run-off, or a renewal's predecessor; G18); the caps decide.
+     */
+    public function requestPayout(User $user, InvestmentAgreement $agreement): Response
+    {
+        return $this->allowIf($user, $user->can('investments.manage')
+            && in_array($agreement->status, [InvestmentAgreementStatus::Settled, InvestmentAgreementStatus::RunOff], true));
+    }
+
+    /**
      * The creator or the last submitter ("own agreement": neither may activate it).
      */
     public static function isOwnedBy(User $user, InvestmentAgreement $agreement): bool

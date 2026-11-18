@@ -6,10 +6,13 @@ use App\Enums\InvestmentCarryKind;
 use App\Enums\InvestmentCarryStatus;
 use Database\Factories\InvestmentCarryItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * Funded value crossing periods (S12b review §8.2–§8.5): unsold goods, a pending (not fully paid) sale, or an
@@ -44,6 +47,45 @@ class InvestmentCarryItem extends Model
             'funded_fraction' => 'decimal:6',
             'taken_over_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Months unsold, or days the invoice of a pending sale is overdue, from which an item is "aged" (§8.9 guidance).
+     */
+    public const AGED_UNSOLD_MONTHS = 12;
+
+    public const AGED_OVERDUE_DAYS = 90;
+
+    /**
+     * Aged open items (finance's queue, a hint for a write-off proposal, never a block).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function aged(Builder $query): void
+    {
+        $query->where('status', InvestmentCarryStatus::Open)->where(fn (Builder $query) => $query
+            ->where(fn (Builder $query) => $query->where('kind', InvestmentCarryKind::Unsold)
+                ->where('received_at', '<', now()->subMonthsNoOverflow(self::AGED_UNSOLD_MONTHS)))
+            ->orWhere(fn (Builder $query) => $query->where('kind', InvestmentCarryKind::PendingSale)
+                ->whereHas('clientInvoice', fn (Builder $query) => $query->whereIn('status', ClientInvoice::OPEN_STATUSES)
+                    ->where('due_date', '<', today()->subDays(self::AGED_OVERDUE_DAYS)->toDateString()))));
+    }
+
+    /**
+     * @return BelongsTo<DeliveryItem, $this>
+     */
+    public function deliveryItem(): BelongsTo
+    {
+        return $this->belongsTo(DeliveryItem::class);
+    }
+
+    /**
+     * @return BelongsTo<ClientInvoice, $this>
+     */
+    public function clientInvoice(): BelongsTo
+    {
+        return $this->belongsTo(ClientInvoice::class);
     }
 
     /**
@@ -100,5 +142,23 @@ class InvestmentCarryItem extends Model
     public function writeoffs(): HasMany
     {
         return $this->hasMany(InvestmentCarryWriteoff::class);
+    }
+
+    /**
+     * Write-off proposals and decisions (S12b §8.9).
+     *
+     * @return MorphMany<DocumentStatusHistory, $this>
+     */
+    public function statusHistory(): MorphMany
+    {
+        return $this->morphMany(DocumentStatusHistory::class, 'documentable');
+    }
+
+    /**
+     * The agreement holding it now: the renewal it moved to, else the one it came from (run-off).
+     */
+    public function holderId(): string
+    {
+        return (string) ($this->to_agreement_id ?? $this->from_agreement_id);
     }
 }
