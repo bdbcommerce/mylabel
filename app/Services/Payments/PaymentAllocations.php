@@ -47,6 +47,9 @@ class PaymentAllocations
             $payment->status === PaymentStatus::Pending => __('payments.allocate.refused.pending'),
             $payment->status === PaymentStatus::Cancelled => __('payments.allocate.refused.cancelled'),
             strtoupper((string) $payment->currency) !== 'UZS' => __('payments.allocate.refused.foreign'),
+            // S12b G9: a contribution, or held back as "Investor payment?" until finance decides.
+            $payment->investment_agreement_id !== null => __('payments.allocate.refused.investment'),
+            $payment->review_flag === PaymentReviewFlag::InvestorPayment => __('payments.allocate.refused.investor_payment'),
             default => null,
         };
     }

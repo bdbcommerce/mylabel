@@ -180,7 +180,7 @@ class MiniAppAccess
             ])->values()->all(),
             'sections' => $this->sectionsFor($user),
             'manager' => $manager === null ? null : ['name' => $manager->name, 'phone' => $manager->clientFacingPhone()],
-            'company_types' => array_map(fn (CompanyType $type): array => ['value' => $type->value, 'label' => $type->label()], CompanyType::cases()),
+            'company_types' => array_map(fn (CompanyType $type): array => ['value' => $type->value, 'label' => $type->label()], CompanyType::general()),
             'stir_lookup_configured' => $this->stirLookup->isConfigured(),
         ];
     }

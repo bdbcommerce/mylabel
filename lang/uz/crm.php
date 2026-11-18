@@ -319,6 +319,18 @@ return [
             'withdrawn' => 'Tasdiqlashdan qaytarib olindi',
             'receipt_posted' => 'Tovar kirimi tasdiqlandi',
             'receipt_cancelled' => 'Tovar kirimi bekor qilindi',
+            'self_activated' => 'Oʻzi faollashtirdi (yagona administrator)',
+            'end_date_changed' => 'Tugash sanasi oʻzgartirildi',
+            'renewed' => 'Yangilandi',
+            'scan_uploaded' => 'Skaner yuklandi',
+            'scan_removed' => 'Skaner oʻchirildi',
+            'po_tagged' => 'Xarid buyurtmasi qoʻshildi',
+            'po_untagged' => 'Xarid buyurtmasi olib tashlandi',
+            'contribution_linked' => 'Hissa bogʻlandi',
+            'contribution_unlinked' => 'Hissa ajratildi',
+            'contribution_changed_1c' => 'Hissa 1C da oʻzgardi',
+            'investment_linked' => 'Investitsiya hissasi sifatida bogʻlandi',
+            'investment_unlinked' => 'Investitsiyadan ajratildi',
         ],
         'panel' => [
             'label' => 'Hujjat rekvizitlari va amallar',
@@ -1051,6 +1063,26 @@ return [
             'confirmed' => 'Tasdiqlangan',
             'cancelled' => 'Bekor qilingan',
         ],
+        'investment_agreement' => [
+            'draft' => 'Qoralama',
+            'active' => 'Amalda',
+            'ended' => 'Tugagan',
+            'settled' => 'Hisob-kitob qilingan',
+            'run_off' => 'Qoldiq sotuvi',
+            'closed' => 'Yopilgan',
+            'cancelled' => 'Bekor qilingan',
+        ],
+        'investment_payout' => [
+            'requested' => 'Soʻralgan',
+            'approved' => 'Tasdiqlangan',
+            'paid' => 'Toʻlangan',
+            'cancelled' => 'Bekor qilingan',
+        ],
+        'investment_settlement' => [
+            'draft' => 'Qoralama',
+            'confirmed' => 'Moliya tasdiqladi',
+            'approved' => 'Tasdiqlangan',
+        ],
         'refund' => [
             'requested' => 'Soʻralgan',
             'paid' => 'Toʻlangan',
@@ -1201,6 +1233,7 @@ return [
         'cancelled_1c' => '1C da bekor qilingan',
         'other_company_invoice' => 'Boshqa kompaniya hisob-fakturasi',
         'negative_credit' => 'Manfiy qoldiq',
+        'investor_payment' => 'Investor toʻlovimi?',
     ],
 
 ];

@@ -75,6 +75,25 @@ enum DocumentHistoryEvent: string
     case ReceiptPosted = 'receipt_posted';
     case ReceiptCancelled = 'receipt_cancelled';
 
+    // Investment agreements (S12b). Reused: submitted, returned, withdrawn, ended_early (on the active → ended row).
+    // self_activated marks the draft → active row of a sole admin's own agreement; end_date_changed meta {old, new};
+    // renewed on the source, meta {renewal}; scan_uploaded / scan_removed meta {name}; po_tagged / po_untagged meta
+    // {purchase_order} (on the agreement only, never on the PO: purchase managers read PO history, G10);
+    // contribution_linked / contribution_unlinked / contribution_changed_1c meta {payment, amount, old?}.
+    case SelfActivated = 'self_activated';
+    case EndDateChanged = 'end_date_changed';
+    case Renewed = 'renewed';
+    case ScanUploaded = 'scan_uploaded';
+    case ScanRemoved = 'scan_removed';
+    case PurchaseOrderTagged = 'po_tagged';
+    case PurchaseOrderUntagged = 'po_untagged';
+    case ContributionLinked = 'contribution_linked';
+    case ContributionUnlinked = 'contribution_unlinked';
+    case ContributionChangedInOneC = 'contribution_changed_1c';
+    // On a payment (S12b G9): linked to / unlinked from an investment agreement as a contribution, meta {agreement}.
+    case InvestmentLinked = 'investment_linked';
+    case InvestmentUnlinked = 'investment_unlinked';
+
     public function label(): string
     {
         return __("crm.documents.events.{$this->value}");

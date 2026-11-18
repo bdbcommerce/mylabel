@@ -106,6 +106,8 @@ return [
             'pending' => '1C da hali oʻtkazilmagan: tasdiqlangach taqsimlash mumkin.',
             'cancelled' => '1C da bekor qilingan: taqsimlab boʻlmaydi.',
             'foreign' => 'Xorijiy valyutadagi toʻlov taqsimlanmaydi.',
+            'investment' => 'Bu toʻlov investitsiya hissasi: hisob-fakturalarga taqsimlanmaydi.',
+            'investor_payment' => '“Investor toʻlovimi?” belgisi bor: avval hissa sifatida bogʻlang yoki koʻrib chiqilgan deb belgilang.',
         ],
         'errors' => [
             'nothing' => 'Kamida bitta hisob-faktura uchun summa kiriting.',

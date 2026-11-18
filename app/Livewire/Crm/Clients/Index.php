@@ -114,7 +114,7 @@ class Index extends Component
      */
     public function take(int $companyId, CompanyManager $companies): void
     {
-        $company = Company::findOrFail($companyId);
+        $company = Company::query()->visibleTo(auth()->user())->findOrFail($companyId);
         $this->notice = null;
         $this->takeError = null;
 
@@ -135,7 +135,7 @@ class Index extends Component
      */
     private function base(): Builder
     {
-        return Company::query()->when(
+        return Company::query()->visibleTo(auth()->user())->when(
             $this->isSuppliers(),
             fn (Builder $query) => $query->where('is_supplier', true),
             fn (Builder $query) => $query->where(fn (Builder $query) => $query->where('is_client', true)->orWhere('is_supplier', false)),

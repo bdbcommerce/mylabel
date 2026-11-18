@@ -8,6 +8,9 @@ use App\Enums\DeliveryStatus;
 use App\Enums\EquipmentStatus;
 use App\Enums\GoodsReceiptStatus;
 use App\Enums\IntegrationLogStatus;
+use App\Enums\InvestmentAgreementStatus;
+use App\Enums\InvestmentPayoutStatus;
+use App\Enums\InvestmentSettlementStatus;
 use App\Enums\LeadStatus;
 use App\Enums\OfferStatus;
 use App\Enums\OrderStatus;
@@ -99,7 +102,8 @@ class DocumentStatusEnumsTest extends TestCase
             PriceAgreementStatus::class, ClientInvoiceStatus::class, PurchaseOrderStatus::class, GoodsReceiptStatus::class,
             SupplierInvoiceStatus::class, PaymentStatus::class, ServiceTicketStatus::class, TaskStatus::class,
             CompanyStatus::class, ProductStatus::class, ReservationStatus::class, EquipmentStatus::class,
-            SyncState::class, IntegrationLogStatus::class, RefundStatus::class,
+            SyncState::class, IntegrationLogStatus::class, RefundStatus::class, InvestmentAgreementStatus::class,
+            InvestmentPayoutStatus::class, InvestmentSettlementStatus::class,
         ])->mapWithKeys(fn (string $enum): array => [class_basename($enum) => [$enum]])->all();
     }
 

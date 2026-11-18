@@ -4,8 +4,6 @@ namespace App\Services\Payments;
 
 use App\Enums\ClientInvoiceStatus;
 use App\Enums\OrderStatus;
-use App\Enums\PaymentDirection;
-use App\Enums\PaymentStatus;
 use App\Enums\RefundStatus;
 use App\Models\ClientInvoice;
 use App\Models\Company;
@@ -31,11 +29,10 @@ class CreditPosition
 {
     public static function credit(int $companyId): float
     {
+        // creditable(): confirmed incoming UZS, never investment money (S12b G9, C1).
         $unallocated = (float) Payment::query()
             ->where('company_id', $companyId)
-            ->where('direction', PaymentDirection::Incoming)
-            ->where('status', PaymentStatus::Confirmed)
-            ->where('currency', 'UZS')
+            ->creditable()
             ->sum('unallocated_amount');
 
         $held = (float) Refund::query()->where('company_id', $companyId)->where('status', RefundStatus::Requested)->sum('amount')

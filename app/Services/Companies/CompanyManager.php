@@ -8,6 +8,7 @@ use App\Enums\CompanyStatus;
 use App\Enums\CompanyType;
 use App\Enums\ContractType;
 use App\Enums\DocumentHistoryEvent;
+use App\Enums\InvestmentAgreementStatus;
 use App\Enums\OfferStatus;
 use App\Enums\OneCSyncType;
 use App\Enums\OrderStatus;
@@ -23,6 +24,7 @@ use App\Models\ClientInvoice;
 use App\Models\Company;
 use App\Models\CompanyAddress;
 use App\Models\Delivery;
+use App\Models\InvestmentAgreement;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Payment;
@@ -70,7 +72,7 @@ class CompanyManager
 
         $isForeign = (bool) ($data['is_foreign'] ?? false);
         $stir = CompanyDuplicates::normalizeStir($data['tax_id'] ?? null);
-        $types = array_values(array_intersect(array_map(fn (CompanyType $type): string => $type->value, CompanyType::cases()), $data['types'] ?? []));
+        $types = array_values(array_intersect(array_map(fn (CompanyType $type): string => $type->value, CompanyType::general()), $data['types'] ?? []));
         $canClient = $actor->can('customers.manage');
 
         if ($types === []) {
@@ -261,7 +263,8 @@ class CompanyManager
         Gate::forUser($actor)->authorize('update', $company);
         $wants = fn (CompanyType $type): bool => (bool) ($wanted[$type->value] ?? false);
 
-        if (! collect(CompanyType::cases())->contains(fn (CompanyType $type): bool => $wants($type))) {
+        // An investor-only company (S12b G1) may have no general type.
+        if (! $company->is_investor && ! collect(CompanyType::general())->contains(fn (CompanyType $type): bool => $wants($type))) {
             throw ValidationException::withMessages(['types' => __('crm.company_card.types_required')]);
         }
 
@@ -295,7 +298,7 @@ class CompanyManager
 
         DB::transaction(function () use ($company, $actor, $wants): void {
             $old = self::typesText($company);
-            $company->forceFill(collect(CompanyType::cases())->mapWithKeys(fn (CompanyType $type): array => [$type->column() => $wants($type)])->all())->save();
+            $company->forceFill(collect(CompanyType::general())->mapWithKeys(fn (CompanyType $type): array => [$type->column() => $wants($type)])->all())->save();
             $this->history->fieldChanged($company, 'types', $old, self::typesText($company), $actor);
             // Every contact's participant roles follow the new types (and their other companies).
             $this->roles->syncCompany($company);
@@ -405,7 +408,7 @@ class CompanyManager
      * as invoiced); from S11 Part B also unallocated credit or negative credit (credit: 1 when ≠ 0), refunds still
      * requested, and confirmed payments with an unallocated amount.
      *
-     * @return array{offers: int, orders: int, purchase_orders: int, agreements: int, invoices: int, unbilled_deliveries: int, credit: int, refunds: int, unallocated_payments: int}
+     * @return array{offers: int, orders: int, purchase_orders: int, agreements: int, invoices: int, unbilled_deliveries: int, credit: int, refunds: int, unallocated_payments: int, investments: int}
      */
     public function openDocuments(Company $company): array
     {
@@ -425,8 +428,39 @@ class CompanyManager
             'credit' => CreditPosition::credit($company->id) != 0 ? 1 : 0,
             'refunds' => Refund::where('company_id', $company->id)->where('status', RefundStatus::Requested)->count(),
             'unallocated_payments' => Payment::where('company_id', $company->id)->where('direction', PaymentDirection::Incoming)
-                ->where('status', PaymentStatus::Confirmed)->where('unallocated_amount', '>', 0)->count(),
+                ->where('status', PaymentStatus::Confirmed)->whereNull('investment_agreement_id')->where('unallocated_amount', '>', 0)->count(),
+            // S12b G4: investment agreements not closed or cancelled (open carry-over and anything owed keep an
+            // agreement from closing).
+            'investments' => InvestmentAgreement::where('company_id', $company->id)->whereIn('status', InvestmentAgreementStatus::open())->count(),
         ];
+    }
+
+    /**
+     * Set or clear the investor flag (S12b G1, G2): investments.manage only, logged as field_changed is_investor
+     * (hidden from users without investments.view). Cleared only while no agreement is open.
+     *
+     * @throws TransitionNotAllowed
+     */
+    public function setInvestor(Company $company, User $actor, bool $isInvestor): Company
+    {
+        Gate::forUser($actor)->authorize('setInvestor', $company);
+
+        return DB::transaction(function () use ($company, $actor, $isInvestor): Company {
+            $locked = Company::whereKey($company->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->is_investor === $isInvestor) {
+                return $locked;
+            }
+
+            if (! $isInvestor && InvestmentAgreement::where('company_id', $locked->id)->whereIn('status', InvestmentAgreementStatus::open())->exists()) {
+                throw new TransitionNotAllowed(__('investments.errors.flag_has_agreements'));
+            }
+
+            $locked->forceFill(['is_investor' => $isInvestor])->save();
+            $this->history->fieldChanged($locked, 'is_investor', ! $isInvestor, $isInvestor, $actor);
+
+            return $locked;
+        });
     }
 
     /**

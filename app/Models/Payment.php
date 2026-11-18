@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
@@ -67,7 +68,9 @@ class Payment extends Model
     }
 
     /**
-     * Confirmed incoming UZS payments: the only ones that can be allocated or count as company credit (E8).
+     * Confirmed incoming UZS payments: the only ones that can be allocated or count as company credit (E8). Never
+     * investment money (S12b G9): a payment linked as a contribution, or one the 1C import holds back as
+     * "Investor payment?" until finance links it or marks it reviewed.
      *
      * @param  Builder<self>  $query
      */
@@ -76,7 +79,38 @@ class Payment extends Model
     {
         $query->where($query->qualifyColumn('direction'), PaymentDirection::Incoming)
             ->where($query->qualifyColumn('status'), PaymentStatus::Confirmed)
-            ->where($query->qualifyColumn('currency'), 'UZS');
+            ->where($query->qualifyColumn('currency'), 'UZS')
+            ->whereNull($query->qualifyColumn('investment_agreement_id'))
+            ->where(fn (Builder $query) => $query->whereNull($query->qualifyColumn('review_flag'))
+                ->orWhere($query->qualifyColumn('review_flag'), '!=', PaymentReviewFlag::InvestorPayment->value));
+    }
+
+    /**
+     * Investment money (S12b G9): linked to an agreement, or held back as "Investor payment?".
+     */
+    public function isInvestmentMoney(): bool
+    {
+        return $this->investment_agreement_id !== null || $this->review_flag === PaymentReviewFlag::InvestorPayment;
+    }
+
+    /**
+     * The agreement this payment is investment money of (S12b G9).
+     *
+     * @return BelongsTo<InvestmentAgreement, $this>
+     */
+    public function investmentAgreement(): BelongsTo
+    {
+        return $this->belongsTo(InvestmentAgreement::class);
+    }
+
+    /**
+     * The contribution this incoming payment is (one payment = one contribution).
+     *
+     * @return HasOne<InvestmentContribution, $this>
+     */
+    public function investmentContribution(): HasOne
+    {
+        return $this->hasOne(InvestmentContribution::class);
     }
 
     /**

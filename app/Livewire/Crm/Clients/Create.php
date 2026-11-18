@@ -74,7 +74,7 @@ class Create extends Component
         // Supplier mode (S8 QA D2, pm 2026-11-06) only for suppliers.manage holders; anyone else's ?as=supplier is ignored.
         $this->asSupplier = $user->can('suppliers.manage') && (request()->query('as') === 'supplier' || ! $user->can('customers.manage'));
 
-        $this->types = collect(CompanyType::cases())->mapWithKeys(fn (CompanyType $type): array => [$type->value => false])->all();
+        $this->types = collect(CompanyType::general())->mapWithKeys(fn (CompanyType $type): array => [$type->value => false])->all();
         $this->types[$this->asSupplier ? CompanyType::Supplier->value : CompanyType::Buyer->value] = true;
         $this->priceTypeId = (string) (DefaultPriceType::forNewClient()?->id ?? '');
     }

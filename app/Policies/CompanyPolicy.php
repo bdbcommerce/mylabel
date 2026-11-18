@@ -28,6 +28,13 @@ class CompanyPolicy
 
     public function view(User $user, Company $company): Response
     {
+        // S12b (user, 2026-11-18): an investor-only company exists only for investments.view.
+        if ($company->isInvestorOnly()) {
+            return $user->can('investments.view') && ($user->can('customers.view') || $user->can('suppliers.view'))
+                ? Response::allow()
+                : Response::denyAsNotFound();
+        }
+
         return $this->seesClientSide($user, $company) || $this->seesSupplierSections($user, $company)
             ? Response::allow()
             : Response::denyAsNotFound();
@@ -43,6 +50,10 @@ class CompanyPolicy
      */
     public function update(User $user, Company $company): bool
     {
+        if ($company->isInvestorOnly() && ! $user->can('investments.view')) {
+            return false;
+        }
+
         return $this->editsAsClient($user, $company) || $this->editsAsSupplier($user, $company);
     }
 
@@ -157,6 +168,22 @@ class CompanyPolicy
             && $user->can('create', PriceAgreement::class)
             && $company->isActiveClient()
             && $this->editsAsClient($user, $company);
+    }
+
+    /**
+     * See the investor flag, its history rows and the company's investment agreements (S12b G1, G2).
+     */
+    public function seeInvestor(User $user, Company $company): bool
+    {
+        return $user->can('investments.view');
+    }
+
+    /**
+     * Set or clear the investor flag (S12b G2): investments.manage, an open (approved, unarchived) company.
+     */
+    public function setInvestor(User $user, Company $company): bool
+    {
+        return $user->can('investments.manage') && $this->isOpen($company);
     }
 
     private function seesClientSide(User $user, Company $company): bool

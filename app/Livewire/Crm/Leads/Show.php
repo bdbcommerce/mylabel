@@ -103,7 +103,7 @@ class Show extends Component
     {
         $this->validate(['linkCompanyId' => ['required', 'integer', 'exists:companies,id']], [], ['linkCompanyId' => __('leads.fields.company')]);
 
-        $company = Company::findOrFail($this->linkCompanyId);
+        $company = Company::query()->visibleTo(auth()->user())->findOrFail($this->linkCompanyId);
 
         $this->run(fn () => app(LeadWorkflow::class)->linkCompany($this->lead, auth()->user(), $company), __('leads.notices.company_linked', ['company' => $company->displayName()]));
     }
@@ -141,7 +141,7 @@ class Show extends Component
             return collect();
         }
 
-        $query = Company::query()->where('registration_status', 'approved');
+        $query = Company::query()->visibleTo(auth()->user())->where('registration_status', 'approved');
 
         SearchTerm::apply($query, $this->companySearch, function (Builder $query, string $term): void {
             SearchTerm::like($query, 'legal_name', $term);

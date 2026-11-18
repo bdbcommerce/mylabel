@@ -15,6 +15,7 @@ use App\Models\Payment;
 use App\Models\Refund;
 use App\Services\Documents\DocumentTotals;
 use App\Services\Documents\StatusRecorder;
+use App\Services\Investments\InvestmentContributions;
 use App\Services\OneC\OneCClient;
 use App\Services\OneC\OneCException;
 use App\Services\OneC\SyncResult;
@@ -39,6 +40,10 @@ use Illuminate\Support\Facades\DB;
  *    flagged, never matched, not credit (E8).
  *  - outgoing payments referencing a refund request (basis id = the refund's 1C id, or its RFD number in the purpose)
  *    close that refund (RefundWorkflow::markPaid); others are "unlinked outgoing" and never touch credit.
+ *  - investment money (S12b G9): an incoming payment that would be auto-matched but whose payer has a draft / active
+ *    investment agreement, or whose purpose names IA-…, is not matched and is flagged "Investor payment?" (not
+ *    credit until finance links it as a contribution or marks it reviewed). A payment linked as a contribution
+ *    keeps it in step: cancelled → contribution cancelled, amount → follows (lowered = flagged), payer → unlinked.
  */
 class PaymentsImporter extends InboundImporter
 {
@@ -48,6 +53,7 @@ class PaymentsImporter extends InboundImporter
         private PaymentAllocations $allocations,
         private PaymentMatcher $matcher,
         private RefundWorkflow $refunds,
+        private InvestmentContributions $contributions,
     ) {
         parent::__construct($client);
     }
@@ -209,12 +215,15 @@ class PaymentsImporter extends InboundImporter
             $this->allocations->removeForOneC($payment, $remove, __('payments.removed.amount_changed'));
             PaymentAllocations::recountPayment($payment);
 
-            if ($remove->isNotEmpty()) {
+            if ($remove->isNotEmpty() || ($payment->investment_agreement_id !== null && $amount < $before['amount'])) {
                 $this->flag($payment, PaymentReviewFlag::AmountChanged, ['old' => $before['amount'], 'new' => $amount]);
             } else {
                 $this->statusRecorder->event($payment, $payment->status, DocumentHistoryEvent::ChangedInOneC, null, null, StatusChangeSource::OneC, ['amount' => ['old' => $before['amount'], 'new' => $amount]]);
             }
         }
+
+        // S12b G9: a contribution follows its payment (cancel, amount, payer); logged on the agreement.
+        $this->contributions->syncFromOneC($payment, $before);
 
         PaymentAllocations::recountPayment($payment);
     }
@@ -228,6 +237,15 @@ class PaymentsImporter extends InboundImporter
             if ($payment->status === PaymentStatus::Confirmed && ($refund = $this->refundFor($payment)) !== null) {
                 $this->refunds->markPaid($refund, $payment);
             }
+
+            return;
+        }
+
+        // S12b G9: hold back what looks like investor money before it can pay invoices or become credit. Auto-match
+        // counts as done, so once finance marks it reviewed the payment stays for manual allocation.
+        if (PaymentMatcher::eligible($payment) && $payment->review_flag === null && InvestmentContributions::looksLikeInvestment($payment)) {
+            $payment->forceFill(['auto_matched_at' => now()])->save();
+            $this->flag($payment, PaymentReviewFlag::InvestorPayment, []);
 
             return;
         }

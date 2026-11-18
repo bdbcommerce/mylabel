@@ -319,6 +319,18 @@ return [
             'withdrawn' => 'Withdrawn from approval',
             'receipt_posted' => 'Goods receipt approved',
             'receipt_cancelled' => 'Goods receipt cancelled',
+            'self_activated' => 'Activated by themselves (sole admin)',
+            'end_date_changed' => 'End date changed',
+            'renewed' => 'Renewed',
+            'scan_uploaded' => 'Scan uploaded',
+            'scan_removed' => 'Scan removed',
+            'po_tagged' => 'Purchase order added',
+            'po_untagged' => 'Purchase order removed',
+            'contribution_linked' => 'Contribution linked',
+            'contribution_unlinked' => 'Contribution unlinked',
+            'contribution_changed_1c' => 'Contribution changed in 1C',
+            'investment_linked' => 'Linked as an investment contribution',
+            'investment_unlinked' => 'Unlinked from the investment',
         ],
         'panel' => [
             'label' => 'Document details and actions',
@@ -1050,6 +1062,26 @@ return [
             'confirmed' => 'Confirmed',
             'cancelled' => 'Cancelled',
         ],
+        'investment_agreement' => [
+            'draft' => 'Draft',
+            'active' => 'Active',
+            'ended' => 'Ended',
+            'settled' => 'Settled',
+            'run_off' => 'Run-off',
+            'closed' => 'Closed',
+            'cancelled' => 'Cancelled',
+        ],
+        'investment_payout' => [
+            'requested' => 'Requested',
+            'approved' => 'Approved',
+            'paid' => 'Paid',
+            'cancelled' => 'Cancelled',
+        ],
+        'investment_settlement' => [
+            'draft' => 'Draft',
+            'confirmed' => 'Confirmed by finance',
+            'approved' => 'Approved',
+        ],
         'refund' => [
             'requested' => 'Requested',
             'paid' => 'Paid',
@@ -1200,6 +1232,7 @@ return [
         'cancelled_1c' => 'Cancelled in 1C',
         'other_company_invoice' => 'Another company’s invoice',
         'negative_credit' => 'Negative credit',
+        'investor_payment' => 'Investor payment?',
     ],
 
 ];

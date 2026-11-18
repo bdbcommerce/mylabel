@@ -106,6 +106,8 @@ return [
             'pending' => 'Not posted in 1C yet: it can be allocated once confirmed.',
             'cancelled' => 'Cancelled in 1C: it can’t be allocated.',
             'foreign' => 'A foreign-currency payment is not allocated to UZS invoices.',
+            'investment' => 'This payment is an investment contribution: it is not allocated to invoices.',
+            'investor_payment' => 'Flagged “Investor payment?”: link it as a contribution or mark it reviewed first.',
         ],
         'errors' => [
             'nothing' => 'Enter an amount for at least one invoice.',

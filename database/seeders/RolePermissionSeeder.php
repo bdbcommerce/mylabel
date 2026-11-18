@@ -69,6 +69,10 @@ class RolePermissionSeeder extends Seeder
         'telegram-conversations' => ['view'],
         // CRM Website group (S6, user 2026-11-04): banners, posts, pages, shop theme. Admin only.
         'website' => ['view', 'manage'],
+        // S12b G23 (user, 2026-11-18): investors, investment agreements, contributions, PO tags, settlements and
+        // payouts. view + manage: admin and finance; approve (activate, amend, end early, cancel, approve
+        // settlements / write-offs / payouts): admin only, never their own unless the sole admin (policy).
+        'investments' => ['view', 'manage', 'approve'],
     ];
 
     /**
@@ -145,6 +149,7 @@ class RolePermissionSeeder extends Seeder
             'payments.view', 'payments.manage',
             'refunds.view', 'refunds.manage',
             'service-tickets.view',
+            'investments.view', 'investments.manage',
         ],
         'delivery' => [
             'crm.access',

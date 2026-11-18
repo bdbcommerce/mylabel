@@ -41,6 +41,9 @@ class DocumentSequence extends Model
         'payment' => 'PAY',
         'refund' => 'RFD',
         'sales_contract' => 'SC',
+        // S12b: not "INV" (the payment matcher reads INV- numbers from payment purposes).
+        'investment_agreement' => 'IA',
+        'investment_payout' => 'IPY',
     ];
 
     /**

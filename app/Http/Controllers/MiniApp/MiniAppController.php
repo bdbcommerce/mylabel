@@ -83,7 +83,7 @@ class MiniAppController extends Controller
             'full_name' => ['required', 'string', 'min:3', 'max:255'],
             'stir' => ['required', 'string', 'regex:/^\d{9}$/'],
             'company_types' => ['required', 'array', 'min:1', 'max:4'],
-            'company_types.*' => ['required', 'string', 'distinct', Rule::enum(CompanyType::class)],
+            'company_types.*' => ['required', 'string', 'distinct', Rule::enum(CompanyType::class)->only(CompanyType::general())],
             'company_name' => ['nullable', 'string', 'max:255'],
             'wants_dealer_prices' => ['sometimes', 'boolean'],
         ], [

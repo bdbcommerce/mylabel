@@ -142,7 +142,7 @@
                 <fieldset id="nc-types" tabindex="-1" @error('types') aria-describedby="nc-types-e" @enderror>
                     <legend class="{{ $label }}">{{ __('crm.company_card.types_title') }}<span class="text-bad-fg">*</span></legend>
                     <div class="mt-1 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                        @foreach (\App\Enums\CompanyType::cases() as $companyType)
+                        @foreach (\App\Enums\CompanyType::general() as $companyType)
                             @php($disabled = ($companyType === \App\Enums\CompanyType::Buyer && (! $this->canGiveBuyer() || $isForeign)))
                             <label wire:key="type-{{ $companyType->value }}" @class(['flex min-h-11 items-center gap-3 rounded-[11px] border border-line px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-primary-light', 'cursor-pointer' => ! $disabled, 'opacity-60' => $disabled])>
                                 <input type="checkbox" wire:model.live="types.{{ $companyType->value }}" class="size-4 accent-primary" @disabled($disabled) data-company-type="{{ $companyType->value }}">

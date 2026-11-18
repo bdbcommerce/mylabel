@@ -8,6 +8,7 @@ use App\Enums\SyncState;
 use App\Models\Concerns\HasDocumentRelations;
 use Database\Factories\PurchaseOrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -37,6 +38,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'vat_total', 'total', 'notes', 'external_1c_id', 'external_1c_number', 'sync_state', 'synced_at', 'sync_version',
     'synced_version', 'sync_attempts', 'sync_next_attempt_at',
 ])]
+// S12b G10: the investment tag never leaves the model in arrays / JSON (purchase managers, 1C, Mini App); it is
+// written only by InvestmentPool and read only for users with investments.view.
+#[Hidden(['investment_agreement_id', 'investment_tagged_by', 'investment_tagged_at'])]
 class PurchaseOrder extends Model
 {
     /** @use HasFactory<PurchaseOrderFactory> */
@@ -70,6 +74,7 @@ class PurchaseOrder extends Model
             'sent_at' => 'datetime',
             'closed_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'investment_tagged_at' => 'datetime',
             'exchange_rate' => 'decimal:6',
             'exchange_rate_date' => 'date',
             'subtotal' => 'decimal:2',
@@ -221,6 +226,16 @@ class PurchaseOrder extends Model
     public function goodsReceipts(): HasMany
     {
         return $this->hasMany(GoodsReceipt::class);
+    }
+
+    /**
+     * The investment agreement whose pool this PO is in (S12b G10). Only for users with investments.view.
+     *
+     * @return BelongsTo<InvestmentAgreement, $this>
+     */
+    public function investmentAgreement(): BelongsTo
+    {
+        return $this->belongsTo(InvestmentAgreement::class);
     }
 
     /**

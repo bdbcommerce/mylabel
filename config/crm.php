@@ -91,6 +91,18 @@ return [
         'receipt_backdate_warning_days' => 7,
     ],
 
+    /*
+    | Investment agreements (S12b): the optional scan of the signed paper (G8) on the private disk, one file per
+    | agreement (a new upload replaces it).
+    */
+    'investments' => [
+        'scan' => [
+            'disk' => 'local',
+            'max_kb' => 10240,
+            'mimes' => ['application/pdf', 'image/jpeg', 'image/png'],
+        ],
+    ],
+
     'groups' => [
         'overview' => ['dashboard'],
         'leads' => ['leads'],

@@ -143,7 +143,7 @@ class RegistrationSubmitter
      */
     private function flagsFor(array $types): array
     {
-        return collect(CompanyType::cases())
+        return collect(CompanyType::general())
             ->mapWithKeys(fn (CompanyType $type): array => [$type->column() => in_array($type->value, $types, true)])
             ->all();
     }

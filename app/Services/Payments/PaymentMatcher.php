@@ -33,7 +33,9 @@ class PaymentMatcher
             && $payment->direction === PaymentDirection::Incoming
             && $payment->status === PaymentStatus::Confirmed
             && $payment->company_id !== null
-            && strtoupper((string) $payment->currency) === 'UZS';
+            && strtoupper((string) $payment->currency) === 'UZS'
+            // S12b G9: investment money never pays invoices.
+            && ! $payment->isInvestmentMoney();
     }
 
     /**

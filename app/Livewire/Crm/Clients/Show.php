@@ -461,7 +461,7 @@ class Show extends Component
 
     private function fillTypes(): void
     {
-        $this->types = collect(CompanyType::cases())->mapWithKeys(fn (CompanyType $type): array => [$type->value => (bool) $this->company->getAttribute($type->column())])->all();
+        $this->types = collect(CompanyType::general())->mapWithKeys(fn (CompanyType $type): array => [$type->value => (bool) $this->company->getAttribute($type->column())])->all();
     }
 
     public function take(CompanyManager $companies): ?string
@@ -800,6 +800,13 @@ class Show extends Component
             'status' => $query->where(fn (Builder $query) => $query->whereNull('event')->orWhereIn('event', [DocumentHistoryEvent::Archived, DocumentHistoryEvent::Restored, DocumentHistoryEvent::LinkedToOneC, DocumentHistoryEvent::KeptArchivedFromOneC, DocumentHistoryEvent::CreatedAsBranch])),
             default => null,
         };
+
+        // S12b G2: the investor flag's changes only for users with investments.view.
+        if (! auth()->user()?->can('investments.view')) {
+            $query->where(fn (Builder $query) => $query->whereNull('event')
+                ->orWhere('event', '!=', DocumentHistoryEvent::FieldChanged)
+                ->orWhere('meta->field', '!=', 'is_investor'));
+        }
 
         return $query->limit($this->historyLimit + 1)->get();
     }

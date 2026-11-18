@@ -22,6 +22,11 @@ Schedule::command('offers:expire')->dailyAt('00:05')->withoutOverlapping();
  * Telegram reminder to the manager goes in working hours (09:00), once per agreement.
  */
 Schedule::command('price-agreements:expire')->dailyAt('00:10')->withoutOverlapping();
+
+/**
+ * Investment agreements (S12b): active ones whose ends_on has passed become ended (pool frozen, settlement due).
+ */
+Schedule::command('investments:end-agreements')->dailyAt('00:20')->withoutOverlapping();
 Schedule::job(new SendPriceAgreementReminders)->dailyAt('09:00');
 
 /**

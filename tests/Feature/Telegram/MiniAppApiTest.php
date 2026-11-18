@@ -163,6 +163,19 @@ class MiniAppApiTest extends TestCase
         $this->assertDatabaseCount('company_registrations', 0);
     }
 
+    public function test_investor_is_never_a_registration_type(): void
+    {
+        $this->linkedPerson();
+
+        // S12b G2: the investor flag is set only in the CRM with investments.manage.
+        $this->api('POST', 'mini-app.registration', ['full_name' => 'Javlon Saidov', 'stir' => '309845120', 'company_types' => ['investor']])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['company_types.0']);
+
+        $this->assertDatabaseCount('company_registrations', 0);
+        $this->assertNotContains('investor', array_column($this->api('GET', 'mini-app.state')->json('company_types') ?? [], 'value'));
+    }
+
     public function test_registration_validates_the_stir_and_types(): void
     {
         $this->linkedPerson();

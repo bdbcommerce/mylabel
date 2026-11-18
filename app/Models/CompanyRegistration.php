@@ -65,7 +65,7 @@ class CompanyRegistration extends Model
         return array_values(array_filter(array_map(
             fn (mixed $type): ?CompanyType => CompanyType::tryFrom((string) $type),
             (array) $this->company_types,
-        )));
+        ), fn (?CompanyType $type): bool => $type !== null && $type !== CompanyType::Investor));
     }
 
     public function isPending(): bool

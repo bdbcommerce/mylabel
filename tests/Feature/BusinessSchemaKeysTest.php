@@ -19,6 +19,13 @@ use App\Models\Equipment;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
 use App\Models\IntegrationLog;
+use App\Models\InvestmentAgreement;
+use App\Models\InvestmentCarryItem;
+use App\Models\InvestmentCarryWriteoff;
+use App\Models\InvestmentContribution;
+use App\Models\InvestmentPayout;
+use App\Models\InvestmentSettlement;
+use App\Models\InvestmentSettlementLine;
 use App\Models\Lead;
 use App\Models\Offer;
 use App\Models\OfferItem;
@@ -69,7 +76,7 @@ class BusinessSchemaKeysTest extends TestCase
         return collect([
             Offer::class, Order::class, Delivery::class, PriceAgreement::class, ClientInvoice::class,
             SupplierInvoice::class, PurchaseOrder::class, GoodsReceipt::class, ServiceTicket::class, Payment::class,
-            Refund::class,
+            Refund::class, InvestmentAgreement::class, InvestmentPayout::class,
         ])->mapWithKeys(fn (string $class): array => [class_basename($class) => [$class]])->all();
     }
 
@@ -86,6 +93,8 @@ class BusinessSchemaKeysTest extends TestCase
             PurchaseOrderItem::class, GoodsReceiptItem::class, Equipment::class, ServiceTicketItem::class,
             ClientInvoiceItem::class, SupplierInvoiceItem::class, PaymentAllocation::class, DocumentStatusHistory::class,
             DocumentSequence::class, Attachment::class, Task::class, IntegrationLog::class, SyncCursor::class, Setting::class,
+            InvestmentContribution::class, InvestmentSettlement::class, InvestmentSettlementLine::class, InvestmentCarryItem::class,
+            InvestmentCarryWriteoff::class,
         ])->mapWithKeys(fn (string $class): array => [class_basename($class) => [$class]])->all();
     }
 

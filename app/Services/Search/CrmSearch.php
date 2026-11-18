@@ -321,6 +321,8 @@ class CrmSearch
         $digits = self::looksLikePhone($term) ? (string) preg_replace('/\D+/', '', $term) : '';
 
         $query = Company::withTrashed()
+            // S12b: investor-only companies only for investments.view.
+            ->visibleTo($user)
             ->select(['id', 'legal_name', 'short_name', 'tax_id', 'phone', 'is_client', 'is_supplier', 'status', 'registration_status', 'deleted_at', 'updated_at'])
             // CompanyPolicy::view: the client side (incl. transport / other) needs customers.view, supplier-only needs suppliers.view.
             ->when(! $suppliers, fn (Builder $query) => $query->where(fn (Builder $query) => $query->where('is_client', true)->orWhere('is_supplier', false)))

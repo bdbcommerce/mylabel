@@ -14,7 +14,7 @@
         'credit_limit' => number_format((float) $value, 0, ',', ' ').' '.__('crm.documents.currency'),
         'payment_terms_days' => trans_choice('companies.terms.days', (int) $value, ['count' => (int) $value]),
         'contract_type' => \App\Enums\ContractType::tryFrom($value)?->label() ?? $value,
-        'is_client', 'is_supplier' => $value === '1' ? __('companies.history.on') : __('companies.history.off'),
+        'is_client', 'is_supplier', 'is_investor' => $value === '1' ? __('companies.history.on') : __('companies.history.off'),
         'types' => collect(explode(',', $value))->map(fn ($t) => \App\Enums\CompanyType::tryFrom($t)?->label() ?? $t)->implode(', '),
         default => $value,
     };

@@ -15,6 +15,9 @@ enum PaymentReviewFlag: string
     case CancelledInOneC = 'cancelled_1c';
     case OtherCompanyInvoice = 'other_company_invoice';
     case NegativeCredit = 'negative_credit';
+    // S12b G9: the payer has a draft / active investment agreement, or the purpose names an IA- number. Not matched,
+    // not credit, until finance links it as a contribution or marks it reviewed (then it is ordinary client money).
+    case InvestorPayment = 'investor_payment';
 
     public function label(): string
     {

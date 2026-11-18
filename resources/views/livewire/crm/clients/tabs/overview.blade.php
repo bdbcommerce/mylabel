@@ -218,7 +218,7 @@
                         <fieldset @error('types') aria-describedby="types-error" @enderror>
                             <legend class="sr-only">{{ __('crm.company_card.types_title') }}</legend>
                             <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                                @foreach (\App\Enums\CompanyType::cases() as $companyType)
+                                @foreach (\App\Enums\CompanyType::general() as $companyType)
                                     @php($locked = $companyType === \App\Enums\CompanyType::Buyer && ! $can['buyerType'])
                                     <label wire:key="company-type-{{ $companyType->value }}" @class(['flex min-h-11 items-center gap-3 rounded-[11px] border border-line px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-primary-light', 'cursor-pointer' => ! $locked, 'opacity-60' => $locked])>
                                         <input type="checkbox" wire:model="types.{{ $companyType->value }}" class="size-4 accent-primary" data-company-type="{{ $companyType->value }}" @disabled($locked)>

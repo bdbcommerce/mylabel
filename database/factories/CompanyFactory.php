@@ -52,6 +52,25 @@ class CompanyFactory extends Factory
         return $this->state(fn (array $attributes): array => ['is_client' => true, 'is_supplier' => true]);
     }
 
+    /**
+     * An investor (S12b G1); combine with client() / supplier() for a company that is both.
+     */
+    public function investor(): static
+    {
+        return $this->state(fn (array $attributes): array => ['is_investor' => true]);
+    }
+
+    /**
+     * An investor that is nothing else (e.g. an individual with a 14-digit PINFL).
+     */
+    public function investorOnly(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'is_investor' => true, 'is_client' => false, 'is_supplier' => false, 'manager_id' => null,
+            'tax_id' => fake()->numerify('3#############'), 'contract_type' => null, 'price_type_id' => null,
+        ]);
+    }
+
     public function blocked(): static
     {
         return $this->state(fn (array $attributes): array => ['status' => CompanyStatus::Blocked]);

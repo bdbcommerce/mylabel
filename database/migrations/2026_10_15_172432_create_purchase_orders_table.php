@@ -59,11 +59,18 @@ return new class extends Migration
             $table->unsignedInteger('synced_version')->nullable();
             $table->unsignedSmallInteger('sync_attempts')->default(0);
             $table->timestamp('sync_next_attempt_at')->nullable();
+            // S12b G10: the investment agreement whose pool this PO belongs to (at most one). Tagged by admin or
+            // finance while the agreement is active and before any receipt of the PO is approved. Never shown to
+            // purchase managers, never sent to 1C or the Mini App (hidden on the model).
+            $table->foreignUlid('investment_agreement_id')->nullable()->constrained()->restrictOnDelete();
+            $table->foreignId('investment_tagged_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('investment_tagged_at')->nullable();
             $table->timestamps();
             $table->softDeletes();
 
             $table->index(['manager_id', 'status']);
             $table->index(['company_id', 'status']);
+            $table->index(['investment_agreement_id', 'status'], 'purchase_orders_investment_status_index');
             // Lists by status (newest first) and the admin's approval queue.
             $table->index(['status', 'created_at'], 'purchase_orders_status_created_index');
             $table->index(['sync_state', 'sync_next_attempt_at'], 'purchase_orders_sync_due_index');

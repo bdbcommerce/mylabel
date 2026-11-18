@@ -6,6 +6,7 @@ use App\Enums\CompanyStatus;
 use App\Enums\CompanyType;
 use App\Enums\ContactStatus;
 use App\Enums\ContractType;
+use App\Enums\InvestmentAgreementStatus;
 use App\Enums\PriceAgreementStatus;
 use App\Enums\RegistrationStatus;
 use Database\Factories\CompanyFactory;
@@ -47,6 +48,7 @@ class Company extends Model
             'is_supplier' => 'boolean',
             'is_transport' => 'boolean',
             'is_other' => 'boolean',
+            'is_investor' => 'boolean',
             'is_foreign' => 'boolean',
             'blocked_at' => 'datetime',
             'credit_limit' => 'decimal:2',
@@ -67,13 +69,64 @@ class Company extends Model
     }
 
     /**
-     * The company types whose flag is set (buyer = is_client, supplier, transport, other).
+     * The general company types whose flag is set (buyer = is_client, supplier, transport, other). The investor flag
+     * is never listed here: it has its own permission (S12b G2) and is read with $company->is_investor.
      *
      * @return list<CompanyType>
      */
     public function types(): array
     {
-        return array_values(array_filter(CompanyType::cases(), fn (CompanyType $type): bool => (bool) $this->getAttribute($type->column())));
+        return array_values(array_filter(CompanyType::general(), fn (CompanyType $type): bool => (bool) $this->getAttribute($type->column())));
+    }
+
+    /**
+     * An investor with no general type (not client, supplier, transport or other): hidden from users without
+     * investments.view (S12b, user 2026-11-18).
+     */
+    public function isInvestorOnly(): bool
+    {
+        return (bool) $this->is_investor && $this->types() === [];
+    }
+
+    /**
+     * Leave out investor-only companies unless $user has investments.view (lists, counts, pickers, search).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, ?User $user): void
+    {
+        if ($user?->can('investments.view')) {
+            return;
+        }
+
+        $query->where(fn (Builder $query) => $query->where($query->qualifyColumn('is_investor'), false)
+            ->orWhere($query->qualifyColumn('is_client'), true)
+            ->orWhere($query->qualifyColumn('is_supplier'), true)
+            ->orWhere($query->qualifyColumn('is_transport'), true)
+            ->orWhere($query->qualifyColumn('is_other'), true));
+    }
+
+    /**
+     * Investment agreements with this company as the investor (S12b).
+     *
+     * @return HasMany<InvestmentAgreement, $this>
+     */
+    public function investmentAgreements(): HasMany
+    {
+        return $this->hasMany(InvestmentAgreement::class);
+    }
+
+    /**
+     * Whether this company has an agreement whose money is still coming in (draft or active): its incoming 1C
+     * payments are held back as "Investor payment?" instead of being matched to invoices (S12b G9).
+     */
+    public static function hasAgreementAcceptingContributions(int $companyId): bool
+    {
+        return InvestmentAgreement::query()
+            ->where('company_id', $companyId)
+            ->whereIn('status', InvestmentAgreementStatus::acceptingContributions())
+            ->exists();
     }
 
     /**

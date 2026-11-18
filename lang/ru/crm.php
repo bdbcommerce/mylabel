@@ -319,6 +319,18 @@ return [
             'withdrawn' => 'Отозван с согласования',
             'receipt_posted' => 'Поступление проведено',
             'receipt_cancelled' => 'Поступление отменено',
+            'self_activated' => 'Активировал сам (единственный администратор)',
+            'end_date_changed' => 'Изменена дата окончания',
+            'renewed' => 'Продлён',
+            'scan_uploaded' => 'Загружен скан',
+            'scan_removed' => 'Скан удалён',
+            'po_tagged' => 'Заказ поставщику добавлен',
+            'po_untagged' => 'Заказ поставщику убран',
+            'contribution_linked' => 'Взнос привязан',
+            'contribution_unlinked' => 'Взнос отвязан',
+            'contribution_changed_1c' => 'Взнос изменён в 1С',
+            'investment_linked' => 'Привязан как инвестиционный взнос',
+            'investment_unlinked' => 'Отвязан от инвестиции',
         ],
         'panel' => [
             'label' => 'Реквизиты и действия',
@@ -1050,6 +1062,26 @@ return [
             'confirmed' => 'Подтверждён',
             'cancelled' => 'Отменён',
         ],
+        'investment_agreement' => [
+            'draft' => 'Черновик',
+            'active' => 'Действует',
+            'ended' => 'Завершён',
+            'settled' => 'Рассчитан',
+            'run_off' => 'Распродажа остатков',
+            'closed' => 'Закрыт',
+            'cancelled' => 'Отменён',
+        ],
+        'investment_payout' => [
+            'requested' => 'Запрошена',
+            'approved' => 'Одобрена',
+            'paid' => 'Выплачена',
+            'cancelled' => 'Отменена',
+        ],
+        'investment_settlement' => [
+            'draft' => 'Черновик',
+            'confirmed' => 'Подтверждён финансами',
+            'approved' => 'Утверждён',
+        ],
         'refund' => [
             'requested' => 'Запрошен',
             'paid' => 'Выплачен',
@@ -1200,6 +1232,7 @@ return [
         'cancelled_1c' => 'Отменён в 1С',
         'other_company_invoice' => 'Счёт другой компании',
         'negative_credit' => 'Отрицательный остаток',
+        'investor_payment' => 'Платёж инвестора?',
     ],
 
 ];

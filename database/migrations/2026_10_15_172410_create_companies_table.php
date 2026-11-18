@@ -29,6 +29,10 @@ return new class extends Migration
             // supplier: a transport company, or "other". They decide which Mini App sections the contacts get.
             $table->boolean('is_transport')->default(false);
             $table->boolean('is_other')->default(false);
+            // S12b G1, G2: gives us money for imports (App\Enums\CompanyType::Investor). Set only with
+            // investments.manage (logged in the company history), hidden from users without investments.view; may be
+            // combined with any other type. An individual investor is a row with the 14-digit PINFL as STIR.
+            $table->boolean('is_investor')->default(false);
             // App\Enums\RegistrationStatus. Companies made in the CRM or imported from 1C are approved; one created by a
             // Mini App registration stays pending until admin/sales-manager approves or rejects it. Only approved
             // companies are offered for new documents (Company::activeClient) and pushed to 1C.
