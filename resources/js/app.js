@@ -203,6 +203,152 @@ window.crmTelegramFile = (statusUrl, fallbackMessage) => ({
 });
 
 /**
+ * Supplier invoice file viewer (S13 Part C spec §3.3): each page is asked for through the CRM status URL first (the
+ * CRM resolves it from the intake group message), then shown from the CRM stream URL: an image (zoom 50–300 %, fit,
+ * rotate) or a PDF (iframe). States per page: loading, ready, gone (410), too_big (413), unreachable (502 / network).
+ * pages = [{ status, label }]. Keys with focus inside: + / − zoom, 0 fit, PgUp / PgDn page, R rotate.
+ */
+window.crmInvoiceFile = (pages, fallbackMessage) => ({
+    pages,
+    index: 0,
+    state: 'idle',
+    url: null,
+    mime: null,
+    reason: null,
+    message: '',
+    zoom: 100,
+    rotation: 0,
+    announce: '',
+
+    init() {
+        if (this.pages.length) {
+            this.load();
+        }
+
+        /* The pane may start hidden (phones open on the data tab): measure it whenever its size changes, so the
+           image box follows the real width (QA F3 retest). */
+        this.$nextTick(() => {
+            if (this.$refs.pane && window.ResizeObserver) {
+                new ResizeObserver(() => { this.paneWidth = this.$refs.pane.clientWidth; }).observe(this.$refs.pane);
+            }
+        });
+    },
+
+    async load() {
+        const page = this.pages[this.index];
+        this.state = 'loading';
+        this.url = null;
+        this.reason = null;
+        this.message = '';
+
+        try {
+            const response = await fetch(page.status, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+            let data = {};
+
+            try {
+                data = await response.json();
+            } catch (error) {
+                data = {};
+            }
+
+            if (response.ok && data.ok && data.url) {
+                this.url = data.url;
+                this.mime = data.mime;
+                this.state = 'ready';
+
+                return;
+            }
+
+            this.reason = data.reason ?? 'unreachable';
+            this.message = data.message ?? fallbackMessage;
+            this.state = 'error';
+        } catch (error) {
+            this.reason = 'unreachable';
+            this.message = fallbackMessage;
+            this.state = 'error';
+        }
+    },
+
+    go(step) {
+        const next = this.index + step;
+
+        if (next < 0 || next >= this.pages.length) {
+            return;
+        }
+
+        this.index = next;
+        this.zoom = 100;
+        this.rotation = 0;
+        this.announce = this.pages[next].label;
+        this.load();
+    },
+
+    zoomBy(step) {
+        this.zoom = Math.min(300, Math.max(50, this.zoom + step));
+    },
+
+    rotate() {
+        this.rotation = (this.rotation + 90) % 360;
+        this.$refs.pane?.scrollTo(0, 0);
+    },
+
+    naturalWidth: 0,
+    naturalHeight: 0,
+    paneWidth: 0,
+
+    measure(event) {
+        this.naturalWidth = event.target.naturalWidth || 1;
+        this.naturalHeight = event.target.naturalHeight || 1;
+        this.paneWidth = this.$refs.pane?.clientWidth ?? 0;
+    },
+
+    sideways() {
+        return this.rotation % 180 !== 0;
+    },
+
+    /* The visible box: zoom % of the pane wide, as tall as the (rotated) image. */
+    boxWidth() {
+        return Math.max(1, (this.paneWidth - 16) * this.zoom / 100);
+    },
+
+    boxStyle() {
+        if (! this.paneWidth) {
+            return 'width:100%';
+        }
+
+        const ratio = this.naturalHeight && this.naturalWidth ? this.naturalHeight / this.naturalWidth : 1.4;
+        const width = this.boxWidth();
+        const height = this.sideways() ? width / ratio : width * ratio;
+
+        return `width:${width}px;height:${height}px`;
+    },
+
+    /* Before rotation the image is box-sized, or with the sides swapped when sideways; centred and turned. */
+    imgStyle() {
+        if (! this.paneWidth) {
+            return 'position:relative;left:auto;top:auto;width:100%;transform:none';
+        }
+
+        const ratio = this.naturalHeight && this.naturalWidth ? this.naturalHeight / this.naturalWidth : 1.4;
+        const width = this.boxWidth();
+        const imageWidth = this.sideways() ? width / ratio : width;
+
+        return `width:${imageWidth}px;transform:translate(-50%,-50%) rotate(${this.rotation}deg)`;
+    },
+
+    keys(event) {
+        const map = { '+': () => this.zoomBy(25), '=': () => this.zoomBy(25), '-': () => this.zoomBy(-25), '0': () => { this.zoom = 100; }, PageDown: () => this.go(1), PageUp: () => this.go(-1), r: () => this.rotate(), R: () => this.rotate() };
+
+        if (event.target.closest('input, textarea, select') || ! map[event.key]) {
+            return;
+        }
+
+        event.preventDefault();
+        map[event.key]();
+    },
+});
+
+/**
  * Rich-text field of CRM → Website posts and pages (S6; x-crm.rich-text). Tiptap is imported on first use, so it is
  * its own chunk and only these pages load it. The HTML goes to Livewire as a deferred $set on every change (no request
  * per keystroke) and is committed on blur, so the server state (and the unsaved guard) catches up; Save always sends

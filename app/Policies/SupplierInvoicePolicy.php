@@ -97,6 +97,14 @@ class SupplierInvoicePolicy
         return $invoice->isOpen() && $user->can('supplier-invoices.override');
     }
 
+    /**
+     * "Koʻrib chiqildi" on a prepaid invoice's post-receipt differences (spec §3.5): admin (override).
+     */
+    public function reviewDifferences(User $user, SupplierInvoice $invoice): bool
+    {
+        return $user->can('supplier-invoices.override') && filled($invoice->goods_mismatch);
+    }
+
     private function notPreparer(User $user, SupplierInvoice $invoice): bool
     {
         return ! $invoice->isPreparedBy($user) || PriceAgreementPolicy::isSoleAdmin($user);

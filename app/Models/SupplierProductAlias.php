@@ -50,4 +50,12 @@ class SupplierProductAlias extends Model
     {
         return $this->belongsTo(User::class, 'created_by');
     }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
 }

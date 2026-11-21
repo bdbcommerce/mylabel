@@ -85,6 +85,10 @@
     </x-crm.panel-section>
 @endif
 
+@unless ($quick)
+    @include('livewire.crm.purchasing.supplier-invoices.partials.po-section', ['purchaseOrder' => $po, 'forReceipt' => null])
+@endunless
+
 @if ($money)
     <x-crm.panel-section name="po-totals" :title="__('crm.documents.panel.totals')">
         <dl class="{{ $dl }}" data-totals>

@@ -40,6 +40,8 @@
     @endif
 </x-crm.panel-section>
 
+@include('livewire.crm.purchasing.supplier-invoices.partials.po-section', ['forReceipt' => $receipt])
+
 @if ($receipt->isPosted() || filled($receipt->external_1c_id))
     <x-crm.panel-section name="gr-1c" title="1C">
         <dl class="{{ $dl }}" data-one-c>

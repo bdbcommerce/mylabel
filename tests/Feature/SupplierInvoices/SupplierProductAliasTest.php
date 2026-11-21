@@ -3,6 +3,7 @@
 namespace Tests\Feature\SupplierInvoices;
 
 use App\Enums\DocumentHistoryEvent;
+use App\Enums\ProductStatus;
 use App\Enums\SupplierInvoiceStatus;
 use App\Enums\SyncState;
 use App\Models\Product;
@@ -182,5 +183,26 @@ class SupplierProductAliasTest extends TestCase
             'purchase_order_item_id' => $po->items[1]->id, 'name' => 'Qator ML-58', 'qty' => 90, 'line_total' => 900_000, 'vat_rate' => 12,
         ]]);
         $this->assertSame($this->purchaser->id, (int) $invoice->refresh()->edited_by);
+    }
+
+    /**
+     * pm, 2026-11-21: a dictionary entry pointing to an archived or deleted product is no match; the line goes to
+     * Unmatched.
+     */
+    public function test_an_entry_pointing_to_an_archived_or_deleted_product_is_skipped(): void
+    {
+        $this->receivedPo();
+        SupplierProductAlias::create(['company_id' => $this->supplier->id, 'key' => SupplierProductAlias::keyFor('Rulon 58x40 ML'), 'text' => 'Rulon 58x40 ML', 'product_id' => $this->labels->id]);
+        $this->labels->update(['status' => ProductStatus::Archived]);
+
+        $archived = $this->textInvoice('Rulon 58x40 ML', 10, 100_000, 'X-1');
+        $this->assertSame(['product_unlinked'], array_column($this->invoices()->evaluate($archived), 'code'));
+        $this->assertNull($archived->refresh()->items->first()->product_id);
+        $this->assertSame(1, $this->aliases()->unmatched()->count());
+
+        $this->labels->update(['status' => ProductStatus::Active]);
+        $this->labels->delete();
+        $deleted = $this->textInvoice('Rulon 58x40 ML', 10, 100_000, 'X-2');
+        $this->assertSame(['product_unlinked'], array_column($this->invoices()->evaluate($deleted), 'code'));
     }
 }

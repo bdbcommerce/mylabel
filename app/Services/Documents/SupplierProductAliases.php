@@ -3,6 +3,7 @@
 namespace App\Services\Documents;
 
 use App\Enums\DocumentHistoryEvent;
+use App\Enums\ProductStatus;
 use App\Enums\SupplierInvoiceLineType;
 use App\Models\Product;
 use App\Models\SupplierInvoice;
@@ -79,6 +80,11 @@ class SupplierProductAliases
 
         if ($line->isExpense()) {
             throw new TransitionNotAllowed(__('supplier_invoices.errors.link_expense'));
+        }
+
+        // pm, 2026-11-21: an archived or deleted product is never linked (the matcher skips such entries too).
+        if ($product->trashed() || $product->status === ProductStatus::Archived) {
+            throw new TransitionNotAllowed(__('supplier_invoices.errors.product_archived'));
         }
 
         $key = SupplierProductAlias::keyFor(SupplierInvoiceMatcher::lineText($line));

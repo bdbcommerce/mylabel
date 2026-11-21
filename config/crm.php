@@ -109,7 +109,7 @@ return [
         'catalog' => ['categories', 'products', 'brands', 'price-types'],
         'sales' => ['customers', 'registrations', 'price-agreements', 'offers', 'orders', 'deliveries', 'tenders'],
         // S12 G39: Purchasing between Sales and Operations; Suppliers moved here from Sales.
-        'purchasing' => ['suppliers', 'purchase-orders', 'goods-receipts'],
+        'purchasing' => ['suppliers', 'purchase-orders', 'goods-receipts', 'supplier-invoices'],
         'operations' => ['tasks', 'payments', 'invoices', 'refunds', 'investments'],
         'website' => ['website-banners', 'website-posts', 'website-pages', 'website-appearance'],
         'integrations' => ['sync-1c', 'telegram'],
@@ -133,6 +133,8 @@ return [
         // S12: App\Livewire\Crm\Purchasing\PurchaseOrders\* (money only for D2 roles) and GoodsReceipts\* (approval: admin).
         'purchase-orders' => ['icon' => 'orders', 'ability' => 'purchase-orders.view'],
         'goods-receipts' => ['icon' => 'archive', 'ability' => 'goods-receipts.view'],
+        // S13 Part C: App\Livewire\Crm\Purchasing\SupplierInvoices\* (admin, purchase manager, finance); badge per role.
+        'supplier-invoices' => ['icon' => 'invoices', 'ability' => 'supplier-invoices.view'],
         // Telegram Mini App registrations waiting for review (App\Livewire\Crm\Registrations\Index).
         'registrations' => ['icon' => 'customers', 'ability' => 'registrations.view'],
         // App\Livewire\Crm\PriceAgreements\{Index,Show} (S8); activating needs price-agreements.activate (admin).

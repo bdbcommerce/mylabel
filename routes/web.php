@@ -9,6 +9,7 @@ use App\Http\Controllers\Crm\LogoutController;
 use App\Http\Controllers\Crm\OfferDocumentController;
 use App\Http\Controllers\Crm\OrderDocumentController;
 use App\Http\Controllers\Crm\PurchaseOrderDocumentController;
+use App\Http\Controllers\Crm\SupplierInvoiceFileController;
 use App\Http\Controllers\Crm\TelegramFileController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PublicOfferController;
@@ -62,6 +63,10 @@ use App\Livewire\Crm\Purchasing\PurchaseOrders\Create as PurchaseOrderCreate;
 use App\Livewire\Crm\Purchasing\PurchaseOrders\Form as PurchaseOrderForm;
 use App\Livewire\Crm\Purchasing\PurchaseOrders\Index as PurchaseOrdersIndex;
 use App\Livewire\Crm\Purchasing\PurchaseOrders\Show as PurchaseOrderShow;
+use App\Livewire\Crm\Purchasing\SupplierInvoices\Dictionary as SupplierInvoiceDictionary;
+use App\Livewire\Crm\Purchasing\SupplierInvoices\Index as SupplierInvoicesIndex;
+use App\Livewire\Crm\Purchasing\SupplierInvoices\Show as SupplierInvoiceShow;
+use App\Livewire\Crm\Purchasing\SupplierInvoices\Unmatched as SupplierInvoiceUnmatched;
 use App\Livewire\Crm\Refunds\Index as RefundsIndex;
 use App\Livewire\Crm\Refunds\Show as RefundShow;
 use App\Livewire\Crm\Registrations\Index as RegistrationsIndex;
@@ -435,6 +440,20 @@ Route::prefix('crm')->name('crm.')->group(function () {
         Route::livewire('goods-receipts', GoodsReceiptsIndex::class)->middleware('can:goods-receipts.view')->name('goods-receipts');
         Route::livewire('goods-receipts/{receipt}', GoodsReceiptShow::class)->middleware('can:goods-receipts.view')->name('goods-receipts.show');
         Route::get('goods-receipts/{receipt}/print', [PurchaseOrderDocumentController::class, 'receivingSheet'])->middleware('can:goods-receipts.view')->name('goods-receipts.print');
+
+        /**
+         * Supplier invoices (S13 Part C): no route middleware on purpose, the components answer 404 by
+         * SupplierInvoicePolicy (spec §1). Unmatched items + dictionary: SupplierProductAliasPolicy (403). The
+         * invoice file is fetched from the intake group on demand (status first, then the stream; never kept).
+         */
+        Route::livewire('supplier-invoices', SupplierInvoicesIndex::class)->name('supplier-invoices');
+        Route::livewire('supplier-invoices/unmatched', SupplierInvoiceUnmatched::class)->name('supplier-invoices.unmatched');
+        Route::livewire('supplier-invoices/dictionary', SupplierInvoiceDictionary::class)->name('supplier-invoices.dictionary');
+        Route::livewire('supplier-invoices/{invoice}', SupplierInvoiceShow::class)->whereUlid('invoice')->name('supplier-invoices.show');
+        Route::get('supplier-invoices/{invoice}/files/{file}/status', [SupplierInvoiceFileController::class, 'status'])
+            ->whereUlid('invoice')->whereNumber('file')->middleware('throttle:telegram-file')->name('supplier-invoices.files.status');
+        Route::get('supplier-invoices/{invoice}/files/{file}', SupplierInvoiceFileController::class)
+            ->whereUlid('invoice')->whereNumber('file')->middleware('throttle:telegram-file')->name('supplier-invoices.files.show');
 
         /**
          * A signed delivery-note photo (S10 F32), private disk; DeliveryPolicy::viewPhoto decides (uploading courier,

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Documents\GoodsReceiptWorkflow;
 use App\Services\Documents\InvoiceBilling;
 use App\Services\Documents\PurchaseOrderWorkflow;
+use App\Services\Documents\SupplierInvoiceQueues;
 use App\Services\Investments\InvestmentQueues;
 use App\Services\Leads\LeadQuery;
 
@@ -82,6 +83,14 @@ class NavBadges
             $badges['goods-receipts'] = GoodsReceiptWorkflow::waitingCount($user);
             // Amber (spec §2): goods are in the warehouse that 1C doesn't know yet.
             $badges['goods-receipts:warn'] = (int) ($badges['goods-receipts'] > 0);
+        }
+
+        // S13 Part C spec §1: supplier invoices waiting for this purchase manager / finance / admin user (union, once).
+        if ($user->can('supplier-invoices.view')) {
+            $queue = SupplierInvoiceQueues::badgeFor($user);
+            $badges['supplier-invoices'] = $queue['count'];
+            $badges['supplier-invoices:warn'] = (int) $queue['warn'];
+            $badges['supplier-invoices:parts'] = $queue['parts'];
         }
 
         // S12b spec §2: one badge for everything waiting for this admin / finance user.

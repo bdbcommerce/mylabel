@@ -379,6 +379,7 @@ class SupplierInvoiceWorkflow
         return DB::transaction(function () use ($invoice, $actor, $reason): SupplierInvoice {
             $row = $this->lockAll($invoice, SupplierInvoice::OPEN_STATUSES);
             Gate::forUser($actor)->authorize('update', $row);
+            $this->refuseWhileReading($row);
 
             $row->addPreparer($actor);
             $row->forceFill(['is_prepayment' => true, 'prepayment_reason' => $reason, 'prepayment_marked_by' => $actor->id, 'prepayment_marked_at' => now()])->save();
@@ -397,6 +398,7 @@ class SupplierInvoiceWorkflow
         return DB::transaction(function () use ($invoice, $actor): SupplierInvoice {
             $row = $this->lockAll($invoice, SupplierInvoice::OPEN_STATUSES);
             Gate::forUser($actor)->authorize('update', $row);
+            $this->refuseWhileReading($row);
 
             if (! $row->is_prepayment) {
                 return $row;
@@ -629,6 +631,29 @@ class SupplierInvoiceWorkflow
             ->each(fn (SupplierInvoice $invoice) => $this->recheckPrepaidRow($invoice));
     }
 
+    /**
+     * "Koʻrib chiqildi" (spec §3.4, admin, comment required): clears the post-receipt differences of a prepaid invoice
+     * (goods_mismatch), logged with the lines it had. Nothing else changes; a later receipt / cancel re-checks it.
+     *
+     * @throws TransitionNotAllowed|AuthorizationException
+     */
+    public function reviewGoodsMismatch(SupplierInvoice $invoice, User $actor, string $comment): SupplierInvoice
+    {
+        $comment = self::reason($comment);
+
+        return DB::transaction(function () use ($invoice, $actor, $comment): SupplierInvoice {
+            $row = SupplierInvoice::query()->whereKey($invoice->getKey())->lockForUpdate()->first()
+                ?? throw new TransitionNotAllowed(__('supplier_invoices.errors.gone'));
+            Gate::forUser($actor)->authorize('reviewDifferences', $row);
+
+            $lines = $row->goods_mismatch;
+            $row->forceFill(['goods_mismatch' => null])->save();
+            $this->history->event($row, $row->status, DocumentHistoryEvent::Reviewed, $actor, $comment, null, ['lines' => $lines]);
+
+            return $row;
+        });
+    }
+
     private function recheckPrepaidRow(SupplierInvoice $invoice): void
     {
         if (! $invoice->is_prepayment || ! $invoice->isCommitted()) {
@@ -703,6 +728,16 @@ class SupplierInvoiceWorkflow
     public static function isSelfApproval(SupplierInvoice $invoice, User $user): bool
     {
         return $invoice->isPreparedBy($user) && PriceAgreementPolicy::isSoleAdmin($user);
+    }
+
+    /**
+     * Spec addendum §9.6: while the file is queued / being read nothing but Reject changes the invoice.
+     */
+    private function refuseWhileReading(SupplierInvoice $row): void
+    {
+        if (self::isReadingNow($row)) {
+            throw new TransitionNotAllowed(__('supplier_invoices.checks.being_read'));
+        }
     }
 
     private function authorizeDecision(SupplierInvoice $row, User $actor, string $ability): void

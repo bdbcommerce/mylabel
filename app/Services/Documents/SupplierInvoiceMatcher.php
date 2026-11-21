@@ -4,6 +4,7 @@ namespace App\Services\Documents;
 
 use App\Enums\GoodsReceiptStatus;
 use App\Enums\MatchState;
+use App\Enums\ProductStatus;
 use App\Enums\PurchaseOrderStatus;
 use App\Enums\SupplierInvoiceCheck;
 use App\Enums\SupplierInvoiceLineType;
@@ -520,7 +521,10 @@ class SupplierInvoiceMatcher
             return null;
         }
 
-        return SupplierProductAlias::query()->where('company_id', $companyId)->where('key', $key)->first()?->product;
+        // pm, 2026-11-21: an entry pointing to an archived (or deleted) product is no match: the line stays unmatched.
+        $product = SupplierProductAlias::query()->where('company_id', $companyId)->where('key', $key)->first()?->product;
+
+        return $product !== null && $product->status !== ProductStatus::Archived ? $product : null;
     }
 
     /**
