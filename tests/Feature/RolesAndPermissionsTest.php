@@ -146,7 +146,7 @@ class RolesAndPermissionsTest extends TestCase
     {
         $this->seed(RolePermissionSeeder::class);
 
-        foreach (['purchase-orders.approve', 'brands.manage', 'price-types.view', 'website.view', 'website.manage', 'investments.approve'] as $permission) {
+        foreach (['purchase-orders.approve', 'brands.manage', 'price-types.view', 'website.view', 'website.manage', 'investments.approve', 'supplier-invoices.override'] as $permission) {
             $this->assertSame(['admin'], Role::permission($permission)->pluck('name')->all(), "{$permission} should be admin-only");
         }
     }
@@ -167,9 +167,9 @@ class RolesAndPermissionsTest extends TestCase
     {
         $this->seed(RolePermissionSeeder::class);
 
-        $this->assertSame(62, Permission::count());
+        $this->assertSame(63, Permission::count());
         $this->assertSame(
-            ['admin' => 62, 'sales-manager' => 28, 'operator' => 23, 'finance' => 19, 'delivery' => 3, 'technical-service' => 14, 'purchase-manager' => 14],
+            ['admin' => 63, 'sales-manager' => 28, 'operator' => 23, 'finance' => 19, 'delivery' => 3, 'technical-service' => 14, 'purchase-manager' => 14],
             collect(config('crm.staff_roles'))->mapWithKeys(fn (string $role): array => [$role => Role::findByName($role)->permissions()->count()])->all(),
         );
     }

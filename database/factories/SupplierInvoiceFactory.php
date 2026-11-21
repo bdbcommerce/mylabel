@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\SupplierInvoiceParseState;
 use App\Enums\SupplierInvoiceSource;
 use App\Enums\SupplierInvoiceStatus;
 use App\Models\Company;
@@ -29,7 +30,7 @@ class SupplierInvoiceFactory extends Factory
             'supplier_date' => now()->subDays(2),
             'source' => SupplierInvoiceSource::Manual,
             'currency' => 'UZS',
-            'exchange_rate' => 1,
+            'exchange_rate' => null,
             'due_date' => now()->addDays(10),
         ];
     }
@@ -77,6 +78,10 @@ class SupplierInvoiceFactory extends Factory
         return $this->state(fn (array $attributes): array => [
             'source' => SupplierInvoiceSource::TelegramOcr,
             'company_id' => null,
+            'parse_state' => SupplierInvoiceParseState::Parsed,
+            'parsed_at' => now(),
+            'telegram_sender_id' => fake()->numberBetween(100_000_000, 999_999_999),
+            'telegram_sender_name' => fake()->firstName(),
             'ocr_payload' => ['raw_text' => 'HISOB-FAKTURA № '.fake()->numerify('###')],
             'ocr_confidence' => fake()->randomFloat(2, 55, 99),
         ]);

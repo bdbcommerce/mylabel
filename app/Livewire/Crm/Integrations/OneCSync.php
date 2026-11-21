@@ -19,6 +19,7 @@ use App\Services\OneC\OfferSync;
 use App\Services\OneC\OneCClient;
 use App\Services\OneC\PurchaseOrderSync;
 use App\Services\OneC\RefundSync;
+use App\Services\OneC\SupplierInvoiceSync;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
@@ -80,6 +81,10 @@ class OneCSync extends Component
 
         if ($syncType === OneCSyncType::GoodsReceipts) {
             GoodsReceiptSync::retryAllNow();
+        }
+
+        if ($syncType === OneCSyncType::SupplierInvoices) {
+            SupplierInvoiceSync::retryAllNow();
         }
 
         RunOneCSync::dispatch($syncType, SyncTrigger::Manual, auth()->id());

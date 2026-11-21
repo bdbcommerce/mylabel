@@ -23,6 +23,7 @@ use App\Models\GoodsReceiptItem;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
+use App\Models\SupplierInvoice;
 use App\Models\SupplierInvoiceItem;
 use App\Models\User;
 use App\Policies\GoodsReceiptPolicy;
@@ -295,6 +296,8 @@ class GoodsReceiptWorkflow
             ], $self ? DocumentHistoryEvent::SelfApproved : DocumentHistoryEvent::Approved);
 
             $this->derivePurchaseOrder($po, $poItems, $actor, $row, DocumentHistoryEvent::ReceiptPosted);
+            // S13 U1: a prepaid supplier invoice on this PO is matched again now that goods arrived.
+            app(SupplierInvoiceWorkflow::class)->recheckPrepaid($po);
             $this->oneC->markApproved($row, $accepted);
 
             foreach ($expenses as $expense) {
@@ -337,7 +340,7 @@ class GoodsReceiptWorkflow
                 throw new TransitionNotAllowed(__('goods_receipts.errors.cancel_units_gone', ['serials' => $gone->pluck('serial_number')->implode(', ')]));
             }
 
-            if (SupplierInvoiceItem::query()->whereIn('goods_receipt_item_id', $itemIds)->exists()) {
+            if ($this->cancelLeavesOverInvoiced($row)) {
                 throw new TransitionNotAllowed(__('goods_receipts.errors.cancel_invoiced'));
             }
 
@@ -367,6 +370,7 @@ class GoodsReceiptWorkflow
             ]) ?: null);
 
             $this->derivePurchaseOrder($po, $poItems, $actor, $row, DocumentHistoryEvent::ReceiptCancelled);
+            app(SupplierInvoiceWorkflow::class)->recheckPrepaid($po);
 
             return $row;
         });
@@ -474,6 +478,43 @@ class GoodsReceiptWorkflow
         return $receipt->received_at !== null && $receipt->received_at->lt(now()->subDays($days))
             ? __('goods_receipts.warnings.backdated', ['days' => $days])
             : null;
+    }
+
+    /**
+     * S13 review §3 side rule: cancelling would leave a PO line with more billed on committed supplier invoices than
+     * accepted on the remaining posted receipts (prepaid invoices count once their goods arrived), or an invoice line
+     * billing one of this receipt's expenses. Called under the PO-line locks.
+     */
+    private function cancelLeavesOverInvoiced(GoodsReceipt $receipt): bool
+    {
+        if (SupplierInvoiceItem::query()->whereIn('goods_receipt_expense_id', $receipt->expenses()->pluck('id'))
+            ->whereHas('supplierInvoice', fn ($query) => $query->committed())->exists()) {
+            return true;
+        }
+
+        $poItemIds = $receipt->items->pluck('purchase_order_item_id')->filter()->map(fn ($id): int => (int) $id)->unique()->values()->all();
+        $matcher = app(SupplierInvoiceMatcher::class);
+        $received = $matcher->receivedQuantities($poItemIds);
+        $billed = SupplierInvoiceItem::query()
+            ->join('supplier_invoices', 'supplier_invoices.id', '=', 'supplier_invoice_items.supplier_invoice_id')
+            ->whereIn('supplier_invoice_items.purchase_order_item_id', $poItemIds)
+            ->whereIn('supplier_invoices.status', array_map(fn ($status) => $status->value, SupplierInvoice::COMMITTED_STATUSES))
+            ->whereNull('supplier_invoices.deleted_at')
+            ->where(fn ($query) => $query->where('supplier_invoices.is_prepayment', false)->orWhereNotNull('supplier_invoices.goods_received_at'))
+            ->groupBy('supplier_invoice_items.purchase_order_item_id')
+            ->selectRaw('supplier_invoice_items.purchase_order_item_id as item_id, SUM(supplier_invoice_items.qty) as qty')
+            ->pluck('qty', 'item_id');
+
+        foreach ($receipt->items as $item) {
+            $id = (int) $item->purchase_order_item_id;
+            $left = ($received[$id] ?? 0) - Quantity::milli($item->qty_received);
+
+            if (Quantity::milli($billed[$id] ?? 0) > $left) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

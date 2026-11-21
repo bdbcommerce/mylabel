@@ -140,6 +140,8 @@ class AppServiceProvider extends ServiceProvider
             'client_invoice_item' => Models\ClientInvoiceItem::class,
             'supplier_invoice' => Models\SupplierInvoice::class,
             'supplier_invoice_item' => Models\SupplierInvoiceItem::class,
+            'supplier_invoice_file' => Models\SupplierInvoiceFile::class,
+            'supplier_product_alias' => Models\SupplierProductAlias::class,
             'payment' => Models\Payment::class,
             'payment_allocation' => Models\PaymentAllocation::class,
             'refund' => Models\Refund::class,

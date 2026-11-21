@@ -24,6 +24,7 @@ use App\Services\Payments\CreditPosition;
 use App\Services\Payments\PaymentAllocations;
 use App\Services\Payments\PaymentMatcher;
 use App\Services\Payments\RefundWorkflow;
+use App\Services\Payments\SupplierInvoicePayments;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -40,7 +41,8 @@ use Illuminate\Support\Facades\DB;
  *  - incoming confirmed UZS payments of a known payer are auto-matched once (PaymentMatcher); foreign currency is
  *    flagged, never matched, not credit (E8).
  *  - outgoing payments referencing a refund request (basis id = the refund's 1C id, or its RFD number in the purpose)
- *    close that refund (RefundWorkflow::markPaid); others are "unlinked outgoing" and never touch credit.
+ *    close that refund (RefundWorkflow::markPaid); then an investment payout; then a supplier invoice by a sure key
+ *    (SupplierInvoicePayments, S13); others are "unlinked outgoing" and never touch credit.
  *  - investment money (S12b G9): an incoming payment that would be auto-matched but whose payer has a draft / active
  *    investment agreement, or whose purpose names IA-…, is not matched and is flagged "Investor payment?" (not
  *    credit until finance links it as a contribution or marks it reviewed). A payment linked as a contribution
@@ -56,6 +58,7 @@ class PaymentsImporter extends InboundImporter
         private RefundWorkflow $refunds,
         private InvestmentContributions $contributions,
         private InvestmentPayoutWorkflow $payouts,
+        private SupplierInvoicePayments $supplierInvoices,
     ) {
         parent::__construct($client);
     }
@@ -246,6 +249,11 @@ class PaymentsImporter extends InboundImporter
             } else {
                 // S12b: an IPY number in the purpose (or the payout as basis) pays that approved payout.
                 $this->payouts->matchFromOneC($payment);
+
+                // S13 review §7: then a sure key to an approved supplier invoice of the payee; else unlinked outgoing.
+                if ($payment->status === PaymentStatus::Confirmed) {
+                    $this->supplierInvoices->match($payment);
+                }
             }
 
             return;

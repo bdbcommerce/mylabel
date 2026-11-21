@@ -342,6 +342,12 @@ return [
             'writeoff_rejected' => 'Hisobdan chiqarish rad etildi',
             'payment_linked' => 'Investorga toʻlov sifatida bogʻlandi',
             'final_settlement_due' => 'Yakuniy hisob-kitob vaqti keldi',
+            'approved_anyway' => 'Farqlarga qaramay tasdiqlandi',
+            'edited' => 'Oʻzgartirildi',
+            'prepayment_marked' => 'Oldindan toʻlov deb belgilandi',
+            'prepayment_unmarked' => 'Oldindan toʻlov belgisi olib tashlandi',
+            'goods_arrived' => 'Tovar keldi: oldindan toʻlov qoplandi',
+            'goods_mismatch' => 'Kelgan tovar hisob-fakturaga mos emas',
         ],
         'panel' => [
             'label' => 'Hujjat rekvizitlari va amallar',

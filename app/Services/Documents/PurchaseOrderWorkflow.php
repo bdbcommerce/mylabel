@@ -18,6 +18,7 @@ use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\Setting;
+use App\Models\SupplierInvoice;
 use App\Models\User;
 use App\Policies\PurchaseOrderPolicy;
 use App\Services\OneC\PurchaseOrderSync;
@@ -441,6 +442,8 @@ class PurchaseOrderWorkflow
                 throw new TransitionNotAllowed(__('purchase_orders.errors.has_receipts'));
             }
 
+            $this->refuseIfInvoiced($locked);
+
             $from = $locked->status;
             $locked->fill([
                 'status' => PurchaseOrderStatus::Draft,
@@ -483,6 +486,8 @@ class PurchaseOrderWorkflow
             $locked->update(['status' => PurchaseOrderStatus::Closed, 'closed_at' => now(), 'closed_by' => $actor->id]);
             $this->history->record($locked, PurchaseOrderStatus::PartiallyReceived, PurchaseOrderStatus::Closed, $actor, $reason, null,
                 ['open' => $this->openLines($locked)]);
+            // S13 U1: nothing more will come, so a prepaid invoice still short is flagged now.
+            app(SupplierInvoiceWorkflow::class)->recheckPrepaid($locked);
 
             return $locked;
         });
@@ -511,6 +516,8 @@ class PurchaseOrderWorkflow
                 throw new TransitionNotAllowed(__('purchase_orders.errors.draft_receipt'));
             }
 
+            $this->refuseIfInvoiced($locked);
+
             $from = $locked->status;
             $locked->fill(['status' => PurchaseOrderStatus::Cancelled, 'cancelled_at' => now(), 'cancelled_by' => $actor->id]);
             $this->oneC->forget($locked);
@@ -523,6 +530,21 @@ class PurchaseOrderWorkflow
 
             return $locked;
         });
+    }
+
+    /**
+     * S13: a PO billed on a confirmed supplier invoice (e.g. a prepayment before any receipt) can't be reopened or
+     * cancelled, so its lines never drift under the invoice; reject or reopen the invoice first.
+     */
+    private function refuseIfInvoiced(PurchaseOrder $purchaseOrder): void
+    {
+        $number = SupplierInvoice::query()->committed()
+            ->whereHas('items.purchaseOrderItem', fn ($query) => $query->where('purchase_order_id', $purchaseOrder->id))
+            ->value('number');
+
+        if ($number !== null) {
+            throw new TransitionNotAllowed(__('supplier_invoices.errors.po_invoiced', ['number' => $number]));
+        }
     }
 
     /**

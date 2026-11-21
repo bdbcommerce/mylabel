@@ -57,6 +57,7 @@ use App\Enums\ServiceResolution;
 use App\Enums\ServiceTicketStatus;
 use App\Enums\ServiceTicketType;
 use App\Enums\StatusChangeSource;
+use App\Enums\SupplierInvoiceParseState;
 use App\Enums\SupplierInvoiceSource;
 use App\Enums\SupplierInvoiceStatus;
 use App\Enums\SyncState;
@@ -97,6 +98,7 @@ use App\Models\ServiceTicket;
 use App\Models\Setting;
 use App\Models\StockReservation;
 use App\Models\SupplierInvoice;
+use App\Models\SupplierProductAlias;
 use App\Models\SyncCursor;
 use App\Models\Task;
 use App\Models\TelegramAccount;
@@ -1812,7 +1814,7 @@ class SampleDataSeeder extends Seeder
         $this->receiptExpense($receipt1->fresh(), ['type' => GoodsReceiptExpenseType::Delivery, 'provider_company_id' => $this->carrier()->id, 'amount' => 448_000, 'vat_rate' => 12, 'allocation_method' => ExpenseAllocationMethod::Weight, 'document_number' => 'TTN-26-0912']);
         $this->receiptExpense($receipt1->fresh(), ['type' => GoodsReceiptExpenseType::Other, 'type_text' => 'Tushirish va omborga joylash', 'provider_name' => 'Yukchilar brigadasi', 'amount' => 300_000, 'vat_rate' => 0, 'allocation_method' => ExpenseAllocationMethod::Manual,
             'manual_shares' => [$po1->items[0]->id => 100_000, $po1->items[1]->id => 200_000]]);
-        $invoice1 = $this->supplierInvoice($po1, $receipt1, [SupplierInvoiceStatus::New, SupplierInvoiceStatus::Matched, SupplierInvoiceStatus::Approved, SupplierInvoiceStatus::Paid], '1452', SupplierInvoiceSource::Manual, [
+        $invoice1 = $this->supplierInvoice($po1, [SupplierInvoiceStatus::New, SupplierInvoiceStatus::Matched, SupplierInvoiceStatus::Approved, SupplierInvoiceStatus::Paid], '1452', SupplierInvoiceSource::Manual, [
             [0, 5, 5_600_000, MatchState::Matched], [1, 400, 70_000, MatchState::Matched],
         ]);
         $this->outgoingPayment($invoice1, (float) $invoice1->total);
@@ -1827,7 +1829,7 @@ class SampleDataSeeder extends Seeder
         // The import's landed costs (S12 Q15–Q16): customs duty at 0% VAT split by value, freight by a carrier split by qty.
         $this->receiptExpense($receipt2, ['type' => GoodsReceiptExpenseType::CustomsDuty, 'provider_name' => 'Toshkent-Tovar bojxona posti', 'amount' => 3_460_000, 'vat_rate' => 0, 'allocation_method' => ExpenseAllocationMethod::Value, 'document_number' => 'GTD-26001-0457']);
         $this->receiptExpense($receipt2, ['type' => GoodsReceiptExpenseType::Delivery, 'provider_company_id' => $this->carrier()->id, 'amount' => 2_240_000, 'vat_rate' => 12, 'allocation_method' => ExpenseAllocationMethod::Qty, 'document_number' => 'CMR-88412']);
-        $invoice2 = $this->supplierInvoice($po2, $receipt2, [SupplierInvoiceStatus::New, SupplierInvoiceStatus::Matched, SupplierInvoiceStatus::Approved, SupplierInvoiceStatus::PartiallyPaid], 'GOS-INV-26-0198', SupplierInvoiceSource::Manual, [
+        $invoice2 = $this->supplierInvoice($po2, [SupplierInvoiceStatus::New, SupplierInvoiceStatus::Matched, SupplierInvoiceStatus::Approved, SupplierInvoiceStatus::PartiallyPaid], 'GOS-INV-26-0198', SupplierInvoiceSource::Manual, [
             [0, 2, 2_403_500, MatchState::Matched, ['vat_rate' => 0]], [1, 2000, 24_035, MatchState::Matched, ['vat_rate' => 0]],
         ]);
         $this->outgoingPayment($invoice2, DocumentTotals::wholeSum((float) $invoice2->total / 2));
@@ -1847,8 +1849,13 @@ class SampleDataSeeder extends Seeder
             ['ML-TE-4325-2000', 50, 27_000], ['ML-PR-TE200', 20, 150_000],
         ]);
         $receipt6 = $this->goodsReceipt($po6, [GoodsReceiptStatus::Draft], now(), [[0, 48, 2, GoodsReceiptRejectReason::Damaged, 'Qadoq shikastlangan'], [1, 20, 0]]);
-        $this->supplierInvoice($po6, $receipt6, [SupplierInvoiceStatus::New, SupplierInvoiceStatus::NeedsReview], '0877', SupplierInvoiceSource::Manual, [
-            [0, 50, 28_000, MatchState::PriceMismatch], [1, 20, 150_000, MatchState::Matched],
+        $this->supplierInvoice($po6, [SupplierInvoiceStatus::New, SupplierInvoiceStatus::NeedsReview], '0877', SupplierInvoiceSource::Manual, [
+            [0, 50, 28_000, MatchState::PriceMismatch, ['match_issues' => [['code' => 'qty_over_received', 'line' => 1, 'qty' => '50', 'open' => '0'], ['code' => 'price_above', 'line' => 1, 'pct' => '+3.7%', 'expected' => '1 350 000']]]],
+            [1, 20, 150_000, MatchState::QtyMismatch, ['match_issues' => [['code' => 'qty_over_received', 'line' => 2, 'qty' => '20', 'open' => '0']]]],
+        ], reviewReasons: [
+            ['code' => 'qty_over_received', 'line' => 1, 'qty' => '50', 'open' => '0'],
+            ['code' => 'price_above', 'line' => 1, 'pct' => '+3.7%', 'expected' => '1 350 000'],
+            ['code' => 'qty_over_received', 'line' => 2, 'qty' => '20', 'open' => '0'],
         ]);
 
         // PO7: receipt paper and labels from the media wholesaler, below threshold, sent.
@@ -1857,6 +1864,26 @@ class SampleDataSeeder extends Seeder
         ]);
         // Counted and submitted: waiting for the admin's approval (S12 addendum §1).
         $this->goodsReceipt($po7, [GoodsReceiptStatus::Draft], now()->subHours(5), [[0, 400, 0], [1, 58, 2, GoodsReceiptRejectReason::NotOrdered]], waiting: true);
+        // The wholesaler asked for 30% up front on the labels: marked as a prepayment, matched, waiting for an admin (U1).
+        $prepaid = $this->supplierInvoice($po7, [SupplierInvoiceStatus::New, SupplierInvoiceStatus::Matched], 'AV-2026/114', SupplierInvoiceSource::Manual, [
+            [1, 18, 110_000, MatchState::Matched],
+        ], reviewReasons: [['code' => 'prepayment']]);
+        $prepaid->forceFill([
+            'is_prepayment' => true, 'prepayment_reason' => 'Yetkazib beruvchi etiketkalar uchun 30% oldindan toʻlov soʻradi',
+            'prepayment_marked_by' => $purchaser->id, 'prepayment_marked_at' => now()->subDays(6),
+        ])->save();
+
+        // The matching dictionary (S13 "line linking"): how two suppliers write our products on their invoices.
+        foreach ([
+            [$po1->company_id, 'Риббон воск 110мм х 300м (OUT)', 'ML-RW-110300-O'],
+            [$po1->company_id, 'Zebra ZD421 termotransfer printer 203dpi', 'ZD4A042-30EM00EZ'],
+            [$po7->company_id, 'Chek lentasi 57x30 termo', 'ML-RP-5830'],
+        ] as [$companyId, $text, $sku]) {
+            SupplierProductAlias::create([
+                'company_id' => $companyId, 'key' => SupplierProductAlias::keyFor($text), 'text' => $text,
+                'product_id' => $this->products[$sku]->id, 'created_by' => $purchaser->id, 'updated_by' => $purchaser->id,
+            ]);
+        }
 
         // An OCR'd invoice photo from Telegram: supplier not identified yet, no PO matched.
         $ocrInvoice = SupplierInvoice::factory()->create([
@@ -1868,7 +1895,16 @@ class SampleDataSeeder extends Seeder
             'supplier_number' => '311',
             'ocr_payload' => ['raw_text' => "HISOB-FAKTURA № 311\nРиббон wax 110 мм × 300 м — 10 шт × 72 000\nJami: 720 000 soʻm (QQS bilan)"],
             'ocr_confidence' => 62.5,
+            'parse_state' => SupplierInvoiceParseState::Parsed,
+            'parsed_at' => now()->subHours(2),
+            'declared_total' => 720_000,
+            'supplier_name_read' => '"Lenta Servis" MChJ',
+            'supplier_tax_id' => '309112233',
+            // Posted in the intake group (any member may post; this one is the purchase manager's linked Telegram).
+            'telegram_sender_id' => 512_334_901,
+            'telegram_sender_name' => $purchaser->name,
             'submitted_by' => $purchaser->id,
+            'review_reasons' => [['code' => 'unknown_supplier', 'tax_id' => '309112233'], ['code' => 'line_unlinked', 'line' => 1], ['code' => 'bank_missing']],
         ]);
         $ocrLine = DocumentTotals::line(10, 72_000, 0, 12);
         $ocrInvoice->items()->forceCreate([
@@ -1876,11 +1912,14 @@ class SampleDataSeeder extends Seeder
             'qty' => 10, 'unit_price' => 72_000, 'vat_rate' => 12, 'match_state' => MatchState::Unmatched,
         ] + $ocrLine);
         $ocrInvoice->update(DocumentTotals::header([$ocrLine]));
-        $ocrInvoice->attachments()->create([
-            'disk' => 'local', 'path' => 'supplier-invoices/'.$ocrInvoice->id.'.jpg', 'original_name' => 'photo_2026-10-15.jpg',
-            'mime' => 'image/jpeg', 'size' => 412_330, 'kind' => AttachmentKind::InvoicePhoto, 'uploaded_by' => $purchaser->id,
+        // U7: the photo stays in the intake Telegram group; only its ids are kept.
+        $ocrInvoice->files()->create([
+            'page_no' => 1, 'telegram_chat_id' => -1002193344551, 'telegram_message_id' => 4182,
+            'telegram_file_id' => 'AgACAgIAAxkBAAIQVmDemoInvoicePhoto311xYz0aBcDeFgHiJkLmNoPq', 'telegram_file_unique_id' => 'AQADdemo311',
+            'mime' => 'image/jpeg', 'size' => 412_330,
         ]);
-        $this->recordHistory($ocrInvoice, [SupplierInvoiceStatus::New], null, now()->subHours(2), StatusChangeSource::Telegram);
+        $ocrInvoice->update(['status' => SupplierInvoiceStatus::NeedsReview]);
+        $this->recordHistory($ocrInvoice, [SupplierInvoiceStatus::New, SupplierInvoiceStatus::NeedsReview], null, now()->subHours(2), StatusChangeSource::Telegram);
 
         // Units sold via orders A and B (deliveries carry the serials).
         $soldUnits = Equipment::whereHas('product', fn ($query) => $query->where('sku', 'ZD4A042-30EM00EZ'))->orderBy('serial_number')->get();
@@ -3670,7 +3709,7 @@ class SampleDataSeeder extends Seeder
      * @param  list<SupplierInvoiceStatus>  $statuses
      * @param  list<array{0: int, 1: int|float, 2: int|float, 3: MatchState, 4?: array<string, mixed>}>  $lines  [PO line index, qty, unit price, match state, extra]
      */
-    private function supplierInvoice(PurchaseOrder $purchaseOrder, GoodsReceipt $receipt, array $statuses, string $supplierNumber, SupplierInvoiceSource $source, array $lines, string $currency = 'UZS', float $exchangeRate = 1): SupplierInvoice
+    private function supplierInvoice(PurchaseOrder $purchaseOrder, array $statuses, string $supplierNumber, SupplierInvoiceSource $source, array $lines, ?array $reviewReasons = null): SupplierInvoice
     {
         $purchaser = $this->staff['purchase-manager'];
         $isApproved = in_array(SupplierInvoiceStatus::Approved, $statuses, true);
@@ -3684,20 +3723,24 @@ class SampleDataSeeder extends Seeder
             'supplier_date' => now()->subDays(7),
             'source' => $source,
             'submitted_by' => $purchaser->id,
+            'matched_by' => in_array(SupplierInvoiceStatus::Matched, $statuses, true) ? $purchaser->id : null,
+            'matched_at' => in_array(SupplierInvoiceStatus::Matched, $statuses, true) ? now()->subDays(6) : null,
             'approved_by' => $isApproved ? $this->staff['finance']->id : null,
             'approved_at' => $isApproved ? now()->subDays(5) : null,
             'due_date' => now()->addDays(10),
-            'currency' => $currency,
-            'exchange_rate' => $exchangeRate,
-            'exchange_rate_date' => $currency !== 'UZS' ? now()->subDays(7) : null,
+            'currency' => 'UZS',
+            'exchange_rate' => null,
+            'review_reasons' => $reviewReasons,
+            'sync_state' => $isApproved ? SyncState::Synced : null,
+            'external_1c_id' => $isApproved ? 'demo-sinv-'.$supplierNumber : null,
+            'synced_at' => $isApproved ? now()->subDays(5) : null,
         ]);
 
-        $this->addLines($invoice, 'items', array_map(function (array $line) use ($purchaseOrder, $receipt): array {
+        $this->addLines($invoice, 'items', array_map(function (array $line) use ($purchaseOrder): array {
             $poLine = $purchaseOrder->items[$line[0]];
 
             return [$poLine->sku, $line[1], $line[2], ($line[4] ?? []) + [
                 'purchase_order_item_id' => $poLine->id,
-                'goods_receipt_item_id' => $receipt->items->firstWhere('purchase_order_item_id', $poLine->id)?->id,
                 'match_state' => $line[3],
             ]];
         }, $lines));
@@ -3707,20 +3750,23 @@ class SampleDataSeeder extends Seeder
         return $invoice;
     }
 
-    private function outgoingPayment(SupplierInvoice $invoice, float $amount, string $currency = 'UZS', float $exchangeRate = 1): void
+    private function outgoingPayment(SupplierInvoice $invoice, float $amount): void
     {
         $payment = Payment::factory()->outgoing()->create([
             'status' => PaymentStatus::Confirmed,
             'company_id' => $invoice->company_id,
             'created_by' => $this->staff['finance']->id,
             'amount' => $amount,
-            'currency' => $currency,
-            'exchange_rate' => $exchangeRate,
-            'exchange_rate_date' => $currency !== 'UZS' ? now()->subDays(4) : null,
+            'unallocated_amount' => 0,
+            'currency' => 'UZS',
             'paid_at' => now()->subDays(4),
+            // Matched on import by our SINV number in the purpose (S13 review §7).
+            'purpose' => "Hisob-faktura № {$invoice->supplier_number} boʻyicha toʻlov ({$invoice->number})",
+            'auto_matched_at' => now()->subDays(4),
             'sync_state' => SyncState::Synced,
         ]);
-        $payment->supplierInvoices()->attach($invoice->id, ['amount' => $amount]);
+        $payment->supplierInvoices()->attach($invoice->id, ['amount' => $amount, 'source' => 'auto']);
+        $invoice->forceFill(['paid_total' => $amount])->save();
         $this->recordHistory($payment, [PaymentStatus::Pending, PaymentStatus::Confirmed], $this->staff['finance'], now()->subDays(4));
     }
 

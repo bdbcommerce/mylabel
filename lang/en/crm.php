@@ -342,6 +342,12 @@ return [
             'writeoff_rejected' => 'Write-off rejected',
             'payment_linked' => 'Linked as an investor payout',
             'final_settlement_due' => 'Final settlement due now',
+            'approved_anyway' => 'Approved despite mismatches',
+            'edited' => 'Edited',
+            'prepayment_marked' => 'Marked as prepayment',
+            'prepayment_unmarked' => 'Prepayment mark removed',
+            'goods_arrived' => 'Goods arrived: prepayment covered',
+            'goods_mismatch' => 'Goods received don\'t match the invoice',
         ],
         'panel' => [
             'label' => 'Document details and actions',

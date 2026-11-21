@@ -50,7 +50,7 @@ class SaasPricingPageTest extends TestCase
 
         $operator = User::factory()->create()->assignRole('operator');
         Livewire::actingAs($operator)->test(SaasPricing::class, ['product' => $this->vps])->assertForbidden();
-        $this->assertSame(62, Permission::count());
+        $this->assertSame(63, Permission::count());
     }
 
     public function test_products_outside_the_saas_tree_are_not_found(): void

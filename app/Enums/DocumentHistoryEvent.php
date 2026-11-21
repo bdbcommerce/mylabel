@@ -108,6 +108,18 @@ enum DocumentHistoryEvent: string
     // A run-off agreement whose last open item cleared: its final settlement is due today (meta {old, new}).
     case FinalSettlementDue = 'final_settlement_due';
 
+    // Supplier invoices (S13). Reused on the status rows: auto_approved (every check passed, approver null), approved,
+    // self_approved (sole admin), returned (matched → needs_review, "Send back"), reopened (approved → matched).
+    // approved_anyway marks matched → approved past exceptions (U3, meta {checks}); edited = header / lines saved
+    // (meta {fields}); prepayment_marked / _unmarked (U1, comment = reason); goods_arrived = posted receipts now cover a
+    // prepaid invoice, goods_mismatch = they never will (meta {lines}).
+    case ApprovedAnyway = 'approved_anyway';
+    case Edited = 'edited';
+    case PrepaymentMarked = 'prepayment_marked';
+    case PrepaymentUnmarked = 'prepayment_unmarked';
+    case GoodsArrived = 'goods_arrived';
+    case GoodsMismatch = 'goods_mismatch';
+
     public function label(): string
     {
         return __("crm.documents.events.{$this->value}");

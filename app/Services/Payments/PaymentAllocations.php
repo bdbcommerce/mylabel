@@ -13,6 +13,7 @@ use App\Models\ClientInvoice;
 use App\Models\Company;
 use App\Models\Payment;
 use App\Models\PaymentAllocation;
+use App\Models\SupplierInvoice;
 use App\Models\User;
 use App\Services\Documents\DocumentTotals;
 use App\Services\Documents\OfferDocument;
@@ -348,6 +349,14 @@ class PaymentAllocations
     private function removeLocked(Payment $payment, PaymentAllocation $allocation, ?User $actor, string $reason): void
     {
         $allocation->forceFill(['removed_at' => now(), 'removed_by' => $actor?->id, 'removed_reason' => $reason])->save();
+
+        // S13: an outgoing payment's allocation to a supplier invoice; that invoice's paid status is re-derived there.
+        if ($allocation->allocatable_type === (new SupplierInvoice)->getMorphClass()) {
+            $this->removeSupplierLocked($payment, $allocation, $actor, $reason);
+
+            return;
+        }
+
         $invoice = ClientInvoice::query()->whereKey($allocation->allocatable_id)->lockForUpdate()->first();
 
         $this->history->event($payment, $payment->status, DocumentHistoryEvent::AllocationRemoved, $actor, $reason, $actor === null ? StatusChangeSource::OneC : null, [
@@ -360,6 +369,27 @@ class PaymentAllocations
 
             if ($before === $invoice->status) {
                 $this->history->event($invoice, $invoice->status, DocumentHistoryEvent::AllocationRemoved, $actor, $reason, $actor === null ? StatusChangeSource::OneC : null, ['payment' => $payment->number, 'amount' => (float) $allocation->amount]);
+            }
+        }
+
+        self::recountPayment($payment);
+    }
+
+    private function removeSupplierLocked(Payment $payment, PaymentAllocation $allocation, ?User $actor, string $reason): void
+    {
+        $invoice = SupplierInvoice::query()->whereKey($allocation->allocatable_id)->lockForUpdate()->first();
+        $source = $actor === null ? StatusChangeSource::OneC : null;
+
+        $this->history->event($payment, $payment->status, DocumentHistoryEvent::AllocationRemoved, $actor, $reason, $source, [
+            'invoice' => $invoice?->number, 'amount' => (float) $allocation->amount,
+        ]);
+
+        if ($invoice !== null) {
+            $before = $invoice->status;
+            app(SupplierInvoicePayments::class)->rederive($invoice, $actor, ['payment' => $payment->number, 'removed' => (float) $allocation->amount]);
+
+            if ($before === $invoice->status) {
+                $this->history->event($invoice, $invoice->status, DocumentHistoryEvent::AllocationRemoved, $actor, $reason, $source, ['payment' => $payment->number, 'amount' => (float) $allocation->amount]);
             }
         }
 

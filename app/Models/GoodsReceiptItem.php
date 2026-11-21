@@ -89,12 +89,4 @@ class GoodsReceiptItem extends Model
     {
         return $this->hasMany(GoodsReceiptExpenseAllocation::class);
     }
-
-    /**
-     * @return HasMany<SupplierInvoiceItem, $this>
-     */
-    public function supplierInvoiceItems(): HasMany
-    {
-        return $this->hasMany(SupplierInvoiceItem::class);
-    }
 }
