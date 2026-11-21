@@ -121,6 +121,8 @@ return new class extends Migration
             $table->index(['manager_id', 'status']);
             $table->index(['company_id', 'status']);
             $table->index(['status', 'due_date']);
+            // Intake: pages of a Telegram album join the invoice still waiting to be read.
+            $table->index('telegram_media_group_id', 'supplier_invoices_media_group_index');
             $table->index(['sync_state', 'sync_next_attempt_at'], 'supplier_invoices_sync_due_index');
         });
     }

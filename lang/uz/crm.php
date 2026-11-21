@@ -348,6 +348,8 @@ return [
             'prepayment_unmarked' => 'Oldindan toʻlov belgisi olib tashlandi',
             'goods_arrived' => 'Tovar keldi: oldindan toʻlov qoplandi',
             'goods_mismatch' => 'Kelgan tovar hisob-fakturaga mos emas',
+            'parsed' => 'Fayldan oʻqildi',
+            'reparse_requested' => 'Qayta oʻqish soʻraldi',
         ],
         'panel' => [
             'label' => 'Hujjat rekvizitlari va amallar',

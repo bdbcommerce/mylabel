@@ -7,6 +7,7 @@ return [
         'parsing' => 'Reading',
         'parsed' => 'Read',
         'failed' => 'Couldn’t read',
+        'not_invoice' => 'Not an invoice',
     ],
 
     'line_type' => [
@@ -60,6 +61,9 @@ return [
         'product_unlinked' => 'Line :line isn\'t linked to a product',
         'edited_by_person' => 'Values read from the document were changed by hand: finance approves',
         'price_far_below' => 'Line :line: :pct below the PO price: finance approves',
+        'not_invoice' => 'The reader says this document isn’t an invoice',
+        'being_read' => 'Being read from its file: it can’t be approved until the reading ends',
+        'unsure_read' => 'Values not read for sure: :fields — check them',
     ],
 
     'payments' => [
@@ -69,8 +73,28 @@ return [
         ],
     ],
 
+    'intake' => [
+        'read' => 'Read: <b>:number</b>, supplier :supplier — :outcome',
+        'unknown_supplier' => 'not identified',
+        'group_admin' => 'Group admin',
+        'outcome' => [
+            'auto_approved' => 'approved automatically',
+            'waits_approval' => 'waits for approval',
+            'needs_review' => 'needs review',
+            'not_invoice' => 'not an invoice',
+            'duplicate' => 'duplicate of :number',
+            'unreadable' => 'couldn’t read it, needs review',
+        ],
+        'duplicate_file' => 'This file was already received: :number',
+        'unsupported' => 'I can’t read this format. Send a JPG, PNG or PDF.',
+        'too_big' => 'The file is too big (up to 20 MB).',
+        'rate_limited' => 'More than 30 files in an hour. Send the rest later.',
+        'unconfigured' => "Supplier invoice intake is off: TELEGRAM_INVOICE_GROUP_ID isn’t set.\nA file came to the group :title (chat id <code>:chat_id</code>).",
+    ],
     'errors' => [
         'gone' => 'Invoice not found.',
+        'no_file' => 'This invoice has no Telegram file.',
+        'already_reading' => 'The invoice is being read right now.',
         'not_a_supplier' => 'This company isn’t a supplier.',
         'currency' => 'The currency code is 3 Latin letters.',
         'line_type' => 'Line :line: wrong type.',

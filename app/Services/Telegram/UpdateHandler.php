@@ -3,6 +3,7 @@
 namespace App\Services\Telegram;
 
 use App\Models\User;
+use App\Services\SupplierInvoices\InvoiceIntake;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -19,6 +20,7 @@ use Illuminate\Support\Str;
  *   3. Telegram sends the contact; if it's the sender's own number, the phone and chat id are saved on the user.
  *      That phone is what they log in with.
  * - Every other private message on the assistant → AssistantChatHandler (client onboarding).
+ * - Group messages on the login bot: the supplier invoice intake group → InvoiceIntake (S13); other groups ignored.
  */
 class UpdateHandler
 {
@@ -33,6 +35,7 @@ class UpdateHandler
         private BotApi $bot,
         private BusinessUpdateHandler $business,
         private AssistantChatHandler $assistant,
+        private InvoiceIntake $intake,
     ) {}
 
     public static function linkUrlFor(User $user): string
@@ -66,6 +69,15 @@ class UpdateHandler
         $message = $update['message'] ?? null;
 
         if (! is_array($message) || ! isset($message['chat']['id'], $message['from']['id'])) {
+            return;
+        }
+
+        // Groups (S13): the login bot reads supplier invoices from the one intake group and ignores every other group.
+        if (($message['chat']['type'] ?? 'private') !== 'private') {
+            if (TelegramBots::handlesStaffLinking($bot)) {
+                InvoiceIntake::isIntakeMessage($message) ? $this->intake->handle($message) : $this->intake->handleUnconfigured($message);
+            }
+
             return;
         }
 

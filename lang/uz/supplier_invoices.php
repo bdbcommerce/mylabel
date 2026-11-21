@@ -7,6 +7,7 @@ return [
         'parsing' => 'Oʻqilmoqda',
         'parsed' => 'Oʻqildi',
         'failed' => 'Oʻqib boʻlmadi',
+        'not_invoice' => 'Hisob-faktura emas',
     ],
 
     'line_type' => [
@@ -60,6 +61,9 @@ return [
         'product_unlinked' => ':line-qator mahsulotga bogʻlanmagan',
         'edited_by_person' => 'Hujjatdan oʻqilgan qiymatlar qoʻlda oʻzgartirilgan: moliya tasdiqlaydi',
         'price_far_below' => ':line-qator: narx buyurtmadan :pct arzon: moliya tasdiqlaydi',
+        'not_invoice' => 'Oʻquvchi: bu hujjat hisob-faktura emas',
+        'being_read' => 'Fayldan oʻqilmoqda: oʻqish tugaguncha tasdiqlab boʻlmaydi',
+        'unsure_read' => 'Aniq oʻqilmagan qiymatlar: :fields — tekshiring',
     ],
 
     'payments' => [
@@ -69,8 +73,28 @@ return [
         ],
     ],
 
+    'intake' => [
+        'read' => 'Oʻqildi: <b>:number</b>, yetkazib beruvchi :supplier — :outcome',
+        'unknown_supplier' => 'aniqlanmadi',
+        'group_admin' => 'Guruh admini',
+        'outcome' => [
+            'auto_approved' => 'avtomatik tasdiqlandi',
+            'waits_approval' => 'tasdiqlashni kutmoqda',
+            'needs_review' => 'tekshirish kerak',
+            'not_invoice' => 'hisob-faktura emas',
+            'duplicate' => ':number ning takrori',
+            'unreadable' => 'oʻqib boʻlmadi, tekshirish kerak',
+        ],
+        'duplicate_file' => 'Bu fayl allaqachon olingan: :number',
+        'unsupported' => 'Bu formatni oʻqiy olmayman. JPG, PNG yoki PDF yuboring.',
+        'too_big' => 'Fayl juda katta (20 MB gacha).',
+        'rate_limited' => 'Bir soatda 30 tadan ortiq fayl. Keyinroq yuboring.',
+        'unconfigured' => "Yetkazib beruvchi hisob-fakturalarini qabul qilish oʻchiq: TELEGRAM_INVOICE_GROUP_ID sozlanmagan.\nFayl kelgan guruh: :title (chat id <code>:chat_id</code>).",
+    ],
     'errors' => [
         'gone' => 'Hisob-faktura topilmadi.',
+        'no_file' => 'Bu hisob-fakturaning Telegram fayli yoʻq.',
+        'already_reading' => 'Hisob-faktura hozir oʻqilmoqda.',
         'not_a_supplier' => 'Bu kompaniya yetkazib beruvchi emas.',
         'currency' => 'Valyuta kodi 3 ta lotin harfi boʻlishi kerak.',
         'line_type' => ':line-qator turi notoʻgʻri.',

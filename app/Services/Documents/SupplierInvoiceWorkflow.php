@@ -11,6 +11,7 @@ use App\Enums\SupplierInvoiceParseState;
 use App\Enums\SupplierInvoiceRejectReason;
 use App\Enums\SupplierInvoiceSource;
 use App\Enums\SupplierInvoiceStatus;
+use App\Jobs\ParseSupplierInvoice;
 use App\Models\Company;
 use App\Models\DocumentSequence;
 use App\Models\GoodsReceiptExpense;
@@ -125,7 +126,7 @@ class SupplierInvoiceWorkflow
         $lines = $lines === null ? null : $this->lines($lines);
 
         return DB::transaction(function () use ($invoice, $actor, $header, $lines): SupplierInvoice {
-            $row = $this->lockAll($invoice, SupplierInvoice::OPEN_STATUSES, $lines, filled($header['company_id'] ?? null) ? (int) $header['company_id'] : null);
+            $row = $this->lockAll($invoice, SupplierInvoice::OPEN_STATUSES, filled($header['company_id'] ?? null) ? (int) $header['company_id'] : null);
             Gate::forUser($actor)->authorize('update', $row);
             $values = $this->header($header, $row);
             $row->fill($values);
@@ -218,6 +219,150 @@ class SupplierInvoiceWorkflow
             }
 
             return $checks;
+        });
+    }
+
+    /**
+     * Claim a queued invoice for reading (S13 part B): queued → parsing in one conditional update, so only one parse
+     * job ever reads it. A reading left "parsing" for STALE_PARSING_MINUTES (a worker killed mid-way) may be taken
+     * over. False = someone else has it, or it was confirmed / rejected meanwhile.
+     */
+    public function startParsing(SupplierInvoice $invoice): bool
+    {
+        return SupplierInvoice::query()->whereKey($invoice->getKey())
+            ->whereIn('status', array_map(fn (SupplierInvoiceStatus $status): string => $status->value, SupplierInvoice::OPEN_STATUSES))
+            ->where(fn ($query) => $query->where('parse_state', SupplierInvoiceParseState::Queued->value)
+                ->orWhere(fn ($query) => $query->where('parse_state', SupplierInvoiceParseState::Parsing->value)->where('updated_at', '<', now()->subMinutes(self::STALE_PARSING_MINUTES))))
+            ->update(['parse_state' => SupplierInvoiceParseState::Parsing->value, 'updated_at' => now()]) === 1;
+    }
+
+    /**
+     * A reading that has said "parsing" this long is taken to be dead (the job's own timeout is 5 minutes).
+     */
+    public const STALE_PARSING_MINUTES = 10;
+
+    public static function isReadingNow(SupplierInvoice $invoice): bool
+    {
+        return $invoice->parse_state === SupplierInvoiceParseState::Queued
+            || ($invoice->parse_state === SupplierInvoiceParseState::Parsing && $invoice->updated_at?->gt(now()->subMinutes(self::STALE_PARSING_MINUTES)));
+    }
+
+    /**
+     * A read that will be retried (network, rate limit, overload): parsing → queued.
+     */
+    public function requeueParsing(SupplierInvoice $invoice): void
+    {
+        SupplierInvoice::query()->whereKey($invoice->getKey())->where('parse_state', SupplierInvoiceParseState::Parsing->value)
+            ->update(['parse_state' => SupplierInvoiceParseState::Queued->value, 'updated_at' => now()]);
+    }
+
+    /**
+     * Write what the reader got from the file (S13 part B) into an open invoice it is parsing: header, lines, the
+     * validated values (ocr_payload, never the request or response body) and our confidence. This is not a person's
+     * edit (edited_by untouched). $notInvoice: the reader says it isn't an invoice (nothing else is written). Run
+     * evaluate() afterwards. Null = it was confirmed / rejected / re-queued meanwhile (nothing written).
+     *
+     * @param  array<string, mixed>  $header  see header()
+     * @param  list<array<string, mixed>>  $lines  see lines()
+     * @param  array<string, mixed>  $payload
+     *
+     * @throws TransitionNotAllowed when a value doesn't pass the line / header validation
+     */
+    public function applyParsed(SupplierInvoice $invoice, array $header, array $lines, array $payload, float $confidence, bool $notInvoice = false): ?SupplierInvoice
+    {
+        $lines = $notInvoice ? [] : $this->lines($lines);
+        $header = $notInvoice ? [] : $header;
+
+        return DB::transaction(function () use ($invoice, $header, $lines, $payload, $confidence, $notInvoice): ?SupplierInvoice {
+            try {
+                $row = $this->lockAll($invoice, SupplierInvoice::OPEN_STATUSES, filled($header['company_id'] ?? null) ? (int) $header['company_id'] : null);
+            } catch (TransitionNotAllowed) {
+                return null;
+            }
+
+            if ($row->parse_state !== SupplierInvoiceParseState::Parsing) {
+                return null;
+            }
+
+            $row->fill($this->header($header, $row));
+            $row->forceFill([
+                'parse_state' => $notInvoice ? SupplierInvoiceParseState::NotInvoice : SupplierInvoiceParseState::Parsed,
+                'parse_error' => null,
+                'parsed_at' => now(),
+                'ocr_payload' => $payload,
+                'ocr_confidence' => round(max(0, min(100, $confidence)), 2),
+            ]);
+            $this->saveWithDuplicateGuard($row);
+
+            SupplierInvoiceItem::query()->where('supplier_invoice_id', $row->id)->delete();
+            $this->writeLines($row, $lines);
+            $this->storeChecks($row);
+            $this->history->event($row, $row->status, DocumentHistoryEvent::Parsed, null, null, StatusChangeSource::System, array_filter([
+                'confidence' => round($confidence, 2),
+                'lines' => count($lines) ?: null,
+                'not_invoice' => $notInvoice ?: null,
+            ], fn (mixed $value): bool => $value !== null));
+
+            return $row->refresh();
+        });
+    }
+
+    /**
+     * The file couldn't be read (after the retries, or a reply that isn't valid): parse_state failed with a short
+     * reason (no secret, no body). Run evaluate() afterwards; a person reads it, or an admin asks to read it again.
+     */
+    public function markParseFailed(SupplierInvoice $invoice, string $reason): ?SupplierInvoice
+    {
+        return DB::transaction(function () use ($invoice, $reason): ?SupplierInvoice {
+            try {
+                $row = $this->lockAll($invoice, SupplierInvoice::OPEN_STATUSES);
+            } catch (TransitionNotAllowed) {
+                return null;
+            }
+
+            if (! in_array($row->parse_state, [SupplierInvoiceParseState::Queued, SupplierInvoiceParseState::Parsing], true)) {
+                return null;
+            }
+
+            $row->forceFill(['parse_state' => SupplierInvoiceParseState::Failed, 'parse_error' => mb_substr($reason, 0, 500), 'parsed_at' => now()])->save();
+            $this->storeChecks($row);
+
+            return $row;
+        });
+    }
+
+    /**
+     * "Read again" (admin, supplier-invoices.override; $actor null = the artisan command): an open invoice from the
+     * intake group is queued to be read from its file once more. Its read values are replaced by the new reading;
+     * a hand edit still keeps it from automatic approval.
+     *
+     * @throws TransitionNotAllowed|AuthorizationException
+     */
+    public function requestReparse(SupplierInvoice $invoice, ?User $actor): SupplierInvoice
+    {
+        return DB::transaction(function () use ($invoice, $actor): SupplierInvoice {
+            $row = $this->lockAll($invoice, SupplierInvoice::OPEN_STATUSES);
+
+            if ($actor !== null) {
+                Gate::forUser($actor)->authorize('reparse', $row);
+            }
+
+            if ($row->source !== SupplierInvoiceSource::TelegramOcr || ! $row->files()->exists()) {
+                throw new TransitionNotAllowed(__('supplier_invoices.errors.no_file'));
+            }
+
+            if (self::isReadingNow($row)) {
+                throw new TransitionNotAllowed(__('supplier_invoices.errors.already_reading'));
+            }
+
+            $row->forceFill(['parse_state' => SupplierInvoiceParseState::Queued, 'parse_error' => null])->save();
+            // "Being read" now blocks every approval until the new reading is written (or fails).
+            $this->storeChecks($row);
+            $this->history->event($row, $row->status, DocumentHistoryEvent::ReparseRequested, $actor, null, $actor === null ? StatusChangeSource::System : null);
+            // The result shows in the CRM; the group isn't told again.
+            ParseSupplierInvoice::dispatch($row->id, null, false)->afterCommit();
+
+            return $row;
         });
     }
 
@@ -614,30 +759,33 @@ class SupplierInvoiceWorkflow
     }
 
     /**
-     * Lock the POs and PO lines the invoice's lines (and $lines about to be written) point at, then the invoice, and
+     * Lock the supplier's billable POs and their lines, then the invoice, and
      * check its status. The goods receipt order: PO → PO lines → document.
      *
      * @param  list<SupplierInvoiceStatus>  $expected
-     * @param  list<array<string, mixed>>|null  $lines
      */
-    private function lockAll(SupplierInvoice $invoice, array $expected, ?array $lines = null, ?int $newCompanyId = null): SupplierInvoice
+    private function lockAll(SupplierInvoice $invoice, array $expected, ?int $newCompanyId = null): SupplierInvoice
     {
-        // Only ids are read before the locks (what to lock); quantities, links and RNI are read after them.
-        $companyIds = array_values(array_filter([SupplierInvoice::query()->whereKey($invoice->getKey())->value('company_id'), $newCompanyId]));
-        $linkedPoItemIds = SupplierInvoiceItem::query()->where('supplier_invoice_id', $invoice->getKey())->whereNotNull('purchase_order_item_id')->pluck('purchase_order_item_id')
-            ->merge(collect($lines ?? [])->pluck('purchase_order_item_id')->filter());
-        $this->lockPurchaseOrders($companyIds, $linkedPoItemIds->map(fn ($id): int => (int) $id)->unique()->values()->all());
+        // Nothing is read with a plain (snapshot) SELECT before the locks: on MySQL REPEATABLE READ the first plain
+        // read fixes the transaction's read view, so every read up to the last lock is a locking read and the
+        // links, quantities and RNI read afterwards see every commit made before the locks were taken. The supplier
+        // comes from the caller's model; a different one found on the locked row is locked as well.
+        $companyIds = array_values(array_unique(array_filter([$invoice->company_id === null ? null : (int) $invoice->company_id, $newCompanyId])));
+        $this->lockPurchaseOrders($companyIds);
 
         $row = SupplierInvoice::query()->whereKey($invoice->getKey())->lockForUpdate()->first();
-
-        // The supplier changed between the id read and the lock (a concurrent save): lock its POs as well.
-        if ($row !== null && $row->company_id !== null && ! in_array($row->company_id, $companyIds, true)) {
-            $this->lockPurchaseOrders([$row->company_id], []);
-        }
 
         if ($row === null) {
             throw new TransitionNotAllowed(__('supplier_invoices.errors.gone'));
         }
+
+        // The supplier changed since the caller loaded it (a concurrent save): lock its POs as well.
+        if ($row->company_id !== null && ! in_array((int) $row->company_id, $companyIds, true)) {
+            $this->lockPurchaseOrders([(int) $row->company_id]);
+        }
+
+        // No other PO is locked: a line linked to another supplier's PO or to one that isn't billable is a blocking
+        // check (wrong_supplier_po / po_not_open), so nothing can be approved on its quantities anyway.
 
         if (! in_array($row->status, $expected, true)) {
             throw new TransitionNotAllowed(__('crm.documents.errors.wrong_status', ['status' => $row->status->label()]));
@@ -647,26 +795,28 @@ class SupplierInvoiceWorkflow
     }
 
     /**
-     * Lock (id order) every billable PO of the suppliers, plus the POs of already linked lines, then all their lines:
-     * every PO line the matcher may read or link is locked before the invoice (the goods receipt lock order).
+     * Lock (id order) every billable PO of the suppliers, then all their lines: every PO line the matcher may read or
+     * link is locked before the invoice (the goods receipt lock order: PO → PO lines → document).
      *
      * @param  list<int>  $companyIds
-     * @param  list<int>  $poItemIds
+     * @return list<string> the locked PO ids
      */
-    private function lockPurchaseOrders(array $companyIds, array $poItemIds): void
+    private function lockPurchaseOrders(array $companyIds): array
     {
-        $poIds = PurchaseOrder::query()->whereIn('company_id', $companyIds)
-            ->whereIn('status', array_map(fn ($status) => $status->value, SupplierInvoiceMatcher::BILLABLE_PO_STATUSES))
-            ->pluck('id')
-            ->merge($poItemIds === [] ? [] : PurchaseOrderItem::query()->whereKey($poItemIds)->pluck('purchase_order_id'))
-            ->unique()->sort()->values();
-
-        if ($poIds->isEmpty()) {
-            return;
+        if ($companyIds === []) {
+            return [];
         }
 
-        PurchaseOrder::query()->whereKey($poIds)->orderBy('id')->lockForUpdate()->get();
-        PurchaseOrderItem::query()->whereIn('purchase_order_id', $poIds)->orderBy('id')->lockForUpdate()->get();
+        // One locking read finds and locks the POs (id order), then their lines: no snapshot read before the locks.
+        $poIds = PurchaseOrder::query()->whereIn('company_id', $companyIds)
+            ->whereIn('status', array_map(fn ($status) => $status->value, SupplierInvoiceMatcher::BILLABLE_PO_STATUSES))
+            ->orderBy('id')->lockForUpdate()->pluck('id')->all();
+
+        if ($poIds !== []) {
+            PurchaseOrderItem::query()->whereIn('purchase_order_id', $poIds)->orderBy('id')->lockForUpdate()->get();
+        }
+
+        return $poIds;
     }
 
     /**

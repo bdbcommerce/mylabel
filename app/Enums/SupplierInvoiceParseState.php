@@ -11,6 +11,8 @@ enum SupplierInvoiceParseState: string
     case Parsing = 'parsing';
     case Parsed = 'parsed';
     case Failed = 'failed';
+    // Read, but the model says the file isn't an invoice (a person rejects it or re-reads it).
+    case NotInvoice = 'not_invoice';
 
     public function label(): string
     {

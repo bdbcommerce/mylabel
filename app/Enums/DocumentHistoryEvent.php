@@ -119,6 +119,9 @@ enum DocumentHistoryEvent: string
     case PrepaymentUnmarked = 'prepayment_unmarked';
     case GoodsArrived = 'goods_arrived';
     case GoodsMismatch = 'goods_mismatch';
+    // S13 part B: the reader filled the invoice from its file (meta {confidence, pages}); an admin asked to read it again.
+    case Parsed = 'parsed';
+    case ReparseRequested = 'reparse_requested';
 
     public function label(): string
     {

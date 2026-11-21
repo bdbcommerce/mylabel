@@ -7,6 +7,7 @@ return [
         'parsing' => 'Распознаётся',
         'parsed' => 'Распознан',
         'failed' => 'Не удалось распознать',
+        'not_invoice' => 'Не счёт',
     ],
 
     'line_type' => [
@@ -60,6 +61,9 @@ return [
         'product_unlinked' => 'Строка :line не привязана к товару',
         'edited_by_person' => 'Распознанные значения изменены вручную: одобряет финансист',
         'price_far_below' => 'Строка :line: цена ниже заказа на :pct: одобряет финансист',
+        'not_invoice' => 'Распознавание: документ не является счётом',
+        'being_read' => 'Распознаётся из файла: до окончания нельзя утвердить',
+        'unsure_read' => 'Значения распознаны неуверенно: :fields — проверьте',
     ],
 
     'payments' => [
@@ -69,8 +73,28 @@ return [
         ],
     ],
 
+    'intake' => [
+        'read' => 'Прочитан: <b>:number</b>, поставщик :supplier — :outcome',
+        'unknown_supplier' => 'не определён',
+        'group_admin' => 'Админ группы',
+        'outcome' => [
+            'auto_approved' => 'утверждён автоматически',
+            'waits_approval' => 'ждёт утверждения',
+            'needs_review' => 'нужна проверка',
+            'not_invoice' => 'это не счёт',
+            'duplicate' => 'дубликат :number',
+            'unreadable' => 'не удалось прочитать, нужна проверка',
+        ],
+        'duplicate_file' => 'Этот файл уже получен: :number',
+        'unsupported' => 'Этот формат не читаю. Пришлите JPG, PNG или PDF.',
+        'too_big' => 'Файл слишком большой (до 20 МБ).',
+        'rate_limited' => 'Больше 30 файлов за час. Пришлите позже.',
+        'unconfigured' => "Приём счетов поставщиков выключен: TELEGRAM_INVOICE_GROUP_ID не задан.\nФайл пришёл в группу: :title (chat id <code>:chat_id</code>).",
+    ],
     'errors' => [
         'gone' => 'Счёт не найден.',
+        'no_file' => 'У этого счёта нет файла в Telegram.',
+        'already_reading' => 'Счёт сейчас распознаётся.',
         'not_a_supplier' => 'Эта компания не поставщик.',
         'currency' => 'Код валюты — 3 латинские буквы.',
         'line_type' => 'Строка :line: неверный тип.',

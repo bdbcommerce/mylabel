@@ -15,6 +15,11 @@ enum SupplierInvoiceCheck: string
 {
     // Header / data checks.
     case ParseFailed = 'parse_failed';
+    case NotInvoice = 'not_invoice';
+    // Queued or being read from its file: nothing (automatic or a person) approves it until the reading ends.
+    case BeingRead = 'being_read';
+    // The reader marked a value it couldn't read for sure: a person confirms (never automatic, nothing blocked).
+    case UnsureRead = 'unsure_read';
     case UnknownSupplier = 'unknown_supplier';
     case SupplierNotSupplier = 'supplier_not_supplier';
     case MissingNumber = 'missing_number';
@@ -46,7 +51,7 @@ enum SupplierInvoiceCheck: string
     public function blocking(): bool
     {
         return in_array($this, [
-            self::UnknownSupplier, self::SupplierNotSupplier, self::MissingNumber, self::MissingDate, self::NoLines,
+            self::NotInvoice, self::BeingRead, self::UnknownSupplier, self::SupplierNotSupplier, self::MissingNumber, self::MissingDate, self::NoLines,
             self::ForeignCurrency, self::Duplicate, self::TotalsMismatch, self::ProductUnlinked, self::LineUnlinked, self::WrongSupplierPo,
             self::PoNotOpen,
         ], true);

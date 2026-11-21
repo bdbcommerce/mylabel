@@ -88,6 +88,15 @@ class SupplierInvoicePolicy
         };
     }
 
+    /**
+     * "Read again" from the Telegram file (S13 part B): admin only (supplier-invoices.override, the admin-only invoice
+     * permission), open invoices only.
+     */
+    public function reparse(User $user, SupplierInvoice $invoice): bool
+    {
+        return $invoice->isOpen() && $user->can('supplier-invoices.override');
+    }
+
     private function notPreparer(User $user, SupplierInvoice $invoice): bool
     {
         return ! $invoice->isPreparedBy($user) || PriceAgreementPolicy::isSoleAdmin($user);

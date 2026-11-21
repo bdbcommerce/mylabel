@@ -180,6 +180,20 @@ class SupplierInvoiceMatcher
             $add(SupplierInvoiceCheck::ParseFailed);
         }
 
+        if (in_array($invoice->parse_state, [SupplierInvoiceParseState::Queued, SupplierInvoiceParseState::Parsing], true)) {
+            $add(SupplierInvoiceCheck::BeingRead);
+        }
+
+        if ($invoice->parse_state === SupplierInvoiceParseState::NotInvoice) {
+            $add(SupplierInvoiceCheck::NotInvoice);
+        }
+
+        $unsure = array_values(array_filter((array) ($invoice->ocr_payload['unsure'] ?? []), 'is_string'));
+
+        if ($unsure !== [] && $invoice->parse_state === SupplierInvoiceParseState::Parsed) {
+            $add(SupplierInvoiceCheck::UnsureRead, ['fields' => implode(', ', array_slice($unsure, 0, 10))]);
+        }
+
         $company = $invoice->company;
 
         if ($company === null) {

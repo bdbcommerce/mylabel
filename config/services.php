@@ -54,6 +54,20 @@ return [
 
         // Mini App initData older than this many seconds (auth_date) is refused.
         'init_data_ttl' => (int) env('TELEGRAM_INIT_DATA_TTL', 86400),
+
+        // S13: the one Telegram group (chat id, e.g. -1001234567890) whose photos / PDFs the login bot takes as supplier
+        // invoices. The group message is the archive (only ids are stored). Empty = intake off (admins told once).
+        'invoice_group_id' => env('TELEGRAM_INVOICE_GROUP_ID'),
+    ],
+
+    /*
+    | Claude (Anthropic Messages API) reads supplier invoice photos / PDFs (S13, App\Services\SupplierInvoices\InvoiceParser).
+    | The key lives only here (.env): never stored, shown or logged.
+    */
+    'anthropic' => [
+        'api_key' => env('ANTHROPIC_API_KEY'),
+        'invoice_model' => env('ANTHROPIC_INVOICE_MODEL', 'claude-sonnet-5-5'),
+        'timeout' => (int) env('ANTHROPIC_TIMEOUT', 180),
     ],
 
     /*

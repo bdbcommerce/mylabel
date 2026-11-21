@@ -348,6 +348,8 @@ return [
             'prepayment_unmarked' => 'Prepayment mark removed',
             'goods_arrived' => 'Goods arrived: prepayment covered',
             'goods_mismatch' => 'Goods received don\'t match the invoice',
+            'parsed' => 'Read from the file',
+            'reparse_requested' => 'Asked to read it again',
         ],
         'panel' => [
             'label' => 'Document details and actions',

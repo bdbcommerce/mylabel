@@ -76,6 +76,33 @@ class BotApi
     }
 
     /**
+     * Reply to a message in a chat (a group): shown as a reply to $messageId, still sent if that message is gone.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function replyTo(int $chatId, int $messageId, string $text): ?array
+    {
+        $payload = [
+            'chat_id' => $chatId,
+            'text' => $text,
+            'parse_mode' => 'HTML',
+            'reply_parameters' => ['message_id' => $messageId, 'allow_sending_without_reply' => true],
+        ];
+
+        if (blank($this->token)) {
+            $this->failUnlessLocal();
+
+            Log::info('[telegram:dry-run] sendMessage', $payload);
+
+            return null;
+        }
+
+        $result = $this->call('sendMessage', $payload)['result'] ?? null;
+
+        return is_array($result) ? $result : null;
+    }
+
+    /**
      * Telegram's BusinessConnection object, or null when Telegram doesn't know the id.
      *
      * @return array<string, mixed>|null
