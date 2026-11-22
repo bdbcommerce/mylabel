@@ -2,7 +2,9 @@
 
 namespace App\Services\Telegram;
 
+use App\Enums\EDocumentStatus;
 use App\Models\CompanyRegistration;
+use App\Models\EDocument;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Payment;
@@ -64,6 +66,11 @@ class NavBadges
             $badges['payments'] = Payment::query()->queue()->count();
             // Amber when an unknown payer or a negative credit waits (spec §2); read by the layout as "payments:warn".
             $badges['payments:warn'] = (int) Payment::query()->where(fn ($query) => $query->unknownPayer()->orWhere('review_flag', 'negative_credit'))->exists();
+        }
+
+        // E-documents no host was found for (S13b review §3): admin, finance link them by hand.
+        if ($user->can('e-documents.view')) {
+            $badges['e-documents'] = EDocument::query()->unmatched()->where('status', '!=', EDocumentStatus::Cancelled)->count();
         }
 
         // Price agreements waiting for activation (S8 Q6): only for those who activate them (admins).

@@ -133,6 +133,7 @@ return [
             'no_courier' => 'No courier',
             'today' => 'Today',
             '1c_problem' => '1C problem',
+            'e_rejected' => 'E-document rejected',
         ],
         'list' => [
             'search' => 'Search by number, order, client, tracking',

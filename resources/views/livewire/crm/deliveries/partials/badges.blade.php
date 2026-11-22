@@ -18,3 +18,7 @@
         <x-crm.badge tone="warn" data-courier-no-access>{{ __('deliveries.ui.courier_no_access') }}</x-crm.badge>
     @endif
 @endunless
+{{-- S13b: e-document state per type, staff only (couriers see nothing); never money. --}}
+@unless ($courier)
+    <x-crm.e-document-badges :documents="\App\Services\EDocuments\EDocumentDisplay::current($delivery)" />
+@endunless

@@ -21,3 +21,7 @@
 @if ($order->credit_override_at && auth()->user()?->hasAnyRole(['admin', 'finance']))
     <x-crm.badge tone="warn" data-over-credit>{{ __('credit.override.badge') }}</x-crm.badge>
 @endif
+{{-- S13b: worst state of the e-documents of the order's deliveries and invoices, with counts. --}}
+@if ($order->status !== \App\Enums\OrderStatus::New)
+    <x-crm.e-document-order-badge :summary="\App\Services\EDocuments\EDocumentDisplay::orderSummary($order)" />
+@endif

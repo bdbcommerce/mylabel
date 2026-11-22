@@ -51,6 +51,12 @@
             </div>
         @endif
 
+        @if ($annul = \App\Services\EDocuments\EDocumentDisplay::annulReminderFor($invoice))
+            <div class="rounded-[11px] border border-amber-200 bg-warn-bg px-4 py-3 text-sm text-warn-fg" role="note" data-annul-e-document-banner>
+                <b>{{ __('e_documents.annul.title') }}</b> {{ __('e_documents.annul.body_'.$annul->status->value, ['type' => $annul->type->label(), 'number' => $annul->number]) }}
+            </div>
+        @endif
+
         <section class="overflow-hidden rounded-[14px] border border-line bg-white">
             <div class="flex flex-wrap items-center gap-2 border-b border-line px-4 py-4 sm:px-4.5">
                 <h2 class="text-[15px] font-bold">{{ __('crm.documents.lines') }}</h2>

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\ClientInvoiceStatus;
 use App\Enums\DeliveryStatus;
+use App\Enums\EDocumentStatus;
 use App\Enums\GoodsReceiptRejectReason;
 use App\Enums\LeadKind;
 use App\Enums\OfferStatus;
@@ -23,6 +24,7 @@ use App\Models\ClientInvoiceItem;
 use App\Models\Company;
 use App\Models\Delivery;
 use App\Models\DocumentSequence;
+use App\Models\EDocument;
 use App\Models\Equipment;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptExpense;
@@ -56,6 +58,7 @@ use App\Services\Payments\CreditPosition;
 use App\Services\Pricing\SaasCalculator;
 use App\Services\Shop\ProductSpecs;
 use Database\Seeders\DevStaffSeeder;
+use Database\Seeders\EDocumentSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\SampleDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -72,6 +75,16 @@ class SampleDataSeederTest extends TestCase
         $this->seed([RolePermissionSeeder::class, DevStaffSeeder::class]);
         User::factory()->create()->assignRole('admin');
         $this->seed(SampleDataSeeder::class);
+    }
+
+    public function test_the_e_document_demo_data_links_to_seeded_deliveries(): void
+    {
+        $this->seed(EDocumentSeeder::class);
+
+        $this->assertEqualsCanonicalizing(EDocumentStatus::cases(), EDocument::pluck('status')->unique()->values()->all());
+        $this->assertGreaterThan(0, EDocument::query()->where('linkable_type', 'delivery')->where('is_current', true)->count());
+        $this->assertGreaterThan(0, EDocument::query()->unmatched()->count());
+        $this->assertGreaterThan(0, EDocument::query()->trackingStopped()->count());
     }
 
     public function test_it_covers_every_offer_order_and_delivery_status(): void

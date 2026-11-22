@@ -34,7 +34,7 @@ class Index extends Component
     use DeliveryPanelActions;
     use WithPagination;
 
-    public const FILTERS = ['no_courier', 'today', '1c_problem'];
+    public const FILTERS = ['no_courier', 'today', '1c_problem', 'e_rejected'];
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -122,7 +122,7 @@ class Index extends Component
 
         return Delivery::query()
             ->visibleTo(auth()->user())
-            ->with(['order:id,number', 'company:id,legal_name,short_name,tax_id', 'courier'])
+            ->with(['order:id,number', 'company:id,legal_name,short_name,tax_id', 'courier', 'currentEDocuments'])
             ->when(SearchTerm::isLongEnough($search), fn (Builder $query) => SearchTerm::apply($query, $search, fn (Builder $query, string $term) => $query->where(fn (Builder $query) => $query
                 ->where('number', 'like', "%{$term}%")
                 ->orWhere(fn (Builder $query) => SearchTerm::like($query, 'tracking_no', $term))
@@ -132,6 +132,7 @@ class Index extends Component
             ->when($this->filter === 'no_courier', fn (Builder $query) => self::withoutCourier($query))
             ->when($this->filter === 'today', fn (Builder $query) => $query->where('status', DeliveryStatus::Pending)->where('planned_at', '<', today()->addDay()))
             ->when($this->filter === '1c_problem', fn (Builder $query) => $query->oneCProblem())
+            ->when($this->filter === 'e_rejected', fn (Builder $query) => $query->withRejectedEDocument())
             ->orderByRaw('case when planned_at is null then 1 else 0 end')
             ->orderBy('planned_at')
             ->latest()
@@ -181,6 +182,7 @@ class Index extends Component
             'no_courier' => $base()->tap(fn (Builder $query) => self::withoutCourier($query))->count(),
             'today' => $base()->where('status', DeliveryStatus::Pending)->where('planned_at', '<', today()->addDay())->count(),
             '1c_problem' => $base()->oneCProblem()->count(),
+            'e_rejected' => $base()->withRejectedEDocument()->count(),
         ];
     }
 

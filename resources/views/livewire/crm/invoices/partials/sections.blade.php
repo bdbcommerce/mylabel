@@ -166,6 +166,10 @@
     </div>
 </x-crm.panel-section>
 
+@unless ($invoice->isDraft())
+    @include('livewire.crm.e-documents.partials.host-section', ['host' => $invoice, 'quick' => $quick])
+@endunless
+
 <x-crm.panel-section name="invoice-1c" title="1C">
     <div class="flex flex-wrap items-center gap-1.5 px-4 pt-1 pb-4 text-sm sm:px-4.5 sm:text-[13px]" data-detail="1c">
         @if ($invoice->isDraft())

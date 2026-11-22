@@ -47,6 +47,7 @@ return [
             'supplier-invoices' => ':count supplier invoice waiting for you|:count supplier invoices waiting for you',
             'orders' => '{1} :count order waits for credit approval|[2,*] :count orders wait for credit approval',
             'investments' => '{1} :count action waiting for you|[2,*] :count actions waiting for you',
+            'e-documents' => '{1} :count unmatched e-document|[2,*] :count unmatched e-documents',
         ],
         'groups' => [
             'overview' => 'Overview',
@@ -81,6 +82,7 @@ return [
         'invoices' => 'Client Invoicing',
         'refunds' => 'Refunds',
         'investments' => 'Investments',
+        'e-documents' => 'E-documents',
         'website-banners' => 'Banners',
         'website-posts' => 'Posts',
         'website-pages' => 'Pages',
@@ -352,6 +354,11 @@ return [
             'goods_mismatch' => 'Goods received don\'t match the invoice',
             'parsed' => 'Read from the file',
             'reparse_requested' => 'Asked to read it again',
+            'e_doc_matched' => 'Matched automatically',
+            'e_doc_linked' => 'E-document linked',
+            'e_doc_unlinked' => 'E-document unlinked',
+            'e_doc_tracking_stopped' => 'Tracking stopped (60 days)',
+            'e_doc_superseded' => 'Replaced by a corrected document',
         ],
         'panel' => [
             'label' => 'Document details and actions',

@@ -47,6 +47,7 @@ return [
             'supplier-invoices' => ':count ta hisob-faktura sizni kutmoqda',
             'orders' => ':count ta buyurtma kredit tasdigʻini kutmoqda',
             'investments' => 'sizni kutayotgan :count ta amal',
+            'e-documents' => ':count ta bogʻlanmagan e-hujjat',
         ],
         'groups' => [
             'overview' => 'Umumiy',
@@ -81,6 +82,7 @@ return [
         'invoices' => 'Mijozlarga hisob-fakturalar',
         'refunds' => 'Qaytarishlar',
         'investments' => 'Investitsiyalar',
+        'e-documents' => 'E-hujjatlar',
         'website-banners' => 'Bannerlar',
         'website-posts' => 'Nashrlar',
         'website-pages' => 'Sahifalar',
@@ -352,6 +354,11 @@ return [
             'goods_mismatch' => 'Kelgan tovar hisob-fakturaga mos emas',
             'parsed' => 'Fayldan oʻqildi',
             'reparse_requested' => 'Qayta oʻqish soʻraldi',
+            'e_doc_matched' => 'Avtomatik bogʻlandi',
+            'e_doc_linked' => 'E-hujjat bogʻlandi',
+            'e_doc_unlinked' => 'E-hujjat bogʻlanishi olib tashlandi',
+            'e_doc_tracking_stopped' => 'Kuzatish toʻxtatildi (60 kun)',
+            'e_doc_superseded' => 'Tuzatilgan hujjat bilan almashtirildi',
         ],
         'panel' => [
             'label' => 'Hujjat rekvizitlari va amallar',

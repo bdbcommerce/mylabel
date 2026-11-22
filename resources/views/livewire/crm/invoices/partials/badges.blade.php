@@ -6,3 +6,5 @@
 @if (! $invoice->isDraft() && $invoice->sync_state !== null && ! $invoice->needsManualOneCCancel())
     <x-crm.sync-badge :state="$invoice->sync_state" :awaiting-delivery="$invoice->awaitsDeliveryInOneC()" :awaiting-order="$invoice->awaitsOrderInOneC()" />
 @endif
+{{-- S13b: the current e-document per type (the delivery's wins on its invoice). --}}
+<x-crm.e-document-badges :documents="\App\Services\EDocuments\EDocumentDisplay::current($invoice)" />

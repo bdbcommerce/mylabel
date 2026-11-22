@@ -134,6 +134,21 @@
     @include('livewire.crm.orders.partials.invoices', ['order' => $order])
 @endif
 
+{{-- S13b review §8: each current e-document of the order's deliveries and invoices (status only, no money). --}}
+@if ($order->status !== $statusEnum::New && ($eSummary = \App\Services\EDocuments\EDocumentDisplay::orderSummary($order)))
+    <x-crm.panel-section name="order-e-documents" :title="__('e_documents.sections.panel')">
+        <ul class="flex flex-col gap-1.5 px-4 pt-1 pb-4 text-sm sm:px-4.5 sm:text-[13px]" data-order-e-documents>
+            @foreach ($eSummary['items'] as $item)
+                <li class="flex flex-wrap items-center gap-1.5" wire:key="order-edoc-{{ $item['document']->id }}">
+                    <span class="font-mono font-semibold">{{ $item['host'] }}</span>
+                    <x-crm.badge :tone="\App\Services\EDocuments\EDocumentDisplay::tone($item['document'])">{{ \App\Services\EDocuments\EDocumentDisplay::badgeText($item['document']) }}</x-crm.badge>
+                </li>
+            @endforeach
+        </ul>
+        <p class="-mt-2 px-4 pb-4 text-[12.5px] text-ink-soft sm:px-4.5">{{ __('e_documents.order.found_hint') }}</p>
+    </x-crm.panel-section>
+@endif
+
 <x-crm.panel-section name="totals" :title="__('crm.documents.panel.totals')">
     <x-crm.document-totals :document="$order" :items="$order->items" class="px-4 pt-1 pb-4 sm:px-4.5" />
 </x-crm.panel-section>

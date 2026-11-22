@@ -8,11 +8,24 @@
 @php($quick = $quick ?? false)
 @php($suffix = $quick ? 'q' : 'p')
 @php($cancelRefusal = auth()->user()->can('cancel', $invoice) ? \App\Services\Documents\InvoiceWorkflow::allocationRefusal($invoice) : null)
+{{-- S13b Q8: a signed (or still waiting) e-faktura never blocks Cancel; the dialog warns and names the annul step. --}}
+@php($eFaktura = auth()->user()->can('cancel', $invoice) ? \App\Services\EDocuments\EDocumentDisplay::signedFakturaFor($invoice) : null)
+@php($cancelNote = collect([
+    $eFaktura ? __('e_documents.cancel_warning.'.$eFaktura->status->value, ['type' => $eFaktura->type->label(), 'number' => $eFaktura->number]) : null,
+    filled($invoice->external_1c_id) ? __('invoices.one_c.cancel_by_hand_note') : null,
+])->filter()->implode(' '))
 
 @if ($invoice->needsManualOneCCancel())
     <div class="rounded-[11px] border border-amber-200 bg-warn-bg px-3 py-2.5 text-[13px] text-warn-fg" role="note" data-cancel-in-1c>
         <p class="font-semibold">{{ __('invoices.one_c.cancel_by_hand_title') }}</p>
         <p class="mt-0.5">{{ __('invoices.one_c.cancel_by_hand_body', ['number' => $invoice->external_1c_number ?? $invoice->number]) }}</p>
+    </div>
+@endif
+
+@if ($annul = \App\Services\EDocuments\EDocumentDisplay::annulReminderFor($invoice))
+    <div class="rounded-[11px] border border-amber-200 bg-warn-bg px-3 py-2.5 text-[13px] text-warn-fg" role="note" data-annul-e-document>
+        <p class="font-semibold">{{ __('e_documents.annul.title') }}</p>
+        <p class="mt-0.5">{{ __('e_documents.annul.body_'.$annul->status->value, ['type' => $annul->type->label(), 'number' => $annul->number]) }}</p>
     </div>
 @endif
 
@@ -53,7 +66,7 @@
                                 wire-action="cancelInvoice"
                                 :confirm-title="__('invoices.cancel.title', ['number' => $invoice->number])"
                                 :confirm-body="__('invoices.cancel.body', ['basis' => $invoice->delivery?->number ?? __('invoices.basis.services')])"
-                                :confirm-note="filled($invoice->external_1c_id) ? __('invoices.one_c.cancel_by_hand_note') : null"
+                                :confirm-note="$cancelNote !== '' ? $cancelNote : null"
                                 :confirm-label="__('invoices.cancel.confirm')"
                                 :confirm-busy="__('crm.confirm.working')"
                                 confirm-reason="required" :confirm-reason-label="__('invoices.cancel.reason')" />

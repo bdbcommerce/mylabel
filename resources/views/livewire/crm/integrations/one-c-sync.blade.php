@@ -110,4 +110,64 @@
             @endforeach
         </ul>
     </div>
+
+    {{-- S13b: the read-only e-document poll (Didox / Hippo / Soliq), one line of its own. --}}
+    @php($eConfigured = $eDocumentDrivers->withCredentials() !== [])
+    @php($eRun = $this->eDocumentRun)
+    <h2 class="mt-6 mb-2 text-[15px] font-bold">{{ __('e_documents.sync.heading') }}</h2>
+    <div class="@container overflow-hidden rounded-[14px] border border-line bg-white">
+        <div class="flex flex-col gap-3 px-4 py-3.5 @3xl:flex-row @3xl:items-center sm:px-4.5" data-sync-line="e_documents">
+            <div class="min-w-0 flex-1 @3xl:max-w-[34%]">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-semibold">{{ __('e_documents.sync.label') }}</span>
+                    <span class="rounded-full bg-muted-bg px-2 py-0.5 text-[11.5px] font-bold whitespace-nowrap text-muted-fg" data-e-direction>{{ __('e_documents.sync.direction') }}</span>
+                </div>
+                <div class="mt-0.5 text-[12.5px] text-ink-soft">{{ __('e_documents.sync.hint') }}</div>
+                @if ($eDocumentDrivers->listed() !== [])
+                    <div class="mt-1 flex flex-wrap gap-1" data-e-operators>
+                        @foreach ($eDocumentDrivers->listed() as $driver)
+                            @php($problems = $driver->mappingProblems())
+                            <x-crm.badge :tone="! $driver->isConfigured() ? 'muted' : ($problems === [] ? 'ok' : 'warn')" data-e-operator="{{ $driver->operator() }}">{{ $driver->label() }}@unless ($driver->isConfigured()) · {{ __('crm.sync.not_configured') }}@endunless</x-crm.badge>
+                        @endforeach
+                    </div>
+                    @foreach ($eDocumentDrivers->listed() as $driver)
+                        @if ($driver->mappingProblems() !== [])
+                            <p class="mt-1 text-[12.5px] break-words text-warn-fg" role="alert" data-e-mapping-problem="{{ $driver->operator() }}">{{ __('e_documents.mapping.incomplete', ['operator' => $driver->label(), 'problems' => implode('; ', $driver->mappingProblems())]) }}</p>
+                        @endif
+                    @endforeach
+                @endif
+            </div>
+            <div class="min-w-0 flex-1 text-[13px]">
+                @if ($eRun === null)
+                    <span class="text-ink-soft">{{ __('crm.sync.never_run') }}</span>
+                @else
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        @if ($eRun->status === \App\Enums\IntegrationLogStatus::Pending)
+                            <x-crm.badge tone="info">{{ __('crm.sync.result.running') }}</x-crm.badge>
+                        @elseif ($eRun->status === \App\Enums\IntegrationLogStatus::Success)
+                            <x-crm.badge :tone="$eRun->records_failed > 0 || $eRun->error ? 'warn' : 'ok'">{{ $eRun->records_failed > 0 || $eRun->error ? __('crm.sync.result.partial') : __('crm.sync.result.ok') }}</x-crm.badge>
+                        @else
+                            <x-crm.badge tone="bad">{{ __('crm.sync.result.error') }}</x-crm.badge>
+                        @endif
+                        <time class="text-ink-soft tabular-nums" datetime="{{ $eRun->started_at?->toIso8601String() }}">{{ ($eRun->started_at ?? $eRun->created_at)->timezone(config('app.timezone'))->translatedFormat('j M Y, H:i') }}</time>
+                        @if ($eRun->trigger)<span class="text-ink-soft">· {{ $eRun->trigger->label() }}@if ($eRun->triggeredBy) ({{ $eRun->triggeredBy->name }})@endif</span>@endif
+                    </div>
+                    <div class="mt-1 text-ink-soft tabular-nums" data-sync-counts>{{ __('crm.sync.counts', ['created' => $eRun->records_created, 'updated' => $eRun->records_updated, 'failed' => $eRun->records_failed]) }}</div>
+                    @if ($eRun->error)<p class="mt-1 line-clamp-2 break-words text-warn-fg" title="{{ $eRun->error }}">{{ $eRun->error }}</p>@endif
+                @endif
+            </div>
+            <div class="flex flex-none flex-col items-stretch gap-1 @3xl:w-44 @3xl:items-end">
+                @unless ($eConfigured)
+                    <x-crm.badge tone="muted" class="self-start @3xl:self-end" data-e-not-configured>{{ __('crm.sync.not_configured') }}</x-crm.badge>
+                @endunless
+                @if ($canRun && $eConfigured)
+                    <button type="button" data-sync-now="e_documents"
+                            x-on:click="$store.confirm.ask({ title: {{ \Illuminate\Support\Js::from(__('crm.sync.confirm.title', ['type' => __('e_documents.sync.label')])) }}, body: {{ \Illuminate\Support\Js::from(__('crm.sync.confirm.body')) }}, confirm: {{ \Illuminate\Support\Js::from(__('crm.sync.sync_now')) }}, busy: {{ \Illuminate\Support\Js::from(__('crm.sync.confirm.busy')) }}, action: () => $wire.syncEDocumentsNow() })"
+                            class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[9px] border border-line bg-white px-3 text-sm font-semibold hover:bg-muted-bg sm:min-h-9 sm:text-[13px]">
+                        <x-crm.icon name="sync" :size="15" /> {{ __('crm.sync.sync_now') }}
+                    </button>
+                @endif
+            </div>
+        </div>
+    </div>
 </div>

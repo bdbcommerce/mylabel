@@ -145,6 +145,7 @@ class AppServiceProvider extends ServiceProvider
             'payment' => Models\Payment::class,
             'payment_allocation' => Models\PaymentAllocation::class,
             'refund' => Models\Refund::class,
+            'e_document' => Models\EDocument::class,
             'investment_agreement' => Models\InvestmentAgreement::class,
             'investment_contribution' => Models\InvestmentContribution::class,
             'investment_settlement' => Models\InvestmentSettlement::class,

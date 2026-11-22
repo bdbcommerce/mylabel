@@ -2,12 +2,14 @@
 
 namespace App\Livewire\Crm\Deliveries;
 
+use App\Livewire\Crm\Concerns\ChecksEDocuments;
 use App\Livewire\Crm\Concerns\CreatesClientInvoices;
 use App\Livewire\Crm\Deliveries\Concerns\DeliveryPanelActions;
 use App\Models\Delivery;
 use App\Services\Documents\DeliveryWorkflow;
 use App\Services\Documents\TransitionNotAllowed;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -23,6 +25,7 @@ use Livewire\WithFileUploads;
 #[Layout('layouts::crm')]
 class Show extends Component
 {
+    use ChecksEDocuments;
     use CreatesClientInvoices;
     use DeliveryPanelActions;
     use WithFileUploads;
@@ -45,6 +48,11 @@ class Show extends Component
     }
 
     protected function panelDelivery(): ?Delivery
+    {
+        return $this->delivery;
+    }
+
+    protected function eDocumentHost(): ?Model
     {
         return $this->delivery;
     }

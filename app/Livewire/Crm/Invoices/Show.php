@@ -3,6 +3,7 @@
 namespace App\Livewire\Crm\Invoices;
 
 use App\Enums\ClientInvoiceStatus;
+use App\Livewire\Crm\Concerns\ChecksEDocuments;
 use App\Livewire\Crm\Invoices\Concerns\InvoicePanelActions;
 use App\Models\ClientInvoice;
 use App\Models\OrderItem;
@@ -11,6 +12,7 @@ use App\Services\Documents\InvoiceBilling;
 use App\Services\Documents\InvoiceWorkflow;
 use App\Services\Documents\TransitionNotAllowed;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -26,6 +28,7 @@ use Livewire\Component;
 #[Layout('layouts::crm')]
 class Show extends Component
 {
+    use ChecksEDocuments;
     use InvoicePanelActions;
 
     public const RELATIONS = [
@@ -51,6 +54,11 @@ class Show extends Component
     }
 
     protected function panelInvoice(): ?ClientInvoice
+    {
+        return $this->invoice;
+    }
+
+    protected function eDocumentHost(): ?Model
     {
         return $this->invoice;
     }

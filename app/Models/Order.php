@@ -160,6 +160,19 @@ class Order extends Model
     }
 
     /**
+     * S13b "Rejected" filter: a current e-document of one of the order's deliveries or invoices was rejected.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function eDocumentRejected(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->whereIn($query->qualifyColumn('id'), Delivery::query()->whereIn('id', Delivery::rejectedEDocumentHostIds())->select('order_id'))
+            ->orWhereIn($query->qualifyColumn('id'), ClientInvoice::query()->eDocumentRejected()->select('order_id')));
+    }
+
+    /**
      * Accepted orders with at least one completed delivery: "Partly delivered n/m" and its list filter (S10 F2).
      *
      * @param  Builder<self>  $query

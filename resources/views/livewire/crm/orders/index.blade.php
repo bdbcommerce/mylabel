@@ -39,6 +39,7 @@
                 <option value="{{ $partlyFilter }}">{{ __('deliveries.ui.order.chip') }}</option>
                 <option value="{{ $backorderFilter }}">{{ __('orders.list.backorder') }}</option>
                 <option value="{{ $problemFilter }}">{{ __('orders.list.one_c_problem') }}</option>
+                <option value="{{ $eRejectedFilter }}">{{ __('e_documents.filter.rejected') }}</option>
                 @foreach ($creditChips as $value => $label)
                     <option value="{{ $value }}">{{ $label }}</option>
                 @endforeach
@@ -54,6 +55,7 @@
                 <button type="button" wire:click="filterByStatus('{{ $partlyFilter }}')" wire:key="status-chip-partly" class="{{ $chipClass($status === $partlyFilter) }}" aria-pressed="{{ $status === $partlyFilter ? 'true' : 'false' }}" data-chip="partly-delivered">{{ __('deliveries.ui.order.chip') }}</button>
                 <button type="button" wire:click="filterByStatus('{{ $backorderFilter }}')" wire:key="status-chip-backorder" class="{{ $chipClass($status === $backorderFilter, true) }}" aria-pressed="{{ $status === $backorderFilter ? 'true' : 'false' }}" data-chip="backorder">{{ __('orders.list.backorder') }}</button>
                 <button type="button" wire:click="filterByStatus('{{ $problemFilter }}')" wire:key="status-chip-problem" class="{{ $chipClass($status === $problemFilter, true) }}" aria-pressed="{{ $status === $problemFilter ? 'true' : 'false' }}" data-chip="1c-problem">{{ __('orders.list.one_c_problem') }}</button>
+                <button type="button" wire:click="filterByStatus('{{ $eRejectedFilter }}')" wire:key="status-chip-e-rejected" class="{{ $chipClass($status === $eRejectedFilter, true) }}" aria-pressed="{{ $status === $eRejectedFilter ? 'true' : 'false' }}" data-chip="e-rejected">{{ __('e_documents.filter.rejected') }}</button>
                 @foreach ($creditChips as $value => $label)
                     <button type="button" wire:click="filterByStatus('{{ $value }}')" wire:key="status-chip-{{ $value }}" class="{{ $chipClass($status === $value, true) }}" aria-pressed="{{ $status === $value ? 'true' : 'false' }}" data-chip="{{ $value }}">{{ $label }}</button>
                 @endforeach

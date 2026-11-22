@@ -123,6 +123,15 @@ enum DocumentHistoryEvent: string
     case Parsed = 'parsed';
     case ReparseRequested = 'reparse_requested';
 
+    // E-documents (S13b). On the e-document: matched automatically (system), linked / unlinked by hand (comment = the
+    // unlink reason), polling stopped after 60 days, replaced by a corrected / additional document (meta {by}). On the
+    // delivery / client invoice: the same matched / linked / unlinked rows, meta {e_document, type}.
+    case EDocumentMatched = 'e_doc_matched';
+    case EDocumentLinked = 'e_doc_linked';
+    case EDocumentUnlinked = 'e_doc_unlinked';
+    case EDocumentTrackingStopped = 'e_doc_tracking_stopped';
+    case EDocumentSuperseded = 'e_doc_superseded';
+
     public function label(): string
     {
         return __("crm.documents.events.{$this->value}");

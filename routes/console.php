@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\OneCSyncType;
+use App\Jobs\RunEDocumentSync;
 use App\Jobs\RunOneCSync;
 use App\Jobs\SendPriceAgreementReminders;
+use App\Services\EDocuments\EDocumentDrivers;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -67,3 +69,12 @@ foreach (OneCSyncType::cases() as $oneCType) {
         ->name("1c-sync:{$oneCType->value}")
         ->when(fn (): bool => $oneCType->isConfigured() && $oneCType->hasWork());
 }
+
+/**
+ * E-documents (S13b, read only): every 15 minutes, only while an operator is configured (E_DOCUMENTS_OPERATORS +
+ * its base URL and token). Discovers our outgoing e-faktura / e-act / e-TTN and re-reads the ones still waiting.
+ */
+Schedule::job(new RunEDocumentSync)
+    ->everyFifteenMinutes()
+    ->name('e-documents-sync')
+    ->when(fn (): bool => app(EDocumentDrivers::class)->withCredentials() !== []);

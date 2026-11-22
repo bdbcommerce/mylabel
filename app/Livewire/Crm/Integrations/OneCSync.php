@@ -6,11 +6,14 @@ use App\Enums\IntegrationSystem;
 use App\Enums\OneCSyncType;
 use App\Enums\SyncState;
 use App\Enums\SyncTrigger;
+use App\Jobs\RunEDocumentSync;
 use App\Jobs\RunOneCSync;
 use App\Models\Company;
 use App\Models\IntegrationLog;
 use App\Models\Offer;
 use App\Models\SalesContract;
+use App\Services\EDocuments\EDocumentDrivers;
+use App\Services\EDocuments\EDocumentSync;
 use App\Services\OneC\ContractSync;
 use App\Services\OneC\DeliverySync;
 use App\Services\OneC\GoodsReceiptSync;
@@ -96,6 +99,39 @@ class OneCSync extends Component
     }
 
     /**
+     * Queue an e-document poll now (S13b; admin only, like the 1C lines).
+     */
+    public function syncEDocumentsNow(EDocumentDrivers $drivers): ?string
+    {
+        $this->authorize('integrations.view');
+        $this->authorize('admin-only');
+
+        if ($drivers->withCredentials() === []) {
+            return __('crm.sync.not_configured_line');
+        }
+
+        RunEDocumentSync::dispatch(SyncTrigger::Manual, auth()->id());
+        $this->notice = __('crm.sync.queued', ['type' => __('e_documents.sync.label')]);
+        unset($this->eDocumentRun);
+
+        return null;
+    }
+
+    /**
+     * The latest e-document poll (S13b), shown as its own line under the 1C types.
+     */
+    #[Computed]
+    public function eDocumentRun(): ?IntegrationLog
+    {
+        return IntegrationLog::query()
+            ->where('system', IntegrationSystem::EDocuments->value)
+            ->where('operation', EDocumentSync::OPERATION)
+            ->with('triggeredBy:id,name')
+            ->latest('id')
+            ->first();
+    }
+
+    /**
      * The latest run of every data type, keyed by operation.
      *
      * @return Collection<string, IntegrationLog>
@@ -152,6 +188,7 @@ class OneCSync extends Component
             'host' => parse_url((string) config('one_c.base_url'), PHP_URL_HOST),
             'canRun' => auth()->user()->can('admin-only'),
             'lastCompany' => $companyCreate?->entity_id !== null ? Company::withTrashed()->find($companyCreate->entity_id) : null,
+            'eDocumentDrivers' => app(EDocumentDrivers::class),
         ])->title(__('crm.nav.sync-1c'));
     }
 }

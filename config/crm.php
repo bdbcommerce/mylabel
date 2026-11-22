@@ -110,7 +110,7 @@ return [
         'sales' => ['customers', 'registrations', 'price-agreements', 'offers', 'orders', 'deliveries', 'tenders'],
         // S12 G39: Purchasing between Sales and Operations; Suppliers moved here from Sales.
         'purchasing' => ['suppliers', 'purchase-orders', 'goods-receipts', 'supplier-invoices'],
-        'operations' => ['tasks', 'payments', 'invoices', 'refunds', 'investments'],
+        'operations' => ['tasks', 'payments', 'invoices', 'e-documents', 'refunds', 'investments'],
         'website' => ['website-banners', 'website-posts', 'website-pages', 'website-appearance'],
         'integrations' => ['sync-1c', 'telegram'],
         'team' => ['users', 'settings'],
@@ -148,6 +148,9 @@ return [
         'payments' => ['icon' => 'payments', 'ability' => 'payments.view'],
         // S11 Part A: App\Livewire\Crm\Invoices\{Index,Show}; creating / issuing / cancelling needs client-invoices.manage.
         'invoices' => ['icon' => 'invoices', 'ability' => 'client-invoices.view'],
+        // S13b: App\Livewire\Crm\EDocuments\{Index,Show} (admin, finance): e-documents read from the operator; badge =
+        // unmatched ones.
+        'e-documents' => ['icon' => 'file', 'ability' => 'e-documents.view'],
         'refunds' => ['icon' => 'refunds', 'ability' => 'refunds.view'],
         // S12b Part C: App\Livewire\Crm\Investments\* (admin, finance); one combined "waiting for me" badge.
         'investments' => ['icon' => 'trend', 'ability' => 'investments.view'],

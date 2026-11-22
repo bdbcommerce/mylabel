@@ -31,7 +31,7 @@ class Index extends Component
     use InvoicePanelActions;
     use WithPagination;
 
-    public const FILTERS = ['overdue', '1c_problem', '1c_waiting'];
+    public const FILTERS = ['overdue', '1c_problem', '1c_waiting', 'e_rejected'];
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -165,12 +165,13 @@ class Index extends Component
 
         return $this->baseQuery()
             // payment_terms_days of both: a draft's due date is projected from them (ClientInvoice::effectiveDueDate()).
-            ->with(['company:id,legal_name,short_name,tax_id,payment_terms_days', 'order:id,number,manager_id,created_by,payment_terms_days', 'delivery:id,number,external_1c_id,assigned_user_id,status,delivered_at,cancelled_at'])
+            ->with(['company:id,legal_name,short_name,tax_id,payment_terms_days', 'order:id,number,manager_id,created_by,payment_terms_days', 'delivery:id,number,external_1c_id,assigned_user_id,status,delivered_at,cancelled_at', 'delivery.currentEDocuments', 'currentEDocuments'])
             ->when(SearchTerm::isLongEnough($search), fn (Builder $query) => SearchTerm::apply($query, $search, fn (Builder $query, string $term) => $query->listSearch($term)))
             ->when(ClientInvoiceStatus::tryFrom($this->status), fn (Builder $query, ClientInvoiceStatus $status) => $query->where('status', $status))
             ->when($this->filter === 'overdue', fn (Builder $query) => $query->overdue())
             ->when($this->filter === '1c_problem', fn (Builder $query) => $query->oneCProblem())
             ->when($this->filter === '1c_waiting', fn (Builder $query) => $query->oneCWaiting())
+            ->when($this->filter === 'e_rejected', fn (Builder $query) => $query->eDocumentRejected())
             ->orderByRaw("case when status = 'draft' then 0 else 1 end")
             ->orderByRaw('coalesce(issued_at, created_at) desc')
             ->orderByDesc('id')
@@ -187,6 +188,7 @@ class Index extends Component
             'overdue' => $this->baseQuery()->overdue()->count(),
             '1c_problem' => $this->baseQuery()->oneCProblem()->count(),
             '1c_waiting' => $this->baseQuery()->oneCWaiting()->count(),
+            'e_rejected' => $this->baseQuery()->eDocumentRejected()->count(),
         ];
 
         return $this->canManage() ? ['to_bill' => $this->queue->count(), ...$counts] : $counts;

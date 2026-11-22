@@ -167,6 +167,7 @@ return [
         'overdue' => 'Muddati oʻtgan',
         '1c_problem' => '1C muammosi',
         '1c_waiting' => '1C kutilmoqda',
+        'e_rejected' => 'E-hujjat rad etilgan',
     ],
 
     'columns' => [

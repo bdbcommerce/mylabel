@@ -167,6 +167,7 @@ return [
         'overdue' => 'Overdue',
         '1c_problem' => '1C problem',
         '1c_waiting' => 'Waiting for 1C',
+        'e_rejected' => 'E-document rejected',
     ],
 
     'columns' => [

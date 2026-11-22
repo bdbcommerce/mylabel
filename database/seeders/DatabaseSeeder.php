@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
             $this->call(DevStaffSeeder::class);
             $this->call(SampleDataSeeder::class);
             $this->call(InvestmentSeeder::class);
+            $this->call(EDocumentSeeder::class);
             $this->call(WebsiteRequestSeeder::class);
             $this->call(ProductImageSeeder::class);
             $this->call(WebsiteContentSeeder::class);

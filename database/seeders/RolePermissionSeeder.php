@@ -76,6 +76,9 @@ class RolePermissionSeeder extends Seeder
         // payouts. view + manage: admin and finance; approve (activate, amend, end early, cancel, approve
         // settlements / write-offs / payouts): admin only, never their own unless the sole admin (policy).
         'investments' => ['view', 'manage', 'approve'],
+        // S13b (user 2026-11-22, review §3): e-documents read from Didox / Hippo / Soliq. view = the e-documents list
+        // and the totals / amount note; manage = link / unlink by hand and "Check now". Admin and finance.
+        'e-documents' => ['view', 'manage'],
     ];
 
     /**
@@ -154,6 +157,7 @@ class RolePermissionSeeder extends Seeder
             'refunds.view', 'refunds.manage',
             'service-tickets.view',
             'investments.view', 'investments.manage',
+            'e-documents.view', 'e-documents.manage',
         ],
         'delivery' => [
             'crm.access',

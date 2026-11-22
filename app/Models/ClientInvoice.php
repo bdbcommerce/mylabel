@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ClientInvoiceStatus;
 use App\Enums\SyncState;
 use App\Models\Concerns\HasDocumentRelations;
+use App\Models\Concerns\HasEDocuments;
 use App\Services\Documents\InvoiceBilling;
 use App\Services\Search\SearchTerm;
 use Carbon\Carbon;
@@ -40,7 +41,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class ClientInvoice extends Model
 {
     /** @use HasFactory<ClientInvoiceFactory> */
-    use HasDocumentRelations, HasFactory, HasUlids, SoftDeletes;
+    use HasDocumentRelations, HasEDocuments, HasFactory, HasUlids, SoftDeletes;
 
     /**
      * Statuses that count as billed (the delivery / service lines are taken) and are open for payment.
@@ -145,6 +146,19 @@ class ClientInvoice extends Model
     protected function active(Builder $query): void
     {
         $query->where($query->qualifyColumn('status'), '!=', ClientInvoiceStatus::Cancelled);
+    }
+
+    /**
+     * S13b "Rejected" filter: the invoice's own current e-document, or its delivery's, was rejected by the client.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function eDocumentRejected(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->whereIn($query->qualifyColumn('id'), self::rejectedEDocumentHostIds())
+            ->orWhereIn($query->qualifyColumn('delivery_id'), Delivery::rejectedEDocumentHostIds()));
     }
 
     /**

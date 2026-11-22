@@ -45,6 +45,9 @@ class Index extends Component
 
     public const OVER_CREDIT_FILTER = 'over-credit';
 
+    /** S13b: a current e-document of a delivery or invoice rejected by the client. */
+    public const E_REJECTED_FILTER = 'e-rejected';
+
     #[Url(as: 'q', except: '')]
     public string $search = '';
 
@@ -138,7 +141,7 @@ class Index extends Component
 
         return Order::query()
             ->visibleTo(auth()->user())
-            ->with(['company:id,legal_name,short_name,tax_id', 'manager:id,name', 'salesContract:id,number,type,year'])
+            ->with(['company:id,legal_name,short_name,tax_id', 'manager:id,name', 'salesContract:id,number,type,year', 'deliveries:id,order_id,number', 'deliveries.currentEDocuments', 'clientInvoices:id,order_id,number,delivery_id,status', 'clientInvoices.currentEDocuments'])
             ->withCount(['items as short_lines_count' => fn (Builder $items) => $items->where('is_backorder', true)])
             ->withExists(['deliveries as completed_deliveries_exist' => fn (Builder $deliveries) => $deliveries->completed()])
             // Every spelling of the term (SearchTerm::variants: case, oʻ/gʻ apostrophes, ё=е), so "зк-000379" finds "ЗК-000379".
@@ -147,6 +150,7 @@ class Index extends Component
             ->when($this->status === self::BACKORDER_FILTER, fn (Builder $query) => $query->backordered())
             ->when($this->status === self::ONE_C_PROBLEM_FILTER, fn (Builder $query) => $query->oneCProblem())
             ->when($this->status === self::PARTLY_DELIVERED_FILTER, fn (Builder $query) => $query->partlyDelivered())
+            ->when($this->status === self::E_REJECTED_FILTER, fn (Builder $query) => $query->eDocumentRejected())
             ->when($this->status === self::CREDIT_ASKED_FILTER && $this->showCreditChips(), fn (Builder $query) => $query->creditApprovalAsked())
             ->when($this->status === self::OVER_CREDIT_FILTER && $this->showCreditChips(), fn (Builder $query) => $query->acceptedOverCredit())
             ->when(OrderStatus::tryFrom($this->status), fn (Builder $query, OrderStatus $status) => $query->where('status', $status))
@@ -169,6 +173,7 @@ class Index extends Component
             'backorderFilter' => self::BACKORDER_FILTER,
             'problemFilter' => self::ONE_C_PROBLEM_FILTER,
             'partlyFilter' => self::PARTLY_DELIVERED_FILTER,
+            'eRejectedFilter' => self::E_REJECTED_FILTER,
             'creditChips' => $this->showCreditChips() ? [self::CREDIT_ASKED_FILTER => __('credit.list.asked'), self::OVER_CREDIT_FILTER => __('credit.list.over_credit')] : [],
             // A sales-manager sees only their own orders, so the Manager column says nothing to them.
             'showManager' => auth()->user()->hasAnyRole(config('crm.document_visibility.orders', [])),

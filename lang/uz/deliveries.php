@@ -133,6 +133,7 @@ return [
             'no_courier' => 'Kuryersiz',
             'today' => 'Bugun',
             '1c_problem' => '1C muammosi',
+            'e_rejected' => 'E-hujjat rad etilgan',
         ],
         'list' => [
             'search' => 'Raqam, buyurtma, mijoz, trek boʻyicha qidirish',

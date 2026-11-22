@@ -8,6 +8,7 @@ use App\Enums\DeliveryShortReason;
 use App\Enums\DeliveryStatus;
 use App\Enums\SyncState;
 use App\Models\Concerns\HasDocumentRelations;
+use App\Models\Concerns\HasEDocuments;
 use Database\Factories\DeliveryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -35,7 +36,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Delivery extends Model
 {
     /** @use HasFactory<DeliveryFactory> */
-    use HasDocumentRelations, HasFactory, HasUlids, SoftDeletes;
+    use HasDocumentRelations, HasEDocuments, HasFactory, HasUlids, SoftDeletes;
 
     /**
      * Get the attributes that should be cast.

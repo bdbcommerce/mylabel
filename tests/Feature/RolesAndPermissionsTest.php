@@ -51,6 +51,23 @@ class RolesAndPermissionsTest extends TestCase
         $this->assertFalse($user->can('orders.manage'));
     }
 
+    public function test_only_admin_and_finance_hold_the_e_document_permissions(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        foreach (['admin', 'finance'] as $roleName) {
+            $user = User::factory()->create()->assignRole($roleName);
+            $this->assertTrue($user->can('e-documents.view'), $roleName);
+            $this->assertTrue($user->can('e-documents.manage'), $roleName);
+        }
+
+        foreach (['sales-manager', 'operator', 'delivery', 'technical-service', 'purchase-manager'] as $roleName) {
+            $user = User::factory()->create()->assignRole($roleName);
+            $this->assertFalse($user->can('e-documents.view'), $roleName);
+            $this->assertFalse($user->can('e-documents.manage'), $roleName);
+        }
+    }
+
     public function test_invoices_permissions_are_renamed_to_client_invoices(): void
     {
         $this->seed(RolePermissionSeeder::class);
@@ -167,9 +184,9 @@ class RolesAndPermissionsTest extends TestCase
     {
         $this->seed(RolePermissionSeeder::class);
 
-        $this->assertSame(63, Permission::count());
+        $this->assertSame(65, Permission::count());
         $this->assertSame(
-            ['admin' => 63, 'sales-manager' => 28, 'operator' => 23, 'finance' => 19, 'delivery' => 3, 'technical-service' => 14, 'purchase-manager' => 14],
+            ['admin' => 65, 'sales-manager' => 28, 'operator' => 23, 'finance' => 21, 'delivery' => 3, 'technical-service' => 14, 'purchase-manager' => 14],
             collect(config('crm.staff_roles'))->mapWithKeys(fn (string $role): array => [$role => Role::findByName($role)->permissions()->count()])->all(),
         );
     }

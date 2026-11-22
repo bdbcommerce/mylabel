@@ -29,6 +29,8 @@ use App\Livewire\Crm\Deliveries\Complete as DeliveryComplete;
 use App\Livewire\Crm\Deliveries\Form as DeliveryForm;
 use App\Livewire\Crm\Deliveries\Index as DeliveriesIndex;
 use App\Livewire\Crm\Deliveries\Show as DeliveryShow;
+use App\Livewire\Crm\EDocuments\Index as EDocumentsIndex;
+use App\Livewire\Crm\EDocuments\Show as EDocumentShow;
 use App\Livewire\Crm\Integrations\OneCSync;
 use App\Livewire\Crm\Investments\CarryItems as InvestmentCarryItems;
 use App\Livewire\Crm\Investments\Index as InvestmentsIndex;
@@ -503,6 +505,13 @@ Route::prefix('crm')->name('crm.')->group(function () {
         Route::livewire('payments/{payment}', PaymentShow::class)->middleware('can:payments.view')->name('payments.show');
         Route::livewire('refunds', RefundsIndex::class)->middleware('can:refunds.view')->name('refunds');
         Route::livewire('refunds/{refund}', RefundShow::class)->middleware('can:refunds.view')->name('refunds.show');
+
+        /**
+         * E-documents (S13b, read only): admin and finance (e-documents.view). Linking / unlinking by hand needs
+         * e-documents.manage, re-checked in App\Services\EDocuments\EDocumentLinks.
+         */
+        Route::livewire('e-documents', EDocumentsIndex::class)->middleware('can:e-documents.view')->name('e-documents');
+        Route::livewire('e-documents/{eDocument}', EDocumentShow::class)->middleware('can:e-documents.view')->name('e-documents.show');
 
         /**
          * Investments (S12b Part C, spec §3): admin and finance (investments.view). No route middleware on purpose:

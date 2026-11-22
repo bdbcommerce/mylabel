@@ -154,6 +154,16 @@
 @endif
 
 @unless ($courier)
+    {{-- S13b: e-documents found for the delivery (never money here); a refused delivery with one gets a warning. --}}
+    @if ($delivery->isCompleted() && ! $delivery->hasAcceptedGoods() && ($refusedEDoc = \App\Services\EDocuments\EDocumentDisplay::current($delivery)->first(fn ($document) => $document->status !== \App\Enums\EDocumentStatus::Rejected)))
+        <div class="mx-4 mb-3 rounded-[11px] border border-amber-200 bg-warn-bg px-3 py-2.5 text-[13px] text-warn-fg sm:mx-4.5" role="note" data-refused-e-document>
+            {{ __('e_documents.refused_warning', ['type' => $refusedEDoc->type->label(), 'number' => $refusedEDoc->number]) }}
+        </div>
+    @endif
+    @if ($delivery->isCompleted())
+        @include('livewire.crm.e-documents.partials.host-section', ['host' => $delivery, 'quick' => $quick])
+    @endif
+
     <x-crm.panel-section name="delivery-1c" title="1C">
         <div class="px-4 pt-1 pb-4 text-sm sm:px-4.5 sm:text-[13px]" data-one-c-section>
             @if (! $delivery->isCompleted())
