@@ -14,6 +14,7 @@ return [
 
     'basis' => [
         'services' => 'Услуги',
+        'service_ticket' => 'Сервисная заявка',
     ],
 
     'due' => [

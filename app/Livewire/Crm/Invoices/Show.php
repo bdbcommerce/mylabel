@@ -33,7 +33,7 @@ class Show extends Component
 
     public const RELATIONS = [
         'company', 'order.items.product', 'order.salesContract', 'delivery', 'salesContract', 'manager', 'creator',
-        'issuer', 'items.orderItem',
+        'issuer', 'items.orderItem', 'serviceTicket',
     ];
 
     public ClientInvoice $invoice;

@@ -90,7 +90,7 @@
                 </div>
             @endif
         @else
-            @php($basisCell = fn ($invoice) => $invoice->delivery?->number ?? __('invoices.basis.services'))
+            @php($basisCell = fn ($invoice) => $invoice->delivery?->number ?? $invoice->serviceTicket?->number ?? __('invoices.basis.services'))
             <ul class="divide-y divide-line @4xl:hidden">
                 @foreach ($this->invoices as $invoice)
                     <li wire:key="invoice-card-{{ $invoice->id }}">
@@ -145,6 +145,8 @@
                                     @endif
                                     @if ($invoice->delivery && $invoice->delivery->isVisibleTo($user))
                                         <a href="{{ route('crm.deliveries.show', $invoice->delivery) }}" class="block font-mono text-xs whitespace-nowrap text-ink-soft hover:underline">{{ $invoice->delivery->number }}</a>
+                                    @elseif ($invoice->serviceTicket && $invoice->serviceTicket->isVisibleTo($user))
+                                        <a href="{{ route('crm.service-tickets.show', $invoice->serviceTicket) }}" class="block font-mono text-xs whitespace-nowrap text-ink-soft hover:underline" data-ticket-link>{{ $invoice->serviceTicket->number }}</a>
                                     @else
                                         <span class="block font-mono text-xs whitespace-nowrap text-ink-soft">{{ $basisCell($invoice) }}</span>
                                     @endif

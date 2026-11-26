@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Crm;
 
+use App\Enums\ServiceTicketStatus;
 use App\Livewire\Crm\Users\Index as UsersIndex;
 use App\Models\Company;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
+use App\Models\ServiceTicket;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -160,6 +162,31 @@ class MobileLayoutTest extends TestCase
             $html = $this->actingAs($admin)->get($url)->assertOk()->getContent();
             $this->assertStringContainsString('min-h-11', $html, $url);
             $this->assertStringNotContainsString('min-w-[', $html, "{$url} forces a minimum width");
+        }
+    }
+
+    /**
+     * S14 QA M2 / design review B1: the document bar's total slot never wraps, so a paid ticket with an approved total
+     * keeps only the amount there (the caption sat in the slot and pushed "Tafsilotlar" off a 360px screen).
+     */
+    public function test_a_paid_ticket_bar_shows_only_the_amount_in_every_language(): void
+    {
+        $admin = $this->staff('admin');
+
+        foreach ([ServiceTicketStatus::InProgress, ServiceTicketStatus::AwaitingParts, ServiceTicketStatus::Ready, ServiceTicketStatus::Closed] as $status) {
+            $ticket = ServiceTicket::factory()->status($status)->create(['total' => 1_300_000, 'approved_total' => 1_300_000, 'estimate_total' => 1_300_000]);
+
+            foreach (['uz', 'ru', 'en'] as $locale) {
+                $admin->update(['locale' => $locale]);
+                $html = $this->actingAs($admin)->get(route('crm.service-tickets.show', $ticket))->assertOk()->getContent();
+
+                $this->assertSame(1, preg_match('/<div class="text-base font-bold whitespace-nowrap">(.*?)<\/div>\s*(?:<!--.*?-->\s*)*<button type="button" x-ref="panelToggle"/s', $html, $slot), "{$status->value} {$locale}");
+                $visible = preg_replace('/<span class="sr-only">.*?<\/span>/s', '', $slot[1]);
+                $text = trim(preg_replace('/[\s\x{00A0}\x{202F}]+/u', ' ', html_entity_decode(strip_tags($visible))));
+                // Only the amount and its currency word stay visible (the caption is sr-only).
+                $this->assertMatchesRegularExpression('/^1 300 000 \S+$/u', $text, "{$status->value} {$locale}");
+                $this->assertStringNotContainsString(__('service_ui.estimate.approved', [], $locale), strip_tags($visible));
+            }
         }
     }
 

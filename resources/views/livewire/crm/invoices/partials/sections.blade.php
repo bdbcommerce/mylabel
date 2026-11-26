@@ -53,6 +53,14 @@
                     <span class="font-mono font-semibold">{{ $invoice->delivery->number }}</span>
                 @endif
                 @if ($invoice->delivery->delivered_at)<span class="block text-[12.5px] text-ink-soft">{{ __('invoices.fields.completed', ['date' => $invoice->delivery->delivered_at->translatedFormat('j M Y')]) }}</span>@endif
+            @elseif ($invoice->serviceTicket)
+                {{-- S14: a service ticket invoice names and links its ticket. --}}
+                @if ($invoice->serviceTicket->isVisibleTo($user))
+                    <a href="{{ route('crm.service-tickets.show', $invoice->serviceTicket) }}" class="inline-flex min-h-11 items-center font-mono font-semibold text-primary hover:underline sm:min-h-0" data-ticket-link>{{ $invoice->serviceTicket->number }}</a>
+                @else
+                    <span class="font-mono font-semibold">{{ $invoice->serviceTicket->number }}</span>
+                @endif
+                <span class="block text-[12.5px] text-ink-soft">{{ __('invoices.basis.service_ticket') }}</span>
             @else
                 {{ __('invoices.basis.services') }}
             @endif
@@ -179,7 +187,7 @@
         @elseif ($invoice->sync_state === null)
             <span class="text-ink-soft">{{ __('invoices.one_c.not_sent') }}</span>
         @else
-            <x-crm.sync-badge :state="$invoice->sync_state" :awaiting-delivery="$invoice->awaitsDeliveryInOneC()" :awaiting-order="$invoice->awaitsOrderInOneC()" />
+            <x-crm.sync-badge :state="$invoice->sync_state" :awaiting-delivery="$invoice->awaitsDeliveryInOneC()" :awaiting-order="$invoice->awaitsOrderInOneC()" :awaiting="$invoice->awaitsServicePartsInOneC() ? 'service_parts' : null" />
         @endif
         @if ($invoice->external_1c_number)<span class="font-mono">{{ $invoice->external_1c_number }}</span>@endif
         @if ($invoice->synced_at)<span class="text-[12.5px] text-ink-soft">{{ $invoice->synced_at->translatedFormat('j M Y, H:i') }}</span>@endif

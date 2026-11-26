@@ -14,6 +14,7 @@ return [
 
     'basis' => [
         'services' => 'Xizmatlar',
+        'service_ticket' => 'Servis arizasi',
     ],
 
     'due' => [

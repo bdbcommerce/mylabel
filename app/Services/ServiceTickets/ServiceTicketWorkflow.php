@@ -2,6 +2,7 @@
 
 namespace App\Services\ServiceTickets;
 
+use App\Enums\AttachmentKind;
 use App\Enums\CompanyStatus;
 use App\Enums\DocumentHistoryEvent;
 use App\Enums\EquipmentManualTask;
@@ -641,6 +642,51 @@ class ServiceTicketWorkflow
                 $attachments = $this->photos->attach($row, $actor, $stored);
 
                 return $this->close($row, $actor, DocumentHistoryEvent::HandedOver, ['recipient' => $recipient, 'photos' => $attachments ?: null]);
+            });
+        } catch (Throwable $exception) {
+            $this->photos->discard($stored);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * Signed-slip photos added to a handed-over workshop repair afterwards (M, as delivery photos S10): still at most
+     * crm.service.slip_photos.max in total; logged as photos_added. Returns the new attachment ids.
+     *
+     * @param  list<UploadedFile>  $files
+     * @return list<int>
+     *
+     * @throws TransitionNotAllowed|AuthorizationException
+     */
+    public function addSlipPhotos(ServiceTicket $ticket, User $actor, array $files): array
+    {
+        Gate::forUser($actor)->authorize('frontDesk', $ticket);
+        $files = array_values(array_filter($files));
+
+        if ($files === []) {
+            throw TransitionNotAllowed::on('photos', __('deliveries.errors.photo_invalid'));
+        }
+
+        if ($ticket->status !== ServiceTicketStatus::Closed || $ticket->type !== ServiceTicketType::Repair || $ticket->handed_over_at === null) {
+            throw TransitionNotAllowed::on('photos', __('service.errors.photos_after_handover'));
+        }
+
+        $this->photos->validate($ticket, $files);
+        $stored = $this->photos->store($ticket, $files);
+
+        try {
+            return DB::transaction(function () use ($ticket, $actor, $stored): array {
+                $row = ServiceTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+
+                if ($row->attachments()->where('kind', AttachmentKind::HandoverSlip)->count() + count($stored) > (int) config('crm.service.slip_photos.max')) {
+                    throw TransitionNotAllowed::on('photos', __('service.errors.photos_max', ['max' => (int) config('crm.service.slip_photos.max')]));
+                }
+
+                $ids = $this->photos->attach($row, $actor, $stored);
+                $this->history->event($row, $row->status, DocumentHistoryEvent::PhotosAdded, $actor, null, null, ['photos' => $ids]);
+
+                return $ids;
             });
         } catch (Throwable $exception) {
             $this->photos->discard($stored);

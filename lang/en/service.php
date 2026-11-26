@@ -133,6 +133,7 @@ return [
         'handover_repair_only' => 'Handover is for workshop repairs only.',
         'recipient_required' => 'Enter who collected it.',
         'photos_max' => 'At most :max photos.',
+        'photos_after_handover' => 'Photos can be added only to a handed-over ticket.',
         'no_override' => 'There is no override to review.',
         'invoice_exists' => 'The ticket has an invoice: :number. Delete the draft first.',
         'invoice_needs_client' => 'A ticket without a client is never invoiced.',

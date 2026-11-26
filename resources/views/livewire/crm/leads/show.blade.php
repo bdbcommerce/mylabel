@@ -105,6 +105,11 @@
                     </form>
                 @endif
 
+                {{-- S14 (decision A): a repair lead opens a service ticket, for whoever may see the lead and open tickets from it. --}}
+                @if (\Illuminate\Support\Facades\Gate::allows('createFromLead', [\App\Models\ServiceTicket::class, $lead]))
+                    <x-crm.panel-action icon="wrench" :label="__('service_ui.lead.open_ticket')" :href="route('crm.service-tickets.create', ['lead' => $lead->id])" data-action="open-service-ticket" />
+                @endif
+
                 <x-crm.panel-action variant="danger" icon="close" :label="__('leads.actions.mark_lost')" wire-action="markLost" data-action="mark-lost"
                                     :confirm-title="__('leads.lost.title', ['name' => $lead->name])" :confirm-body="__('leads.lost.body')"
                                     :confirm-label="__('leads.lost.confirm')" :confirm-busy="__('leads.lost.busy')" confirm-tone="danger"

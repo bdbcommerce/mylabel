@@ -57,7 +57,7 @@ class PurchasingScreensTest extends TestCase
         $admin = $this->actingAs($this->admin)->get(route('crm.dashboard'))->assertOk();
         $admin->assertSee('nav-group-purchasing', false)->assertSee(route('crm.purchase-orders'), false)->assertSee(route('crm.goods-receipts'), false);
         $admin->assertSee('data-nav-badge="purchase-orders"', false)->assertSee('data-nav-badge="goods-receipts"', false);
-        $this->assertSame(['suppliers', 'purchase-orders', 'goods-receipts', 'supplier-invoices'], config('crm.groups.purchasing'));
+        $this->assertSame(['suppliers', 'purchase-orders', 'goods-receipts', 'supplier-invoices', 'service-parts'], config('crm.groups.purchasing'));
         $this->assertNotContains('suppliers', config('crm.groups.sales'));
 
         $sales = $this->actingAs($this->salesManager)->get(route('crm.dashboard'))->assertOk();

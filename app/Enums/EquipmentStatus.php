@@ -26,9 +26,10 @@ enum EquipmentStatus: string
     public function tone(): string
     {
         return match ($this) {
-            self::InStock => 'muted',
-            self::Reserved => 'info',
-            self::Sold => 'ok',
+            // S14 spec §0.1: our stock is the healthy state; a held unit needs attention; sold is history.
+            self::InStock => 'ok',
+            self::Reserved => 'warn',
+            self::Sold => 'muted',
             self::ClientOwned => 'muted',
             self::WrittenOff => 'bad',
         };

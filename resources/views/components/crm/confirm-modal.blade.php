@@ -17,7 +17,12 @@
             reasonValue, reasonError,                             // the reason field's starting text; its "required" message
             tick: { label, error },                               // a required tick → input.ticked
             preview: { label, text, fromReason, button },         // the message the person will get (fromReason: the reason field)
-            checks: [{ value, label }], checksLabel,                // unticked boxes → input.checks (ticked values)
+            inputs: [{ name, label, value, type, hint, required, requiredError, maxlength, inputmode, showFor }],   // text / date / time
+                                                                   // fields → input.inputs[name] (S14: recipient, date…); showFor: shown
+                                                                   // (and required) only while that option is the choice
+            selects[].required, selects[].requiredError            // a select that must not stay on its empty ('') option
+            focusChoice,                                           // open with focus on the picked radio (the first required field)
+            checks: [{ value, label }], checksLabel, checked,       // boxes (checked = ticked at start) → input.checks (ticked values)
             note,                                                  // a quiet line under the options
             action: ({ reason, choice, selects, checks }) => $wire.method(…),
             onCancel: () => …,                                     // e.g. put a select back
@@ -77,7 +82,8 @@
                     <div class="flex flex-col gap-1.5">
                         <template x-for="option in $store.confirm.options" :key="option.value">
                             <label class="flex min-h-11 cursor-pointer items-start gap-3 rounded-[11px] border border-line px-3 py-2.5 has-[:checked]:border-primary has-[:checked]:bg-primary-light">
-                                <input type="radio" name="crm-confirm-choice" class="mt-1 accent-primary" :value="option.value" x-model="$store.confirm.choice">
+                                <input type="radio" name="crm-confirm-choice" class="mt-1 accent-primary" :value="option.value" x-model="$store.confirm.choice"
+                                       :data-confirm-field="$store.confirm.focusChoice && String(option.value) === String($store.confirm.choice) ? '' : null">
                                 <span class="min-w-0 flex-1">
                                     <span class="flex flex-wrap items-center gap-1.5 font-semibold">
                                         <span x-text="option.label"></span>
@@ -93,14 +99,29 @@
 
             <template x-for="(select, index) in $store.confirm.selects" :key="select.name">
                 <div class="mt-3">
-                    <label :for="'crm-confirm-select-' + index" class="mb-1 block text-sm font-semibold sm:text-[13px]" x-text="select.label"></label>
-                    <select :id="'crm-confirm-select-' + index" x-model="select.value" :data-confirm-select="select.name" x-on:change="$store.confirm.selectChanged(select)"
-                            class="min-h-11 w-full cursor-pointer rounded-lg border border-line bg-white px-3 text-base outline-none focus:border-primary sm:min-h-10 sm:text-[13px]">
+                    <label :for="'crm-confirm-select-' + index" class="mb-1 block text-sm font-semibold sm:text-[13px]"><span x-text="select.label"></span><span x-show="select.required" aria-hidden="true"> *</span></label>
+                    <select :id="'crm-confirm-select-' + index" x-model="select.value" :data-confirm-select="select.name" x-on:change="select.error = ''; $store.confirm.selectChanged(select)"
+                            :aria-required="select.required ? 'true' : null" :aria-invalid="select.error ? 'true' : null" :aria-describedby="'crm-confirm-select-error-' + index"
+                            class="min-h-11 w-full cursor-pointer rounded-lg border border-line bg-white px-3 text-base outline-none focus:border-primary aria-invalid:border-red-500 sm:min-h-10 sm:text-[13px]">
                         <template x-for="option in select.options" :key="option.value">
                             <option :value="option.value" x-text="option.label" :selected="option.value === select.value"></option>
                         </template>
                     </select>
                     <p class="mt-1 text-[12.5px] text-ink-soft" x-show="select.hint" x-text="select.hint"></p>
+                    <p :id="'crm-confirm-select-error-' + index" class="mt-1 text-[12.5px] font-semibold text-bad-fg" x-show="select.error" x-text="select.error" role="alert"></p>
+                </div>
+            </template>
+
+            <template x-for="(field, index) in $store.confirm.inputs" :key="field.name">
+                <div class="mt-3" x-show="$store.confirm.inputShown(field)">
+                    <label :for="'crm-confirm-input-' + index" class="mb-1 block text-sm font-semibold sm:text-[13px]"><span x-text="field.label"></span><span x-show="field.required" aria-hidden="true"> *</span></label>
+                    <input :id="'crm-confirm-input-' + index" :type="field.type ?? 'text'" x-model="field.value" :data-confirm-input="field.name" :maxlength="field.maxlength ?? 255"
+                           :aria-invalid="field.error ? 'true' : null" :aria-describedby="'crm-confirm-input-error-' + index" :inputmode="field.inputmode ?? null"
+                           :aria-required="field.required ? 'true' : null" x-on:input="field.error = ''"
+                           :data-confirm-field="field.required && ! field.showFor && index === 0 && ! $store.confirm.focusChoice ? '' : null"
+                           class="min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base outline-none focus:border-primary aria-invalid:border-red-500 sm:min-h-10 sm:text-[13px]">
+                    <p class="mt-1 text-[12.5px] text-ink-soft" x-show="field.hint" x-text="field.hint"></p>
+                    <p :id="'crm-confirm-input-error-' + index" class="mt-1 text-[12.5px] font-semibold text-bad-fg" x-show="field.error" x-text="field.error" role="alert"></p>
                 </div>
             </template>
 
@@ -186,6 +207,7 @@
             warnings: [],
             options: null,
             selects: [],
+            inputs: [],
             checks: null,
             checksLabel: '',
             checked: [],
@@ -197,6 +219,7 @@
             reasonError: '',
             optionsLabel: '',
             choice: null,
+            focusChoice: false,
             note: '',
             error: '',
             fieldError: '',
@@ -224,10 +247,12 @@
                 this.options = config.options && config.options.length ? config.options : null;
                 this.optionsLabel = config.optionsLabel ?? '';
                 this.choice = config.choice ?? (this.options ? this.options[0].value : null);
-                this.selects = (config.selects ?? []).map((select) => Object.assign({}, select, { value: select.value ?? (select.options[0]?.value ?? '') }));
+                this.focusChoice = !! (config.focusChoice && this.options);
+                this.selects = (config.selects ?? []).map((select) => Object.assign({}, select, { value: select.value ?? (select.options[0]?.value ?? ''), error: '' }));
+                this.inputs = (config.inputs ?? []).map((field) => Object.assign({}, field, { value: field.value ?? '', error: '' }));
                 this.checks = config.checks && config.checks.length ? config.checks : null;
                 this.checksLabel = config.checksLabel ?? '';
-                this.checked = [];
+                this.checked = config.checked ?? [];
                 this.tick = config.tick ?? null;
                 this.ticked = false;
                 this.tickError = '';
@@ -280,6 +305,10 @@
                 }, 5000);
             },
 
+            inputShown(field) {
+                return ! field.showFor || String(this.choice) === String(field.showFor);
+            },
+
             {{-- A dropdown with fillsReason puts the picked option's text in the reason field, unless staff edited it. --}}
             selectChanged(select) {
                 if (! select.fillsReason) { return; }
@@ -314,7 +343,21 @@
                 this.tickError = '';
                 if (this.reason === 'required' && this.reasonValue.trim() === '') {
                     this.fieldError = this.reasonError || @js(__('crm.confirm.reason_required'));
-                    document.querySelector('[data-confirm-field]')?.focus();
+                    document.getElementById('crm-confirm-reason')?.focus();
+                    return;
+                }
+                const emptySelect = this.selects.find((select) => select.required && String(select.value ?? '') === '');
+                this.selects.forEach((select) => { select.error = ''; });
+                if (emptySelect) {
+                    emptySelect.error = emptySelect.requiredError ?? @js(__('crm.confirm.choice_required'));
+                    document.querySelector('[data-confirm-select="' + emptySelect.name + '"]')?.focus();
+                    return;
+                }
+                const missing = this.inputs.find((field) => field.required && this.inputShown(field) && String(field.value).trim() === '');
+                this.inputs.forEach((field) => { field.error = ''; });
+                if (missing) {
+                    missing.error = missing.requiredError ?? @js(__('crm.confirm.field_required'));
+                    document.querySelector('[data-confirm-input="' + missing.name + '"]')?.focus();
                     return;
                 }
                 if (this.tick && ! this.ticked) {
@@ -324,7 +367,7 @@
                 }
                 this.busy = true;
                 try {
-                    const result = this.action ? await this.action({ reason: this.reasonValue.trim(), choice: this.choice, selects: Object.fromEntries(this.selects.map((select) => [select.name, select.value])), checks: [...this.checked], ticked: this.ticked }) : null;
+                    const result = this.action ? await this.action({ reason: this.reasonValue.trim(), choice: this.choice, selects: Object.fromEntries(this.selects.map((select) => [select.name, select.value])), inputs: Object.fromEntries(this.inputs.map((field) => [field.name, String(field.value).trim()])), checks: [...this.checked], ticked: this.ticked }) : null;
                     this.busy = false;
                     if (typeof result === 'string' && result !== '') { this.error = result; return; }
                     if (result === false) { return; }

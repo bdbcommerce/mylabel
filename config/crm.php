@@ -127,7 +127,9 @@ return [
         'catalog' => ['categories', 'products', 'brands', 'price-types'],
         'sales' => ['customers', 'registrations', 'price-agreements', 'offers', 'orders', 'deliveries', 'tenders'],
         // S12 G39: Purchasing between Sales and Operations; Suppliers moved here from Sales.
-        'purchasing' => ['suppliers', 'purchase-orders', 'goods-receipts', 'supplier-invoices'],
+        // S14 C1: Service between Sales and Purchasing; the parts list for service under Purchasing.
+        'service' => ['service-tickets', 'equipment'],
+        'purchasing' => ['suppliers', 'purchase-orders', 'goods-receipts', 'supplier-invoices', 'service-parts'],
         'operations' => ['tasks', 'payments', 'invoices', 'e-documents', 'refunds', 'investments'],
         'website' => ['website-banners', 'website-posts', 'website-pages', 'website-appearance'],
         'integrations' => ['sync-1c', 'telegram'],
@@ -153,6 +155,12 @@ return [
         'goods-receipts' => ['icon' => 'archive', 'ability' => 'goods-receipts.view'],
         // S13 Part C: App\Livewire\Crm\Purchasing\SupplierInvoices\* (admin, purchase manager, finance); badge per role.
         'supplier-invoices' => ['icon' => 'invoices', 'ability' => 'supplier-invoices.view'],
+        // S14 Part B: App\Livewire\Crm\Service\Tickets\* (service-tickets.view, own clients for sales managers),
+        // App\Livewire\Crm\Service\Equipment\* (equipment.view; edits equipment.manage) and the parts list for service
+        // (Gate service-parts.nav: purchase managers, technical service, admin; the page itself service-parts.view, C19).
+        'service-tickets' => ['icon' => 'wrench', 'ability' => 'service-tickets.view'],
+        'equipment' => ['icon' => 'cpu', 'ability' => 'equipment.view'],
+        'service-parts' => ['icon' => 'box', 'ability' => 'service-parts.nav'],
         // Telegram Mini App registrations waiting for review (App\Livewire\Crm\Registrations\Index).
         'registrations' => ['icon' => 'customers', 'ability' => 'registrations.view'],
         // App\Livewire\Crm\PriceAgreements\{Index,Show} (S8); activating needs price-agreements.activate (admin).

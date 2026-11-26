@@ -16,6 +16,8 @@ use App\Services\Documents\PurchaseOrderWorkflow;
 use App\Services\Documents\SupplierInvoiceQueues;
 use App\Services\Investments\InvestmentQueues;
 use App\Services\Leads\LeadQuery;
+use App\Services\ServiceTickets\PartsWanted;
+use App\Services\ServiceTickets\ServiceQueues;
 
 /**
  * Sidebar counts (telegram-intake mockup): Leads = new unassigned Telegram leads plus the user's own leads with unread
@@ -107,6 +109,20 @@ class NavBadges
             $badges['investments:warn'] = (int) $queues['warn'];
             // The title + sr text list the parts (spec §2).
             $badges['investments:parts'] = __('investments_ui.subnav.parts', ['agreements' => $queues['agreements'], 'carry' => $queues['carry'], 'payouts' => $queues['payouts']]);
+        }
+
+        // S14 C2: service tickets / equipment waiting for this user; parts for service (purchase managers).
+        if ($user->can('service-tickets.view') || $user->can('equipment.manage')) {
+            $service = ServiceQueues::badgeFor($user);
+            $badges['service-tickets'] = $service['tickets'];
+            $badges['service-tickets:warn'] = (int) $service['tickets_warn'];
+            $badges['equipment'] = $service['equipment'];
+            $badges['equipment:warn'] = (int) ($service['equipment'] > 0);
+        }
+
+        if ($user->can('purchase-orders.manage')) {
+            $badges['service-parts'] = app(PartsWanted::class)->uncoveredCount();
+            $badges['service-parts:warn'] = (int) ($badges['service-parts'] > 0);
         }
 
         return array_filter($badges);

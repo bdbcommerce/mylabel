@@ -1,11 +1,12 @@
 {{-- Settings sub-navigation: a list on desktop, a select on phones (one task per page). --}}
-@php($pages = ['company' => 'crm.settings', 'offer_templates' => 'crm.settings.offer-templates', 'contracts' => 'crm.settings.contracts', 'purchasing' => 'crm.settings.purchasing', 'drawings' => 'crm.settings.drawings'])
+@php($pages = ['company' => 'crm.settings', 'offer_templates' => 'crm.settings.offer-templates', 'contracts' => 'crm.settings.contracts', 'purchasing' => 'crm.settings.purchasing', 'drawings' => 'crm.settings.drawings', 'service' => 'crm.settings.service'])
 {{-- Each settings page passes its own $activePage: a Livewire update request has no settings route (QA m2). --}}
 @php($activePage = $activePage ?? match (true) {
     request()->routeIs('crm.settings.offer-templates*') => 'offer_templates',
     request()->routeIs('crm.settings.contracts') => 'contracts',
     request()->routeIs('crm.settings.drawings') => 'drawings',
     request()->routeIs('crm.settings.purchasing') => 'purchasing',
+    request()->routeIs('crm.settings.service') => 'service',
     default => 'company',
 })
 <div class="mb-4 lg:mb-0">

@@ -127,7 +127,9 @@ use App\Services\Payments\CreditPosition;
 use App\Services\Payments\PaymentAllocations;
 use App\Services\Pricing\SaasCalculator;
 use App\Services\Pricing\SaasPricing;
+use App\Services\Pricing\StockAvailability;
 use App\Services\ServiceTickets\ServiceSettings;
+use App\Services\ServiceTickets\ServiceTicketLines;
 use App\Services\Settings\CompanyDetails;
 use App\Services\Shop\Slug;
 use BackedEnum;
@@ -1989,6 +1991,11 @@ class SampleDataSeeder extends Seeder
             'stock_returns' => 1, 'returned_to_stock_at' => now()->subDays(4), 'manual_1c_reminder' => EquipmentManualTask::ReturnToStock,
         ]);
 
+        // QA m2: the awaiting_parts demo ticket needs more printheads than are free, so its line is really short (the
+        // parts list and the purchase manager's badge show it).
+        $printheadFree = (float) (app(StockAvailability::class)->forProducts([$this->products['ML-PH-TE200']->id])[$this->products['ML-PH-TE200']->id] ?? 0);
+        $shortQty = max(1, (int) floor($printheadFree) + 1);
+
         $tickets = [
             'warranty' => [ServiceTicketType::Repair, 'tos', $soldPrinter, ServiceBilling::Warranty, [ServiceTicketStatus::New, ServiceTicketStatus::Diagnosing, ServiceTicketStatus::InProgress, ServiceTicketStatus::Ready, ServiceTicketStatus::Closed], ServiceResolution::Repaired,
                 'Chop etish xira, etiketkada oq chiziqlar', 'Printhead nosoz, kafolat boʻyicha almashtirildi', [
@@ -2030,7 +2037,7 @@ class SampleDataSeeder extends Seeder
                 ]],
             'parts' => [ServiceTicketType::Repair, 'ybm', $soldMfp, ServiceBilling::Paid, [ServiceTicketStatus::New, ServiceTicketStatus::Diagnosing, ServiceTicketStatus::AwaitingApproval, ServiceTicketStatus::AwaitingParts], null,
                 'Etiketkada uzilgan chiziqlar, shtrix-kod oʻqilmayapti', 'Printhead eskirgan', [
-                    ['ML-PH-TE200', 1, null, ['kind' => ServiceItemKind::Part]],
+                    ['ML-PH-TE200', $shortQty, null, ['kind' => ServiceItemKind::Part]],
                     ['SRV-DIAG', 1, null, ['kind' => ServiceItemKind::Labour]],
                 ]],
         ];
@@ -2114,6 +2121,11 @@ class SampleDataSeeder extends Seeder
                 ]);
             }
 
+            if (end($statuses) === ServiceTicketStatus::AwaitingParts) {
+                app(ServiceTicketLines::class)->refreshShortness($ticket);
+                $ticket->items()->whereNotNull('short_since')->update(['short_since' => now()->subDays(3)]);
+            }
+
             $this->recordHistory($ticket, $statuses, $technician, now()->subDays(5));
             $this->serviceTickets[$key] = $ticket;
         }
@@ -2125,7 +2137,7 @@ class SampleDataSeeder extends Seeder
             $conflictUnit = Equipment::create([
                 'product_id' => $soldPrinter->product_id, 'serial_number' => 'G23K0441', 'serial_normalized' => Equipment::normalizeSerial('G23K0441'),
                 'company_id' => $this->companies['sqi']->id, 'condition' => EquipmentCondition::New, 'status' => EquipmentStatus::Sold,
-                'origin' => EquipmentOrigin::Manual, 'sold_at' => now()->subYear(), 'warranty_until' => now()->subDay(),
+                'origin' => EquipmentOrigin::Manual, 'sold_at' => now()->subYear(), 'warranty_until' => today()->subDay()->toDateString(),
                 'serial_conflict_kind' => SerialConflictKind::OtherOwner, 'serial_conflict_delivery_item_id' => $conflictItem->id, 'serial_conflict_at' => now()->subDays(2),
             ]);
             $conflictItem->serials()->forceCreate(['product_id' => $soldPrinter->product_id, 'serial' => 'G23K0441', 'serial_normalized' => 'g23k0441', 'cycle' => 0]);
@@ -3822,7 +3834,7 @@ class SampleDataSeeder extends Seeder
             'delivery_item_id' => $deliveryItem->id,
             'status' => EquipmentStatus::Sold,
             'sold_at' => $soldAt,
-            'warranty_until' => Equipment::warrantyEnd($unit->product, $soldAt),
+            'warranty_until' => Equipment::warrantyEnd($unit->product, $soldAt)?->toDateString(),
         ]);
         // The delivery recorded the serial (S10), so the register and the delivery line agree (QA m3).
         $deliveryItem->serials()->forceCreate([

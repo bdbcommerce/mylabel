@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -37,6 +38,13 @@ class Equipment extends Model
 {
     /** @use HasFactory<EquipmentFactory> */
     use HasFactory, SoftDeletes;
+
+    /**
+     * The database defaults, so a unit built in memory reads the same as a stored one.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['origin' => 'manual', 'stock_returns' => 0];
 
     /**
      * serial_normalized always follows serial_number (S12 G22: unique per product + normalised serial, the same
@@ -175,6 +183,16 @@ class Equipment extends Model
     public function serviceTickets(): HasMany
     {
         return $this->hasMany(ServiceTicket::class);
+    }
+
+    /**
+     * The unit's newest service ticket (the register's "Oxirgi ariza" column).
+     *
+     * @return HasOne<ServiceTicket, $this>
+     */
+    public function latestServiceTicket(): HasOne
+    {
+        return $this->hasOne(ServiceTicket::class)->latestOfMany('created_at');
     }
 
     /**

@@ -133,6 +133,7 @@ return [
         'handover_repair_only' => 'Topshirish faqat ustaxona taʼmiri uchun.',
         'recipient_required' => 'Kim olganini yozing.',
         'photos_max' => 'Koʻpi bilan :max ta rasm.',
+        'photos_after_handover' => 'Surat faqat topshirilgan arizaga qoʻshiladi.',
         'no_override' => 'Koʻrib chiqiladigan istisno yoʻq.',
         'invoice_exists' => 'Arizada hisob-faktura bor: :number. Avval qoralamani oʻchiring.',
         'invoice_needs_client' => 'Mijozsiz arizaga hisob-faktura yaratilmaydi.',

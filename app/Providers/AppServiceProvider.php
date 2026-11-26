@@ -11,6 +11,7 @@ use App\Services\Documents\OfferPublicLink;
 use App\Services\Pricing\PriceResolver;
 use App\Services\Products\Drawings\ResvgRasterizer;
 use App\Services\Products\Drawings\SvgRasterizer;
+use App\Services\ServiceTickets\PartsWanted;
 use App\Services\Shop\Catalog;
 use App\Services\Shop\ConsumablesFinder;
 use App\Services\Shop\ProductSpecs;
@@ -173,6 +174,13 @@ class AppServiceProvider extends ServiceProvider
          * (see config/crm.php) fail closed to admins until one is agreed.
          */
         Gate::define('admin-only', fn (User $user): bool => $user->hasRole('admin'));
+
+        /**
+         * S14 "Servis uchun qismlar" (C19): the page for purchase-orders.manage or service-tickets.view; the sidebar
+         * item only for those who act on it (purchase managers, technical service, admin).
+         */
+        Gate::define('service-parts.view', fn (User $user): bool => PartsWanted::canView($user));
+        Gate::define('service-parts.nav', fn (User $user): bool => $user->can('purchase-orders.manage') || $user->can('service-tickets.assign'));
 
         /**
          * The storefront's cached Katalog menu is rebuilt after a category or brand change (product counts follow

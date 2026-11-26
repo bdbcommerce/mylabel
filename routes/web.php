@@ -9,6 +9,7 @@ use App\Http\Controllers\Crm\LogoutController;
 use App\Http\Controllers\Crm\OfferDocumentController;
 use App\Http\Controllers\Crm\OrderDocumentController;
 use App\Http\Controllers\Crm\PurchaseOrderDocumentController;
+use App\Http\Controllers\Crm\ServiceTicketDocumentController;
 use App\Http\Controllers\Crm\SupplierInvoiceFileController;
 use App\Http\Controllers\Crm\TelegramFileController;
 use App\Http\Controllers\LocaleController;
@@ -73,12 +74,19 @@ use App\Livewire\Crm\Refunds\Index as RefundsIndex;
 use App\Livewire\Crm\Refunds\Show as RefundShow;
 use App\Livewire\Crm\Registrations\Index as RegistrationsIndex;
 use App\Livewire\Crm\SectionIndex;
+use App\Livewire\Crm\Service\Equipment\Index as EquipmentIndex;
+use App\Livewire\Crm\Service\Equipment\Show as EquipmentShow;
+use App\Livewire\Crm\Service\PartsWanted as ServicePartsWanted;
+use App\Livewire\Crm\Service\Tickets\Create as ServiceTicketCreate;
+use App\Livewire\Crm\Service\Tickets\Index as ServiceTicketsIndex;
+use App\Livewire\Crm\Service\Tickets\Show as ServiceTicketShow;
 use App\Livewire\Crm\Settings\CompanyDetails as SettingsCompanyDetails;
 use App\Livewire\Crm\Settings\Contracts as SettingsContracts;
 use App\Livewire\Crm\Settings\Drawings as SettingsDrawings;
 use App\Livewire\Crm\Settings\OfferTemplateEditor as SettingsOfferTemplateEditor;
 use App\Livewire\Crm\Settings\OfferTemplates as SettingsOfferTemplates;
 use App\Livewire\Crm\Settings\Purchasing as SettingsPurchasing;
+use App\Livewire\Crm\Settings\Service as SettingsService;
 use App\Livewire\Crm\Telegram\Index as TelegramIndex;
 use App\Livewire\Crm\Telegram\Show as TelegramShow;
 use App\Livewire\Crm\Users\Index as UsersIndex;
@@ -444,6 +452,22 @@ Route::prefix('crm')->name('crm.')->group(function () {
         Route::get('goods-receipts/{receipt}/print', [PurchaseOrderDocumentController::class, 'receivingSheet'])->middleware('can:goods-receipts.view')->name('goods-receipts.print');
 
         /**
+         * Service (S14 Part B): tickets (service-tickets.view, own clients' for sales managers; ServiceTicketPolicy
+         * 404s out of scope), the intake receipt / handover slip (?pdf=1 downloads), slip photos, the equipment
+         * register (equipment.view; edits equipment.manage) and the parts list for service (C19). The list and the
+         * ticket page have no route middleware: without service-tickets.view they answer 404 (spec §1 matrix).
+         */
+        Route::livewire('service-tickets', ServiceTicketsIndex::class)->name('service-tickets');
+        Route::livewire('service-tickets/create', ServiceTicketCreate::class)->middleware('can:service-tickets.view')->name('service-tickets.create');
+        Route::livewire('service-tickets/{ticket}', ServiceTicketShow::class)->name('service-tickets.show');
+        Route::get('service-tickets/{ticket}/receipt', [ServiceTicketDocumentController::class, 'receipt'])->middleware('can:service-tickets.view')->name('service-tickets.receipt');
+        Route::get('service-tickets/{ticket}/handover', [ServiceTicketDocumentController::class, 'handover'])->middleware('can:service-tickets.view')->name('service-tickets.handover');
+        Route::get('service-tickets/{ticket}/photos/{attachment}', [ServiceTicketDocumentController::class, 'photo'])->middleware('can:service-tickets.view')->whereNumber('attachment')->name('service-tickets.photos.show');
+        Route::livewire('equipment', EquipmentIndex::class)->middleware('can:equipment.view')->name('equipment');
+        Route::livewire('equipment/{equipment}', EquipmentShow::class)->middleware('can:equipment.view')->whereNumber('equipment')->name('equipment.show');
+        Route::livewire('service-parts', ServicePartsWanted::class)->middleware('can:service-parts.view')->name('service-parts');
+
+        /**
          * Supplier invoices (S13 Part C): no route middleware on purpose, the components answer 404 by
          * SupplierInvoicePolicy (spec §1). Unmatched items + dictionary: SupplierProductAliasPolicy (403). The
          * invoice file is fetched from the intake group on demand (status first, then the stream; never kept).
@@ -547,6 +571,7 @@ Route::prefix('crm')->name('crm.')->group(function () {
             Route::livewire('settings/contracts', SettingsContracts::class)->name('settings.contracts');
             Route::livewire('settings/drawings', SettingsDrawings::class)->name('settings.drawings');
             Route::livewire('settings/purchasing', SettingsPurchasing::class)->name('settings.purchasing');
+            Route::livewire('settings/service', SettingsService::class)->name('settings.service');
         });
 
         /**

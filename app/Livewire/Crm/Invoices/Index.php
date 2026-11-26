@@ -165,7 +165,7 @@ class Index extends Component
 
         return $this->baseQuery()
             // payment_terms_days of both: a draft's due date is projected from them (ClientInvoice::effectiveDueDate()).
-            ->with(['company:id,legal_name,short_name,tax_id,payment_terms_days', 'order:id,number,manager_id,created_by,payment_terms_days', 'delivery:id,number,external_1c_id,assigned_user_id,status,delivered_at,cancelled_at', 'delivery.currentEDocuments', 'currentEDocuments'])
+            ->with(['company:id,legal_name,short_name,tax_id,payment_terms_days', 'order:id,number,manager_id,created_by,payment_terms_days', 'delivery:id,number,external_1c_id,assigned_user_id,status,delivered_at,cancelled_at', 'delivery.currentEDocuments', 'currentEDocuments', 'serviceTicket:id,number,manager_id,created_by,company_id'])
             ->when(SearchTerm::isLongEnough($search), fn (Builder $query) => SearchTerm::apply($query, $search, fn (Builder $query, string $term) => $query->listSearch($term)))
             ->when(ClientInvoiceStatus::tryFrom($this->status), fn (Builder $query, ClientInvoiceStatus $status) => $query->where('status', $status))
             ->when($this->filter === 'overdue', fn (Builder $query) => $query->overdue())

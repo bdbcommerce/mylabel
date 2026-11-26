@@ -271,6 +271,7 @@ return [
             'purchase_order' => 'PO waiting in 1C',
             'receipt' => 'Receipt waiting in 1C',
             'provider' => 'Provider waiting in 1C',
+            'service_parts' => 'Waiting for the parts in 1C',
         ],
         'manual_link_hint' => 'A foreign supplier can’t be created in 1C from a STIR: link it to its 1C card by hand.',
     ],

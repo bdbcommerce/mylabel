@@ -271,6 +271,7 @@ return [
             'purchase_order' => 'Xarid buyurtmasi 1C da kutilmoqda',
             'receipt' => 'Kirim 1C da kutilmoqda',
             'provider' => 'Kontragent 1C da kutilmoqda',
+            'service_parts' => 'Qismlar 1C da kutilmoqda',
         ],
         'manual_link_hint' => 'Xorijiy yetkazib beruvchini STIR boʻyicha 1C da yaratib boʻlmaydi: uni 1C dagi kartochkasiga qoʻlda bogʻlang.',
     ],

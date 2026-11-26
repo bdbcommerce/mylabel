@@ -65,6 +65,7 @@ use Database\Seeders\EDocumentSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\SampleDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class SampleDataSeederTest extends TestCase
@@ -104,6 +105,8 @@ class SampleDataSeederTest extends TestCase
         $this->assertTrue(ServiceTicket::query()->unreviewedOverride()->exists(), 'No billing override.');
         $this->assertTrue(Equipment::whereNotNull('serial_conflict_kind')->exists(), 'No serial conflict.');
         $this->assertTrue(ServiceTicket::whereNotNull('source_goods_receipt_id')->exists(), 'No pre-sale test from a receipt.');
+        $this->assertTrue(ServiceTicket::where('status', ServiceTicketStatus::AwaitingParts)->whereHas('items', fn ($query) => $query->whereNotNull('short_since'))->exists(), 'The awaiting_parts ticket has no short line (QA m2).');
+        $this->assertSame(0, DB::table('equipment')->whereNotNull('warranty_until')->pluck('warranty_until')->reject(fn ($date): bool => preg_match('/^\d{4}-\d{2}-\d{2}( 00:00:00)?$/', (string) $date) === 1)->count(), 'warranty_until is a date (no time of day).');
         $this->assertSame(0, Equipment::where('origin', 'delivery')->orWhere(fn ($query) => $query->where('status', 'sold')->whereNotNull('delivery_item_id'))
             ->get()->reject(fn (Equipment $unit): bool => DeliveryItemSerial::where('delivery_item_id', $unit->delivery_item_id)->where('serial_normalized', $unit->serial_normalized)->exists())->count(),
             'Every unit sold on a delivery has the matching delivery serial row.');
