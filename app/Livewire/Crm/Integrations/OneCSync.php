@@ -22,6 +22,7 @@ use App\Services\OneC\OfferSync;
 use App\Services\OneC\OneCClient;
 use App\Services\OneC\PurchaseOrderSync;
 use App\Services\OneC\RefundSync;
+use App\Services\OneC\ServicePartsSync;
 use App\Services\OneC\SupplierInvoiceSync;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -88,6 +89,10 @@ class OneCSync extends Component
 
         if ($syncType === OneCSyncType::SupplierInvoices) {
             SupplierInvoiceSync::retryAllNow();
+        }
+
+        if ($syncType === OneCSyncType::ServiceParts) {
+            ServicePartsSync::retryAllNow();
         }
 
         RunOneCSync::dispatch($syncType, SyncTrigger::Manual, auth()->id());

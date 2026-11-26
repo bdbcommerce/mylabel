@@ -66,7 +66,11 @@ return new class extends Migration
             // written by the app; virtual like company_user.primary_user_id.
             $table->char('active_delivery_id', 26)->nullable()->virtualAs("case when status <> 'cancelled' and deleted_at is null then delivery_id end");
 
+            // The same for service tickets (S14): one active invoice per ticket.
+            $table->char('active_service_ticket_id', 26)->nullable()->virtualAs("case when status <> 'cancelled' and deleted_at is null then service_ticket_id end");
+
             $table->unique('active_delivery_id');
+            $table->unique('active_service_ticket_id');
             $table->index(['manager_id', 'status']);
             $table->index(['company_id', 'status']);
             $table->index(['status', 'due_date']);

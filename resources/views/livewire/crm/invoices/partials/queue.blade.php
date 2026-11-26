@@ -1,14 +1,19 @@
 {{--
-    "To be invoiced" (spec Q2, §3.1; admin, finance): Basis (delivery / service-only order / remaining services) · Client
+    "To be invoiced" (spec Q2, §3.1; admin, finance): Basis (delivery / service-only order / remaining services / S14 service ticket) · Client
     · Order · Completed · Estimate (accepted qty × order prices, plus services that would be ticked) · Create invoice.
     Oldest first. Creating opens the draft.
 --}}
 @php($kindLabel = fn (array $row) => match ($row['kind']) {
     'delivery' => $row['delivery']->number,
     'service_only' => __('invoices.queue.service_only'),
+    'service_ticket' => $row['ticket']->number,
     default => __('invoices.queue.remaining'),
 })
-@php($createCall = fn (array $row) => $row['kind'] === 'delivery' ? '$wire.createDeliveryInvoice('.\Illuminate\Support\Js::from($row['delivery']->id).')' : '$wire.createServicesInvoice('.\Illuminate\Support\Js::from($row['order']->id).')')
+@php($createCall = fn (array $row) => match ($row['kind']) {
+    'delivery' => '$wire.createDeliveryInvoice('.\Illuminate\Support\Js::from($row['delivery']->id).')',
+    'service_ticket' => '$wire.createTicketInvoice('.\Illuminate\Support\Js::from($row['ticket']->id).')',
+    default => '$wire.createServicesInvoice('.\Illuminate\Support\Js::from($row['order']->id).')',
+})
 @if ($rows->isEmpty())
     <div class="px-4 py-12 text-center" data-empty="queue">
         <p class="font-semibold">{{ __('invoices.queue.empty') }}</p>
@@ -18,7 +23,7 @@
         @foreach ($rows as $row)
             <li class="px-3 py-3.5" wire:key="to-bill-card-{{ $row['key'] }}" data-to-bill="{{ $row['kind'] }}">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="font-mono font-semibold">{{ $row['kind'] === 'delivery' ? $row['delivery']->number : $row['order']->number }}</span>
+                    <span class="font-mono font-semibold">{{ match ($row['kind']) { 'delivery' => $row['delivery']->number, 'service_ticket' => $row['ticket']->number, default => $row['order']->number } }}</span>
                     <x-crm.badge tone="muted">{{ __("invoices.queue.kinds.{$row['kind']}") }}</x-crm.badge>
                 </div>
                 <div class="mt-0.5 text-sm">{{ $row['company']?->displayName() }}</div>
@@ -46,7 +51,7 @@
                     <tr class="border-b border-line align-top last:border-b-0" wire:key="to-bill-{{ $row['key'] }}" data-to-bill="{{ $row['kind'] }}">
                         <td class="px-3 py-3"><span class="font-mono font-semibold">{{ $kindLabel($row) }}</span><span class="block text-xs text-ink-soft">{{ trans_choice('invoices.queue.lines', $row['lines'], ['count' => $row['lines']]) }}</span></td>
                         <td class="px-3 py-3 break-words">{{ $row['company']?->displayName() }}</td>
-                        <td class="px-3 py-3"><a href="{{ route('crm.orders.show', $row['order']) }}" class="font-mono text-primary hover:underline">{{ $row['order']->number }}</a></td>
+                        <td class="px-3 py-3">@if ($row['order'] !== null)<a href="{{ route('crm.orders.show', $row['order']) }}" class="font-mono text-primary hover:underline">{{ $row['order']->number }}</a>@else<span class="text-ink-soft">—</span>@endif</td>
                         <td class="px-3 py-3">{{ $row['completed_at'] ? \Illuminate\Support\Carbon::parse($row['completed_at'])->translatedFormat('j M Y') : '—' }}</td>
                         <td class="px-3 py-3 text-right font-semibold"><x-crm.money :amount="$row['estimate']" :currency="false" /></td>
                         <td class="px-3 py-3">

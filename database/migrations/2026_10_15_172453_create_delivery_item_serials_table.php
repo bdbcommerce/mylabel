@@ -19,9 +19,12 @@ return new class extends Migration
             $table->foreignId('product_id')->constrained()->restrictOnDelete();
             $table->string('serial', 64);
             $table->string('serial_normalized', 64);
+            // The unit's equipment.stock_returns when delivered (S14 R3): a unit put back in our stock may be serialised
+            // again on a new delivery; otherwise one serial per product across all deliveries.
+            $table->unsignedSmallInteger('cycle')->default(0);
             $table->timestamps();
 
-            $table->unique(['product_id', 'serial_normalized'], 'dis_product_serial_unique');
+            $table->unique(['product_id', 'serial_normalized', 'cycle'], 'dis_product_serial_cycle_unique');
         });
     }
 

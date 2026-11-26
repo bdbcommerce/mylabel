@@ -268,6 +268,7 @@ return [
             'refunds' => 'Requested refunds',
             'unallocated_payments' => 'Unallocated payments',
             'investments' => 'Open investment agreements',
+            'service_tickets' => 'Open service tickets (the unit may be with us)',
         ],
         'done' => 'Company archived.',
         'restore' => 'Restore',

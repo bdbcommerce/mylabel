@@ -17,6 +17,8 @@ use App\Enums\DeliveryShortReason;
 use App\Enums\DeliveryStatus;
 use App\Enums\DocumentHistoryEvent;
 use App\Enums\EquipmentCondition;
+use App\Enums\EquipmentManualTask;
+use App\Enums\EquipmentOrigin;
 use App\Enums\EquipmentStatus;
 use App\Enums\ExpenseAllocationMethod;
 use App\Enums\GoodsReceiptExpenseType;
@@ -51,6 +53,8 @@ use App\Enums\RegistrationStatus;
 use App\Enums\ReservationStatus;
 use App\Enums\RibbonType;
 use App\Enums\RibbonWinding;
+use App\Enums\SerialConflictKind;
+use App\Enums\ServiceApprovalMethod;
 use App\Enums\ServiceBilling;
 use App\Enums\ServiceItemKind;
 use App\Enums\ServiceResolution;
@@ -78,6 +82,7 @@ use App\Models\DocumentSequence;
 use App\Models\Equipment;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptExpense;
+use App\Models\GoodsReceiptItem;
 use App\Models\IntegrationLog;
 use App\Models\LabelSpec;
 use App\Models\Lead;
@@ -122,6 +127,7 @@ use App\Services\Payments\CreditPosition;
 use App\Services\Payments\PaymentAllocations;
 use App\Services\Pricing\SaasCalculator;
 use App\Services\Pricing\SaasPricing;
+use App\Services\ServiceTickets\ServiceSettings;
 use App\Services\Settings\CompanyDetails;
 use App\Services\Shop\Slug;
 use BackedEnum;
@@ -1102,7 +1108,18 @@ class SampleDataSeeder extends Seeder
             'offers.default_validity_days' => 14,
             'offers.draft_archive_days' => 30,
             'offers.draft_delete_days' => 60,
-            'service.pre_sale_testing_required_for' => [EquipmentCondition::Used->value],
+            // S14 R8 (Settings → Xizmat): texts printed on the intake receipt; the diagnosis product is set after the
+            // catalog. Which unit conditions get a pre-sale test is config crm.service.pre_sale_testing_required_for.
+            ServiceSettings::FEE_TEXT => [
+                'uz' => 'Mijoz taʼmirdan voz kechsa, diagnostika haqi 150 000 soʻm (QQS bilan) olinadi.',
+                'ru' => 'При отказе от ремонта взимается плата за диагностику 150 000 сум (с НДС).',
+                'en' => 'If the repair is declined, a diagnosis fee of 150 000 UZS (incl. VAT) is charged.',
+            ],
+            ServiceSettings::STORAGE_TEXT => [
+                'uz' => 'Tayyor uskuna 30 kun ichida olib ketilishi kerak; keyin saqlash pullik.',
+                'ru' => 'Готовое оборудование нужно забрать в течение 30 дней; затем хранение платное.',
+                'en' => 'Ready equipment must be collected within 30 days; storage is charged after that.',
+            ],
         ];
 
         foreach ($settings as $key => $value) {
@@ -1937,18 +1954,39 @@ class SampleDataSeeder extends Seeder
 
     private function seedServiceTickets(): void
     {
+        Setting::create(['key' => ServiceSettings::DIAGNOSIS_PRODUCT, 'value' => $this->products['SRV-DIAG']->id, 'updated_by' => $this->admin?->id]);
         $technician = $this->staff['technical-service'];
         $soldPrinter = Equipment::where('serial_number', 'VNB3K10231')->firstOrFail();
         $soldMfp = Equipment::where('serial_number', 'LVX4Z00872')->firstOrFail();
 
         $clientPrinter = Equipment::create([
             'model_text' => 'Zebra ZD420t', 'serial_number' => 'D4J182701145', 'serial_normalized' => Equipment::normalizeSerial('D4J182701145'), 'company_id' => $this->companies['ctk']->id,
-            'condition' => EquipmentCondition::Used, 'status' => EquipmentStatus::ClientOwned, 'counter_reading' => 48_210,
+            'condition' => EquipmentCondition::Used, 'status' => EquipmentStatus::ClientOwned, 'origin' => EquipmentOrigin::Manual, 'counter_reading' => 48_210,
         ]);
         $tradeInUnit = Equipment::create([
             'product_id' => $this->products['011-G50A02-000']->id, 'serial_number' => 'VCF8Y04410', 'serial_normalized' => Equipment::normalizeSerial('VCF8Y04410'),
-            'condition' => EquipmentCondition::Refurbished, 'status' => EquipmentStatus::Reserved, 'counter_reading' => 23_540,
+            'condition' => EquipmentCondition::Refurbished, 'status' => EquipmentStatus::Reserved, 'origin' => EquipmentOrigin::Manual, 'counter_reading' => 23_540,
             'notes' => 'Trade-in orqali qabul qilingan; sotuvdan oldin test majburiy.',
+        ]);
+        $manualUnit = fn (string $model, string $serial, string $companyKey): Equipment => Equipment::create([
+            'model_text' => $model, 'serial_number' => $serial, 'serial_normalized' => Equipment::normalizeSerial($serial),
+            'company_id' => $this->companies[$companyKey]->id, 'condition' => EquipmentCondition::Used, 'status' => EquipmentStatus::ClientOwned,
+            'origin' => EquipmentOrigin::Manual,
+        ]);
+        // Pre-sale units come from an approved receipt (R2): the trade-in unit is tied to a posted receipt line.
+        $postedLine = GoodsReceiptItem::query()->whereHas('goodsReceipt', fn ($query) => $query->where('status', GoodsReceiptStatus::Posted))->orderBy('id')->first();
+        $tradeInUnit->update(['origin' => EquipmentOrigin::Receipt, 'goods_receipt_item_id' => $postedLine?->id]);
+        // R12: a used unit that failed its pre-sale test, held until technical service decides; and a unit returned to
+        // stock by a client (R3) whose 1C return is still to be done by hand.
+        $failedUnit = Equipment::create([
+            'product_id' => $this->products['99-065A101-00LF00']->id, 'serial_number' => '99J1810455', 'serial_normalized' => Equipment::normalizeSerial('99J1810455'),
+            'condition' => EquipmentCondition::Used, 'status' => EquipmentStatus::Reserved, 'origin' => EquipmentOrigin::Manual,
+            'test_failed_at' => now()->subDay(), 'notes' => 'Bosma kallagida 30 % nuqta yoʻq.',
+        ]);
+        Equipment::create([
+            'product_id' => $this->products['XP-365B-U']->id, 'serial_number' => 'XP365B220917', 'serial_normalized' => Equipment::normalizeSerial('XP365B220917'),
+            'condition' => EquipmentCondition::Used, 'status' => EquipmentStatus::InStock, 'origin' => EquipmentOrigin::Manual,
+            'stock_returns' => 1, 'returned_to_stock_at' => now()->subDays(4), 'manual_1c_reminder' => EquipmentManualTask::ReturnToStock,
         ]);
 
         $tickets = [
@@ -1972,6 +2010,24 @@ class SampleDataSeeder extends Seeder
                     ['SRV-PRESALE', 1, null, ['kind' => ServiceItemKind::Labour, 'is_billable' => false]],
                     ['ML-PH-G500', 1, null, ['kind' => ServiceItemKind::Part, 'is_billable' => false]],
                 ]],
+            // Part B demo (QA m3): one ticket per remaining status, an override and a ready paid repair to invoice.
+            'new' => [ServiceTicketType::Repair, 'sam', $manualUnit('Godex G500', 'GDX-G500-7781', 'sam'), ServiceBilling::Paid, [ServiceTicketStatus::New], null,
+                'Yoqilmayapti, quvvat chirogʻi oʻchgan', null, []],
+            'diagnosing' => [ServiceTicketType::Repair, 'mlg', $manualUnit('Zebra ZD220', 'ZD220-55120', 'mlg'), ServiceBilling::Warranty, [ServiceTicketStatus::New, ServiceTicketStatus::Diagnosing], null,
+                'Etiketkani qiyshiq tortadi', null, [
+                    ['SRV-DIAG', 1, null, ['kind' => ServiceItemKind::Labour, 'is_billable' => false]],
+                ]],
+            'ready' => [ServiceTicketType::Repair, 'sqi', $manualUnit('Xprinter XP-T80Q', 'XPT80Q-90012', 'sqi'), ServiceBilling::Paid, [ServiceTicketStatus::New, ServiceTicketStatus::Diagnosing, ServiceTicketStatus::AwaitingApproval, ServiceTicketStatus::InProgress, ServiceTicketStatus::Ready], ServiceResolution::Repaired,
+                'Chekni kesmayapti', 'Pichoq mexanizmi tozalandi va sozlandi', [
+                    ['SRV-DIAG', 1, null, ['kind' => ServiceItemKind::Labour]],
+                    ['SRV-LABOUR', 1, null, ['kind' => ServiceItemKind::Labour]],
+                ]],
+            'cancelled' => [ServiceTicketType::Repair, 'ctk', $manualUnit('Datalogic QD2430', 'QD2430-11873', 'ctk'), ServiceBilling::Paid, [ServiceTicketStatus::New, ServiceTicketStatus::Cancelled], null,
+                'Skaner oʻqimayapti', null, []],
+            'pre_sale_failed' => [ServiceTicketType::PreSale, null, $failedUnit, ServiceBilling::Internal, [ServiceTicketStatus::New, ServiceTicketStatus::Diagnosing, ServiceTicketStatus::Ready, ServiceTicketStatus::Closed], ServiceResolution::NotRepairable,
+                null, 'Bosma kallagida 30 % nuqta yoʻq, tarmoq porti ishlamaydi.', [
+                    ['SRV-PRESALE', 1, null, ['kind' => ServiceItemKind::Labour, 'is_billable' => false]],
+                ]],
             'parts' => [ServiceTicketType::Repair, 'ybm', $soldMfp, ServiceBilling::Paid, [ServiceTicketStatus::New, ServiceTicketStatus::Diagnosing, ServiceTicketStatus::AwaitingApproval, ServiceTicketStatus::AwaitingParts], null,
                 'Etiketkada uzilgan chiziqlar, shtrix-kod oʻqilmayapti', 'Printhead eskirgan', [
                     ['ML-PH-TE200', 1, null, ['kind' => ServiceItemKind::Part]],
@@ -1982,36 +2038,73 @@ class SampleDataSeeder extends Seeder
         foreach ($tickets as $key => [$type, $companyKey, $equipment, $billing, $statuses, $resolution, $fault, $diagnosis, $lines]) {
             $company = $companyKey !== null ? $this->companies[$companyKey] : null;
             $isClosed = end($statuses) === ServiceTicketStatus::Closed;
-            $needsEstimate = $billing === ServiceBilling::Paid && $type === ServiceTicketType::Repair;
-            $estimateApproved = in_array(ServiceTicketStatus::AwaitingParts, $statuses, true);
+            $needsEstimate = $billing === ServiceBilling::Paid;
+            // Paid work past the client's decision has an approved estimate (QA M1: only approved totals are billed).
+            $estimateApproved = $needsEstimate && array_intersect(
+                array_map(fn (ServiceTicketStatus $status): string => $status->value, $statuses),
+                [ServiceTicketStatus::AwaitingParts->value, ServiceTicketStatus::InProgress->value, ServiceTicketStatus::Ready->value, ServiceTicketStatus::Closed->value],
+            ) !== [];
+            $isOverride = $key === 'diagnosing';
+            $contact = $company?->contacts()->orderBy('users.id')->first();
+            $siteAddress = $type === ServiceTicketType::OnSite ? $company->addresses()->where('type', AddressType::Delivery)->first() : null;
+            $hasParts = collect($lines)->contains(fn (array $line): bool => ($line[3]['kind'] ?? null) === ServiceItemKind::Part);
 
             $ticket = ServiceTicket::factory()->create([
                 'status' => end($statuses),
                 'type' => $type,
                 'company_id' => $company?->id,
                 'manager_id' => $company?->manager_id,
-                'created_by' => $this->staff['operator']->id,
+                'created_by' => $type === ServiceTicketType::PreSale ? null : $this->staff['operator']->id,
                 'equipment_id' => $equipment?->id,
                 'technician_id' => $technician->id,
+                'contact_id' => $contact?->id,
+                'language' => $contact?->preferredLocale() ?? 'uz',
                 'reported_fault' => $fault,
+                'accessories' => $type === ServiceTicketType::Repair ? 'Quvvat bloki, USB kabel' : null,
+                'intake_condition' => $type === ServiceTicketType::Repair ? 'Korpusda mayda tirnalishlar' : null,
                 'diagnosis' => $diagnosis,
                 'billing' => $billing,
-                'scheduled_at' => $type === ServiceTicketType::OnSite ? now()->subDays(3) : null,
-                'site_address_id' => $type === ServiceTicketType::OnSite ? $company->addresses()->where('type', AddressType::Delivery)->value('id') : null,
+                // The override example (R11): the rule said paid, the technician made it warranty; not reviewed yet.
+                'billing_at_intake' => $isOverride ? ServiceBilling::Paid : $billing,
+                'warranty_override_reason' => $isOverride ? 'Sotuvchi kafolat taloni: 24 oy (mahsulot kartasida 12 oy)' : null,
+                'overridden_at' => $isOverride ? now()->subDays(4) : null,
+                'cancelled_at' => end($statuses) === ServiceTicketStatus::Cancelled ? now()->subDays(4) : null,
+                'source_goods_receipt_id' => $type === ServiceTicketType::PreSale && $equipment === $tradeInUnit ? $postedLine?->goods_receipt_id : null,
+                'warranty_until_at_intake' => $equipment?->warranty_until,
+                'scheduled_at' => $type === ServiceTicketType::OnSite ? now()->subDays(3)->setTime(10, 0) : null,
+                'site_address_id' => $siteAddress?->id,
+                'site_address_text' => $siteAddress?->address,
                 'completed_at' => $isClosed ? now()->subDays(1) : null,
-                'handed_over_at' => $isClosed && $type !== ServiceTicketType::OnSite ? now()->subHours(20) : null,
+                'handed_over_at' => $isClosed && $type === ServiceTicketType::Repair ? now()->subHours(20) : null,
+                'handed_over_to' => $isClosed && $type === ServiceTicketType::Repair ? $contact?->name : null,
+                'handed_over_by' => $isClosed && $type === ServiceTicketType::Repair ? $this->staff['operator']->id : null,
+                'closed_at' => $isClosed ? now()->subHours(20) : null,
                 'resolution' => $resolution,
+                'estimate_sent_at' => $needsEstimate && in_array(ServiceTicketStatus::AwaitingApproval, $statuses, true) ? now()->subDays(3) : null,
                 'estimate_approved_at' => $estimateApproved ? now()->subDays(2) : null,
-                'estimate_approved_by_contact_id' => $estimateApproved ? $this->contacts['jasur.yusupov']->id : null,
+                'estimate_approved_by_contact_id' => $estimateApproved ? $contact?->id : null,
+                'estimate_approval_method' => $estimateApproved ? ServiceApprovalMethod::Phone : null,
+                'estimate_approved_recorded_by' => $estimateApproved ? $this->staff['operator']->id : null,
+                // Closed with parts: the 1C parts document is waiting (1C isn't live).
+                'sync_state' => $isClosed && $hasParts ? SyncState::Pending : null,
             ]);
 
             $this->addLines($ticket, 'items', $lines);
             if ($needsEstimate) {
-                $ticket->update(['estimate_total' => $ticket->total]);
+                $ticket->update(['estimate_total' => $ticket->total, 'approved_total' => $estimateApproved ? $ticket->total : null]);
             }
 
             foreach ($ticket->items()->where('kind', ServiceItemKind::Part)->get() as $part) {
                 $this->reserve($part, (float) $part->qty, $isClosed ? ReservationStatus::Consumed : ReservationStatus::Active);
+            }
+
+            // The pre-sale hold: one unit of the tested product, reserved for the ticket (review §1.3).
+            if ($type === ServiceTicketType::PreSale && $equipment?->status === EquipmentStatus::Reserved) {
+                StockReservation::forceCreate([
+                    'product_id' => $equipment->product_id, 'warehouse_id' => $this->warehouse->id, 'qty' => 1,
+                    'reservable_type' => $ticket->getMorphClass(), 'reservable_id' => $ticket->id,
+                    'status' => ReservationStatus::Active, 'created_by' => null,
+                ]);
             }
 
             if ($key === 'estimate') {
@@ -2023,6 +2116,23 @@ class SampleDataSeeder extends Seeder
 
             $this->recordHistory($ticket, $statuses, $technician, now()->subDays(5));
             $this->serviceTickets[$key] = $ticket;
+        }
+
+        // A serial conflict (review §2): a delivery to another client recorded the serial of a unit already sold to SQI.
+        $conflictItem = DeliveryItem::query()->whereKey($soldPrinter->delivery_item_id)->with('delivery')->first();
+
+        if ($conflictItem !== null) {
+            $conflictUnit = Equipment::create([
+                'product_id' => $soldPrinter->product_id, 'serial_number' => 'G23K0441', 'serial_normalized' => Equipment::normalizeSerial('G23K0441'),
+                'company_id' => $this->companies['sqi']->id, 'condition' => EquipmentCondition::New, 'status' => EquipmentStatus::Sold,
+                'origin' => EquipmentOrigin::Manual, 'sold_at' => now()->subYear(), 'warranty_until' => now()->subDay(),
+                'serial_conflict_kind' => SerialConflictKind::OtherOwner, 'serial_conflict_delivery_item_id' => $conflictItem->id, 'serial_conflict_at' => now()->subDays(2),
+            ]);
+            $conflictItem->serials()->forceCreate(['product_id' => $soldPrinter->product_id, 'serial' => 'G23K0441', 'serial_normalized' => 'g23k0441', 'cycle' => 0]);
+            $conflictUnit->statusHistory()->forceCreate([
+                'from_status' => EquipmentStatus::Sold->value, 'to_status' => EquipmentStatus::Sold->value, 'event' => DocumentHistoryEvent::SerialConflict,
+                'source' => StatusChangeSource::System, 'comment' => $conflictItem->delivery?->number, 'meta' => ['kind' => 'other_owner'], 'created_at' => now()->subDays(2),
+            ]);
         }
     }
 
@@ -2095,7 +2205,16 @@ class SampleDataSeeder extends Seeder
         $invoiceA = $this->seedInvoice($deliveryOf($orderA, 0), now()->subDays(5)->setTime(10, 0));
         $this->seedInvoice($deliveryOf($orderG, 1), now()->subDays(2)->setTime(16, 0), draft: true);
 
-        // Service-ticket invoicing is S14: no service-ticket invoice is seeded here (QA m4).
+        // S14 Q7: the closed paid on-site visit is invoiced from the ticket (no order); the ready paid repair waits in
+        // "To be invoiced".
+        $workflow = app(InvoiceWorkflow::class);
+        $ticketAt = now()->subDays(1)->setTime(14, 0);
+        $ticketInvoice = $workflow->issue($workflow->createForServiceTicket($this->serviceTickets['on_site'], $finance), $finance);
+        DB::table('client_invoices')->where('id', $ticketInvoice->id)->update([
+            'created_at' => $ticketAt->copy()->subHour(), 'updated_at' => $ticketAt, 'issued_at' => $ticketAt,
+            'due_date' => InvoiceBilling::dueDate(null, $this->companies['tos'], $ticketAt)['date']->toDateString(),
+        ]);
+        $this->backdateHistory($ticketInvoice, $ticketAt->copy()->subHour(), $ticketAt);
         // Toshkent Ofis Servis paid half of invoice A (applied by finance); YBM one transfer for both pickup invoices.
         $partOfA = DocumentTotals::wholeSum((float) $invoiceA->total * 0.5);
         $this->incomingPayment($this->companies['tos'], [PaymentStatus::Pending, PaymentStatus::Confirmed], [[$invoiceA, $partOfA, AllocationSource::Manual]], at: now()->subDays(1));
@@ -3647,6 +3766,7 @@ class SampleDataSeeder extends Seeder
                 'goods_receipt_item_id' => $receiptLine->id,
                 'condition' => EquipmentCondition::New,
                 'status' => EquipmentStatus::InStock,
+                'origin' => EquipmentOrigin::Receipt,
                 'supplier_warranty_until' => $supplierWarrantyMonths === null ? null : $receipt->received_at->copy()->addMonths($supplierWarrantyMonths),
             ]);
         }
@@ -3694,14 +3814,23 @@ class SampleDataSeeder extends Seeder
 
     private function sellUnit(Equipment $unit, DeliveryItem $deliveryItem): void
     {
-        $soldAt = $deliveryItem->delivery->delivered_at ?? now();
+        $soldAt = ($deliveryItem->delivery->delivered_at ?? now())->copy()->startOfDay();
 
+        // As EquipmentRegister::recordSale() (S14): sale date + the product's warranty months − 1 day.
         $unit->update([
             'company_id' => $deliveryItem->delivery->company_id,
             'delivery_item_id' => $deliveryItem->id,
             'status' => EquipmentStatus::Sold,
             'sold_at' => $soldAt,
-            'warranty_until' => $soldAt->copy()->addMonths($unit->product->warranty_months ?? 12),
+            'warranty_until' => Equipment::warrantyEnd($unit->product, $soldAt),
+        ]);
+        // The delivery recorded the serial (S10), so the register and the delivery line agree (QA m3).
+        $deliveryItem->serials()->forceCreate([
+            'product_id' => $unit->product_id, 'serial' => $unit->serial_number, 'serial_normalized' => $unit->serial_normalized, 'cycle' => 0,
+        ]);
+        $unit->statusHistory()->forceCreate([
+            'from_status' => EquipmentStatus::InStock->value, 'to_status' => EquipmentStatus::Sold->value, 'event' => DocumentHistoryEvent::UnitSold,
+            'source' => StatusChangeSource::System, 'comment' => $deliveryItem->delivery->number, 'created_at' => $soldAt,
         ]);
     }
 

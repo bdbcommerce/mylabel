@@ -15,5 +15,7 @@ enum AttachmentKind: string
     // S12b: finance's source document for a settlement (B9) and a write-off's supporting document (§8.9), private disk.
     case SettlementSource = 'settlement_source';
     case WriteoffDocument = 'writeoff_document';
+    // S14: photos of the signed service handover slip (≤ 3), private disk.
+    case HandoverSlip = 'handover_slip';
     case Other = 'other';
 }

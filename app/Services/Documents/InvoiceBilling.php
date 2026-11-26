@@ -6,12 +6,16 @@ use App\Enums\ClientInvoiceStatus;
 use App\Enums\DeliveryStatus;
 use App\Enums\OrderStatus;
 use App\Enums\ProductKind;
+use App\Enums\ServiceBilling;
+use App\Enums\ServiceResolution;
+use App\Enums\ServiceTicketStatus;
 use App\Models\ClientInvoice;
 use App\Models\ClientInvoiceItem;
 use App\Models\Company;
 use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\ServiceTicket;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -93,6 +97,49 @@ class InvoiceBilling
         $deliveries->completed()
             ->whereHas('items', fn (Builder $items) => $items->where('qty_accepted', '>', 0))
             ->whereDoesntHave('clientInvoices', fn (Builder $invoices) => $invoices->where('status', '!=', ClientInvoiceStatus::Cancelled->value));
+    }
+
+    /**
+     * S14 (review §5): service tickets ready to bill: ready or closed, paid billing, a billable total > 0 (the header
+     * total is the billable lines) and no active invoice. Warranty / internal tickets never qualify.
+     *
+     * @param  Builder<ServiceTicket>  $tickets
+     */
+    public static function whereBillableTicket(Builder $tickets): void
+    {
+        $tickets->whereIn('status', [ServiceTicketStatus::Ready->value, ServiceTicketStatus::Closed->value])
+            ->where('billing', ServiceBilling::Paid->value)
+            ->whereNotNull('company_id')
+            ->where('total', '>', 0)
+            ->tap(fn (Builder $query) => self::whereApprovedTicket($query))
+            ->whereDoesntHave('clientInvoices', fn (Builder $invoices) => $invoices->where('status', '!=', ClientInvoiceStatus::Cancelled->value));
+    }
+
+    /**
+     * QA M1: a ticket bills only what the client approved (total ≤ approved_total), or the diagnosis fee of a refusal.
+     *
+     * @param  Builder<ServiceTicket>  $tickets
+     */
+    public static function whereApprovedTicket(Builder $tickets): void
+    {
+        $tickets->where(fn (Builder $query) => $query->where('resolution', ServiceResolution::DeclinedByClient->value)
+            ->orWhere(fn (Builder $query) => $query->whereNotNull('approved_total')->whereColumn('total', '<=', 'approved_total')));
+    }
+
+    /**
+     * Why "Create invoice" isn't possible on this ticket now, or null (InvoiceWorkflow re-checks it under lock).
+     */
+    public function ticketRefusal(ServiceTicket $ticket): ?string
+    {
+        return match (true) {
+            ! in_array($ticket->status, [ServiceTicketStatus::Ready, ServiceTicketStatus::Closed], true) => __('service.errors.invoice_not_ready'),
+            $ticket->billing !== ServiceBilling::Paid || $ticket->company_id === null => __('service.errors.invoice_not_billable'),
+            $ticket->billableTotal() <= 0 => __('service.errors.invoice_nothing_billable'),
+            // QA M1: only what the client approved is billed (a refusal bills just the announced diagnosis fee).
+            $ticket->resolution !== ServiceResolution::DeclinedByClient
+                && ($ticket->approved_total === null || $ticket->billableTotal() > (float) $ticket->approved_total) => __('service.errors.invoice_not_approved'),
+            default => null,
+        };
     }
 
     /**
@@ -187,7 +234,7 @@ class InvoiceBilling
      * unbilled lines, and goods orders with remaining services. Estimate = accepted amounts (+ services that would be
      * ticked by default) / the unbilled service lines.
      *
-     * @return Collection<int, array{kind: string, key: string, order: Order, delivery: ?Delivery, company: ?Company, completed_at: ?CarbonInterface, estimate: float, lines: int}>
+     * @return Collection<int, array{kind: string, key: string, order: ?Order, delivery: ?Delivery, ticket?: ServiceTicket, company: ?Company, completed_at: ?CarbonInterface, estimate: float, lines: int}>
      */
     public function queue(): Collection
     {
@@ -245,6 +292,25 @@ class InvoiceBilling
             ]);
         }
 
+        // S14: paid service tickets ready or closed with nothing billed yet.
+        $tickets = ServiceTicket::query()->tap(fn (Builder $query) => self::whereBillableTicket($query))->with(['company', 'items'])->get();
+
+        foreach ($tickets as $ticket) {
+            $billable = $ticket->items->where('is_billable', true);
+
+            $rows->push([
+                'kind' => 'service_ticket',
+                'key' => 'service-ticket-'.$ticket->id,
+                'order' => null,
+                'delivery' => null,
+                'ticket' => $ticket,
+                'company' => $ticket->company,
+                'completed_at' => $ticket->completed_at ?? $ticket->updated_at,
+                'estimate' => (float) $billable->sum(fn ($item): float => (float) $item->line_total),
+                'lines' => $billable->count(),
+            ]);
+        }
+
         return $rows->sortBy(fn (array $row): string => (string) ($row['completed_at'] instanceof CarbonInterface ? $row['completed_at']->format('YmdHis') : $row['completed_at']))->values();
     }
 
@@ -264,7 +330,9 @@ class InvoiceBilling
             ->filter(fn (Order $order): bool => $this->canBillServiceOnly($order) || $this->canBillRemainingServices($order))
             ->count();
 
-        return $deliveries + $orders;
+        $tickets = ServiceTicket::query()->tap(fn (Builder $query) => self::whereBillableTicket($query))->count();
+
+        return $deliveries + $orders + $tickets;
     }
 
     /**

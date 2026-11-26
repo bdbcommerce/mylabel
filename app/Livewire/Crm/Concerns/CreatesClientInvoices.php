@@ -5,6 +5,7 @@ namespace App\Livewire\Crm\Concerns;
 use App\Models\ClientInvoice;
 use App\Models\Delivery;
 use App\Models\Order;
+use App\Models\ServiceTicket;
 use App\Services\Documents\DeliveryAlreadyBilled;
 use App\Services\Documents\InvoiceWorkflow;
 use App\Services\Documents\TransitionNotAllowed;
@@ -39,6 +40,19 @@ trait CreatesClientInvoices
         abort_if($order === null || ! $order->isVisibleTo(auth()->user()), 404);
 
         $this->runInvoiceCreate(fn (): ClientInvoice => $workflow->createForServices($order, auth()->user()));
+    }
+
+    /**
+     * S14: "Create invoice" for a paid service ticket (the queue now; the ticket page in Part B).
+     */
+    public function createTicketInvoice(InvoiceWorkflow $workflow, string $ticketId): void
+    {
+        $this->authorize('create', ClientInvoice::class);
+        $ticket = ServiceTicket::query()->find($ticketId);
+
+        abort_if($ticket === null || ! $ticket->isVisibleTo(auth()->user()), 404);
+
+        $this->runInvoiceCreate(fn (): ClientInvoice => $workflow->createForServiceTicket($ticket, auth()->user()));
     }
 
     /**

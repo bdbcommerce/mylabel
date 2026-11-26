@@ -300,6 +300,22 @@ return [
             'status' => ['method' => null, 'path' => null, 'fields' => []],
         ],
 
+        // 7g. Service parts used (CRM → 1C, S14 R6): one document per closed service ticket with goods lines, sent once
+        // (idempotency key service_ticket:{id}:parts); each line carries a billable flag (1C: billable = realisation to
+        // the client, the rest = write-off to expenses; the accountant confirms at live setup). A client invoice of the
+        // ticket that bills parts waits for this document. Configured = method + path filled; until then closed tickets
+        // simply stay waiting.
+        'service_parts' => [
+            'method' => null,
+            'path' => null,
+            'query' => [],
+            'fields' => [],
+            'lines_key' => null,
+            'line_fields' => [],
+            'response_id_path' => null,
+            'response_number_path' => null,
+        ],
+
         // 9. Payments (1C → CRM). Allocation to invoices is TODO.
         'payments' => [
             'method' => null,

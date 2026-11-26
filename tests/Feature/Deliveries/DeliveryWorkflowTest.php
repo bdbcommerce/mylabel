@@ -320,7 +320,7 @@ class DeliveryWorkflowTest extends TestCase
         $this->refused(fn () => $this->workflow()->update($delivery, $this->operator, ['assigned_user_id' => $this->finance->id]), __('deliveries.errors.not_a_courier'));
     }
 
-    public function test_serials_are_stored_on_the_line_unique_per_product_and_no_equipment_is_created(): void
+    public function test_serials_are_stored_on_the_line_unique_per_product_and_mark_their_units_sold(): void
     {
         $order = $this->order();
         $delivery = $this->ship($order, [[$this->printer, 2]]);
@@ -332,7 +332,8 @@ class DeliveryWorkflowTest extends TestCase
 
         $this->assertSame(['A1', 'A2'], $item->serials()->pluck('serial')->all());
         $this->assertSame(['a1', 'a2'], $item->serials()->pluck('serial_normalized')->all());
-        $this->assertSame(0, Equipment::count());
+        // S14 Q1: each serial is a sold unit of the client in the equipment register.
+        $this->assertSame(2, Equipment::where('company_id', $order->company_id)->where('delivery_item_id', $item->id)->count());
 
         // The same product's serial again (trimmed, any case) is refused and names the earlier delivery.
         $next = $this->ship($order->fresh(), [[$this->printer, 1]]);

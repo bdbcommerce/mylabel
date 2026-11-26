@@ -23,7 +23,8 @@ use Illuminate\Database\Eloquent\Builder;
  * matching). Queued like shipments: marked waiting on issue, one push after commit, failures back off
  * 1 → 5 → 15 → 60 min (then hourly via the every-minute "Client invoices → 1C" run) and are flagged "1C problem" from
  * the FIRST failure. A delivery invoice waits for its delivery in 1C ("Waiting for the delivery in 1C", E12, never
- * flagged) and a service invoice for its order; the run pushes the missing delivery / order first. Cancellations
+ * flagged), a service invoice for its order and a service-ticket invoice billing parts for the ticket's parts document
+ * (S14); the run pushes the missing delivery / order / parts document first. Cancellations
  * are never sent. Not configured: invoices quietly stay waiting.
  */
 class InvoiceSync
@@ -88,6 +89,14 @@ class InvoiceSync
     public function orderReady(string $orderId): void
     {
         $this->release(ClientInvoice::query()->where('order_id', $orderId)->whereNull('delivery_id'));
+    }
+
+    /**
+     * S14: the ticket's "service parts used" document is in 1C now: its waiting invoice is due right away.
+     */
+    public function serviceTicketReady(string $ticketId): void
+    {
+        $this->release(ClientInvoice::query()->where('service_ticket_id', $ticketId));
     }
 
     /**
@@ -194,6 +203,10 @@ class InvoiceSync
             'delivery_id' => $delivery?->id,
             'delivery_number' => $delivery?->number,
             'delivery_external_id' => $delivery?->external_1c_id,
+            // S14: a service-ticket invoice (no order, no delivery): the ticket and its parts document in 1C.
+            'service_ticket_id' => $invoice->serviceTicket?->id,
+            'service_ticket_number' => $invoice->serviceTicket?->number,
+            'service_parts_external_id' => $invoice->serviceTicket?->external_1c_id,
             'currency' => $invoice->currency ?? 'UZS',
             'subtotal' => (float) $invoice->subtotal,
             'vat_total' => (float) $invoice->vat_total,
@@ -223,7 +236,7 @@ class InvoiceSync
 
     private function load(string $invoiceId): ?ClientInvoice
     {
-        return ClientInvoice::query()->with(['order.salesContract', 'delivery', 'company', 'salesContract', 'items.orderItem', 'items.product'])->find($invoiceId);
+        return ClientInvoice::query()->with(['order.salesContract', 'delivery', 'serviceTicket', 'company', 'salesContract', 'items.orderItem', 'items.product'])->find($invoiceId);
     }
 
     private function pushable(?ClientInvoice $invoice): bool
@@ -265,6 +278,22 @@ class InvoiceSync
             }
 
             if (filled($invoice->order->fresh()?->external_1c_id)) {
+                return true;
+            }
+        } elseif ($invoice->serviceTicket !== null && $invoice->serviceTicket->hasPartsLines()) {
+            // S14 R6: an invoice billing parts waits for the ticket's parts document in 1C ("Waiting for the parts in
+            // 1C", never flagged); the run pushes the document first.
+            if (filled($invoice->serviceTicket->external_1c_id)) {
+                return true;
+            }
+
+            try {
+                app(ServicePartsSync::class)->push($invoice->serviceTicket->id, $trigger);
+            } catch (OneCException) {
+                // Recorded on the ticket ("1C problem" there); the invoice keeps waiting.
+            }
+
+            if (filled($invoice->serviceTicket->fresh()?->external_1c_id)) {
                 return true;
             }
         } else {

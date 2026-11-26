@@ -67,6 +67,7 @@ return [
         'manual_line_not_accepted' => 'A share is entered for a line with nothing accepted.',
         'manual_sum' => 'The shares add up to :sum, the cost is :amount. They must be equal.',
         'cancel_units_gone' => 'These units have left our stock, so the receipt can’t be cancelled: :serials.',
+        'cancel_units_linked' => 'These units already have a service or delivery history, so the receipt can’t be cancelled (cancel in 1C by hand and correct the units in the register): :serials.',
         'cancel_invoiced' => 'A supplier invoice is matched to this receipt, so it can’t be cancelled.',
     ],
 

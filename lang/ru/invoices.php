@@ -191,6 +191,7 @@ return [
             'delivery' => 'Доставка',
             'service_only' => 'Заказ услуг',
             'remaining' => 'Оставшиеся услуги',
+            'service_ticket' => 'Сервисная заявка',
         ],
         'columns' => [
             'basis' => 'Основание',

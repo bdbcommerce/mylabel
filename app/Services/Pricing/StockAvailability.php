@@ -6,7 +6,10 @@ use App\Enums\DeliveryStatus;
 use App\Enums\IntegrationSystem;
 use App\Enums\OneCSyncType;
 use App\Enums\ReservationStatus;
+use App\Enums\ServiceItemKind;
+use App\Enums\ServiceTicketStatus;
 use App\Models\DeliveryItem;
+use App\Models\ServiceTicketItem;
 use App\Models\Setting;
 use App\Models\StockBalance;
 use App\Models\StockReservation;
@@ -63,13 +66,46 @@ class StockAvailability
             ->pluck('qty', 'product_id');
 
         $shipped = $this->shippedNotInOneCStock($productIds, $warehouseId);
+        $usedInService = $this->usedInServiceNotInOneCStock($productIds);
 
         $available = [];
         foreach ($productIds as $productId) {
-            $available[$productId] = (float) ($onHand[$productId] ?? 0) - (float) ($reserved[$productId] ?? 0) - (float) ($shipped[$productId] ?? 0);
+            $available[$productId] = (float) ($onHand[$productId] ?? 0) - (float) ($reserved[$productId] ?? 0) - (float) ($shipped[$productId] ?? 0)
+                - (float) ($usedInService[$productId] ?? 0);
         }
 
         return $available;
+    }
+
+    /**
+     * S14 (review §3.1, §8 default 5): goods used on closed service tickets whose "service parts used" document 1C's
+     * on-hand can't reflect yet (not synced, or synced after the last stock sync started). Their reservations were
+     * consumed at close; without this the parts could be sold twice.
+     *
+     * @param  list<int>  $productIds
+     * @return array<int, float>
+     */
+    public function usedInServiceNotInOneCStock(array $productIds): array
+    {
+        $lastStockSync = SyncCursor::query()
+            ->where('system', IntegrationSystem::OneC)
+            ->where('entity', OneCSyncType::Stock->value)
+            ->value('last_synced_at');
+
+        return ServiceTicketItem::query()
+            ->join('service_tickets', 'service_tickets.id', '=', 'service_ticket_items.service_ticket_id')
+            ->whereIn('service_ticket_items.product_id', $productIds)
+            ->where('service_ticket_items.kind', ServiceItemKind::Part->value)
+            ->where('service_tickets.status', ServiceTicketStatus::Closed->value)
+            ->whereNull('service_tickets.deleted_at')
+            ->where('service_ticket_items.qty', '>', 0)
+            ->where(fn ($query) => $query->whereNull('service_tickets.synced_at')
+                ->when($lastStockSync !== null, fn ($query) => $query->orWhere('service_tickets.synced_at', '>', $lastStockSync)))
+            ->groupBy('service_ticket_items.product_id')
+            ->selectRaw('service_ticket_items.product_id as product_id, SUM(service_ticket_items.qty) as qty')
+            ->pluck('qty', 'product_id')
+            ->map(fn (mixed $qty): float => (float) $qty)
+            ->all();
     }
 
     /**

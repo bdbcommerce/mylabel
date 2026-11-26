@@ -63,6 +63,24 @@ return [
         // Client invoices (S11 review §7): these roles see every invoice; anyone else with client-invoices.view (sales
         // managers) sees the invoices of orders they can see (ClientInvoice::visibleTo()).
         'client_invoices' => ['admin', 'finance', 'operator', 'technical-service'],
+        // Service tickets (S14 Q4): these roles see every ticket; anyone else with service-tickets.view (sales managers)
+        // sees the tickets of their own clients (manager_id = them) or opened by them.
+        'service-tickets' => ['admin', 'operator', 'technical-service', 'finance'],
+    ],
+
+    /*
+    | Service tickets and the equipment register (S14).
+    |  - pre_sale_testing_required_for: unit conditions that get a pre-sale test ticket when their goods receipt is
+    |    approved (R2); the unit is held until the test passes.
+    |  - slip_photos: photos of the signed handover slip (≤ 3, private disk, as delivery photos).
+    |  - parts_waiting_flag_days: "Qismlar · N kun" turns red from this many days (E8).
+    |  - manual_price_warning_pct: a manual line price more than this % below the resolved one gets an amber warning.
+    */
+    'service' => [
+        'pre_sale_testing_required_for' => ['used', 'refurbished'],
+        'slip_photos' => ['max' => 3, 'max_kb' => 5120, 'mimes' => ['image/jpeg', 'image/png', 'image/webp'], 'disk' => 'local'],
+        'parts_waiting_flag_days' => 14,
+        'manual_price_warning_pct' => 20,
     ],
 
     /*

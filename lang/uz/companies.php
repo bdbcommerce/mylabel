@@ -254,6 +254,7 @@ return [
             'refunds' => 'Soʻralgan qaytarishlar',
             'unallocated_payments' => 'Taqsimlanmagan toʻlovlar',
             'investments' => 'Ochiq investitsiya shartnomalari',
+            'service_tickets' => 'Ochiq servis arizalari (uskuna bizda boʻlishi mumkin)',
         ],
         'done' => 'Kompaniya arxivlandi.',
         'restore' => 'Tiklash',

@@ -16,6 +16,7 @@ use App\Enums\ProductKind;
 use App\Enums\RefundStatus;
 use App\Enums\RegistrationStatus;
 use App\Enums\ReservationStatus;
+use App\Enums\ServiceTicketStatus;
 use App\Enums\ServiceTicketType;
 use App\Models\Brand;
 use App\Models\Category;
@@ -23,6 +24,7 @@ use App\Models\ClientInvoice;
 use App\Models\ClientInvoiceItem;
 use App\Models\Company;
 use App\Models\Delivery;
+use App\Models\DeliveryItemSerial;
 use App\Models\DocumentSequence;
 use App\Models\EDocument;
 use App\Models\Equipment;
@@ -56,6 +58,7 @@ use App\Services\Documents\DocumentTotals;
 use App\Services\Documents\InvoiceBilling;
 use App\Services\Payments\CreditPosition;
 use App\Services\Pricing\SaasCalculator;
+use App\Services\ServiceTickets\ServiceSettings;
 use App\Services\Shop\ProductSpecs;
 use Database\Seeders\DevStaffSeeder;
 use Database\Seeders\EDocumentSeeder;
@@ -95,6 +98,17 @@ class SampleDataSeederTest extends TestCase
         $this->assertEqualsCanonicalizing(ServiceTicketType::cases(), ServiceTicket::pluck('type')->unique()->values()->all());
     }
 
+    public function test_it_covers_s14_service_states_for_the_demo(): void
+    {
+        $this->assertEqualsCanonicalizing(ServiceTicketStatus::cases(), ServiceTicket::pluck('status')->unique()->values()->all());
+        $this->assertTrue(ServiceTicket::query()->unreviewedOverride()->exists(), 'No billing override.');
+        $this->assertTrue(Equipment::whereNotNull('serial_conflict_kind')->exists(), 'No serial conflict.');
+        $this->assertTrue(ServiceTicket::whereNotNull('source_goods_receipt_id')->exists(), 'No pre-sale test from a receipt.');
+        $this->assertSame(0, Equipment::where('origin', 'delivery')->orWhere(fn ($query) => $query->where('status', 'sold')->whereNotNull('delivery_item_id'))
+            ->get()->reject(fn (Equipment $unit): bool => DeliveryItemSerial::where('delivery_item_id', $unit->delivery_item_id)->where('serial_normalized', $unit->serial_normalized)->exists())->count(),
+            'Every unit sold on a delivery has the matching delivery serial row.');
+    }
+
     public function test_it_covers_s11_billing_payments_and_refunds(): void
     {
         $billing = app(InvoiceBilling::class);
@@ -102,7 +116,7 @@ class SampleDataSeederTest extends TestCase
         $this->assertEqualsCanonicalizing(ClientInvoiceStatus::cases(), ClientInvoice::pluck('status')->unique()->values()->all());
         $this->assertTrue(ClientInvoice::query()->overdue()->exists(), 'No overdue invoice.');
         $this->assertTrue(ClientInvoice::whereNotNull('delivery_id')->whereNull('number')->exists(), 'No draft without a number.');
-        $this->assertSame(['delivery', 'service_only'], $billing->queue()->pluck('kind')->unique()->sort()->values()->all(), 'Unbilled deliveries and a service-only order wait in the queue.');
+        $this->assertSame(['delivery', 'service_only', 'service_ticket'], $billing->queue()->pluck('kind')->unique()->sort()->values()->all(), 'Unbilled deliveries, a service-only order and a closed paid service ticket (S14) wait in the queue.');
         $this->assertTrue(Delivery::whereHas('clientInvoices', fn ($query) => $query->where('status', '!=', 'cancelled'))->exists(), 'No billed delivery.');
 
         foreach (ClientInvoice::whereIn('status', ['partially_paid', 'paid'])->whereNotNull('order_id')->get() as $invoice) {
@@ -122,8 +136,10 @@ class SampleDataSeederTest extends TestCase
         $this->assertSame('cancelled', $cancelled->status->value);
         $this->assertSame(1, $cancelled->allocations()->whereNotNull('removed_at')->count());
 
-        // QA m4: no service-ticket invoices before S14; due dates are plain calendar dates.
-        $this->assertSame(0, ClientInvoice::whereNull('order_id')->count());
+        // S14 (QA m3): one service-ticket invoice (no order, issued with our bank snapshot); due dates are plain dates.
+        $ticketInvoice = ClientInvoice::whereNull('order_id')->sole();
+        $this->assertNotNull($ticketInvoice->service_ticket_id);
+        $this->assertNotNull($ticketInvoice->bank_details);
         foreach (ClientInvoice::query()->toBase()->whereNotNull('due_date')->pluck('due_date') as $dueDate) {
             $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', (string) $dueDate);
         }
@@ -432,7 +448,8 @@ class SampleDataSeederTest extends TestCase
         $this->assertGreaterThanOrEqual(3_500_000, (float) $printer->base_price);
         $this->assertSame('CN', $printer->country_of_origin);
         $this->assertGreaterThan(0, StockBalance::count());
-        $this->assertSame(5, Equipment::where('product_id', $printer->id)->count());
+        // 5 received units plus the serial-conflict example (S14).
+        $this->assertSame(6, Equipment::where('product_id', $printer->id)->count());
         $this->assertTrue(Payment::has('allocations', '>', 1)->exists(), 'No payment covering several invoices.');
     }
 
@@ -512,7 +529,13 @@ class SampleDataSeederTest extends TestCase
 
     public function test_purchasing_and_service_settings_follow_the_recorded_decisions(): void
     {
-        $this->assertSame(['used'], Setting::where('key', 'service.pre_sale_testing_required_for')->sole()->value);
+        // S14: which conditions get a pre-sale test is config (R2), not a setting; Settings → Xizmat holds the diagnosis
+        // product and the intake receipt texts (R8).
+        $this->assertSame(['used', 'refurbished'], config('crm.service.pre_sale_testing_required_for'));
+        $this->assertFalse(Setting::where('key', 'service.pre_sale_testing_required_for')->exists());
+        $this->assertSame('SRV-DIAG', ServiceSettings::diagnosisProduct()?->sku);
+        $this->assertNotNull(ServiceSettings::feeText('ru'));
+        $this->assertNotNull(ServiceSettings::storageText('en'));
 
         $threshold = Setting::where('key', 'purchase_orders.approval_threshold_uzs')->sole()->value;
         $autoApproved = PurchaseOrder::whereNotNull('approved_at')->whereNull('approved_by')->get();

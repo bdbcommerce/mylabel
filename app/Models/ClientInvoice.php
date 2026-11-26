@@ -87,7 +87,8 @@ class ClientInvoice extends Model
     /**
      * Invoices a user may open (S11 review §7): no client-invoices.view = none; a role in
      * config('crm.document_visibility.client_invoices') (admin, finance, operator, technical-service) = all; anyone
-     * else (sales managers) = the invoices of orders they can see (order scope). Out of scope = 404.
+     * else (sales managers) = the invoices of orders they can see (order scope), and (S14) of service tickets they can
+     * see (ticket scope). Out of scope = 404.
      *
      * @param  Builder<self>  $query
      */
@@ -104,7 +105,10 @@ class ClientInvoice extends Model
             return;
         }
 
-        $query->whereIn($query->qualifyColumn('order_id'), Order::query()->visibleTo($user)->select('id'));
+        // S14: a service-ticket invoice has no order; it follows the ticket's scope.
+        $query->where(fn (Builder $query) => $query
+            ->whereIn($query->qualifyColumn('order_id'), Order::query()->visibleTo($user)->select('id'))
+            ->orWhereIn($query->qualifyColumn('service_ticket_id'), ServiceTicket::query()->visibleTo($user)->select('id')));
     }
 
     public function isVisibleTo(User $user): bool
@@ -117,7 +121,11 @@ class ClientInvoice extends Model
             return true;
         }
 
-        return $this->order !== null && $this->order->isVisibleTo($user);
+        if ($this->order !== null) {
+            return $this->order->isVisibleTo($user);
+        }
+
+        return $this->serviceTicket !== null && $this->serviceTicket->isVisibleTo($user);
     }
 
     public static function seesAll(User $user): bool
@@ -258,6 +266,16 @@ class ClientInvoice extends Model
     public function awaitsOrderInOneC(): bool
     {
         return $this->sync_state === SyncState::Pending && $this->delivery_id === null && $this->order_id !== null && blank($this->order?->external_1c_id);
+    }
+
+    /**
+     * S14: queued for 1C but the ticket's "service parts used" document isn't in 1C yet ("Waiting for the parts in
+     * 1C"), never a problem.
+     */
+    public function awaitsServicePartsInOneC(): bool
+    {
+        return $this->sync_state === SyncState::Pending && $this->service_ticket_id !== null
+            && $this->serviceTicket !== null && blank($this->serviceTicket->external_1c_id) && $this->serviceTicket->hasPartsLines();
     }
 
     /**

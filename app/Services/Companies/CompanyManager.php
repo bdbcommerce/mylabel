@@ -32,6 +32,7 @@ use App\Models\PriceAgreement;
 use App\Models\PriceType;
 use App\Models\PurchaseOrder;
 use App\Models\Refund;
+use App\Models\ServiceTicket;
 use App\Models\User;
 use App\Services\Contacts\ParticipantRoles;
 use App\Services\Documents\TransitionNotAllowed;
@@ -432,6 +433,8 @@ class CompanyManager
             // S12b G4: investment agreements not closed or cancelled (open carry-over and anything owed keep an
             // agreement from closing).
             'investments' => InvestmentAgreement::where('company_id', $company->id)->whereIn('status', InvestmentAgreementStatus::open())->count(),
+            // S14 E5: open service tickets (a unit of theirs may be in our workshop).
+            'service_tickets' => ServiceTicket::where('company_id', $company->id)->open()->count(),
         ];
     }
 

@@ -184,7 +184,8 @@ class RolePermissionSeeder extends Seeder
             'purchase-orders.view', 'purchase-orders.manage',
             'goods-receipts.view', 'goods-receipts.manage',
             'supplier-invoices.view', 'supplier-invoices.manage',
-            'equipment.view', 'equipment.manage',
+            // S14 review default 8: read-only on the equipment register (receipts create units via goods-receipts.manage).
+            'equipment.view',
         ],
         'customer' => [],
         'supplier' => [],

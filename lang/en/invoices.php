@@ -191,6 +191,7 @@ return [
             'delivery' => 'Delivery',
             'service_only' => 'Services order',
             'remaining' => 'Remaining services',
+            'service_ticket' => 'Service ticket',
         ],
         'columns' => [
             'basis' => 'Basis',

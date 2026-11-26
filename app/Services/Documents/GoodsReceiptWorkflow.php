@@ -5,6 +5,7 @@ namespace App\Services\Documents;
 use App\Enums\CompanyStatus;
 use App\Enums\DocumentHistoryEvent;
 use App\Enums\EquipmentCondition;
+use App\Enums\EquipmentOrigin;
 use App\Enums\EquipmentStatus;
 use App\Enums\ExpenseAllocationMethod;
 use App\Enums\GoodsReceiptExpenseType;
@@ -12,9 +13,12 @@ use App\Enums\GoodsReceiptRejectReason;
 use App\Enums\GoodsReceiptStatus;
 use App\Enums\PurchaseOrderStatus;
 use App\Enums\RegistrationStatus;
+use App\Enums\ReservationStatus;
+use App\Enums\ServiceTicketStatus;
 use App\Jobs\NotifyAdminsOfGoodsReceiptApproval;
 use App\Jobs\NotifyGoodsReceiptDecision;
 use App\Models\Company;
+use App\Models\DeliveryItemSerial;
 use App\Models\DocumentSequence;
 use App\Models\Equipment;
 use App\Models\GoodsReceipt;
@@ -23,6 +27,8 @@ use App\Models\GoodsReceiptItem;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
+use App\Models\ServiceTicket;
+use App\Models\StockReservation;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierInvoiceItem;
 use App\Models\User;
@@ -30,6 +36,7 @@ use App\Policies\GoodsReceiptPolicy;
 use App\Policies\PriceAgreementPolicy;
 use App\Services\OneC\GoodsReceiptExpenseSync;
 use App\Services\OneC\GoodsReceiptSync;
+use App\Services\ServiceTickets\ServiceTicketWorkflow;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -278,7 +285,8 @@ class GoodsReceiptWorkflow
                 }
             }
 
-            $units = $this->createEquipment($row, $items);
+            $created = $this->createEquipment($row, $items);
+            $units = count($created);
             $self = $row->isOwnedBy($actor);
 
             $row->fill([
@@ -295,6 +303,8 @@ class GoodsReceiptWorkflow
                 'self_approved' => $self ?: null,
             ], $self ? DocumentHistoryEvent::SelfApproved : DocumentHistoryEvent::Approved);
 
+            // S14 R2: one pre-sale test per used / refurbished unit; the unit is held until it passes.
+            app(ServiceTicketWorkflow::class)->openPreSaleForReceipt($row, $created, $actor);
             $this->derivePurchaseOrder($po, $poItems, $actor, $row, DocumentHistoryEvent::ReceiptPosted);
             // S13 U1: a prepaid supplier invoice on this PO is matched again now that goods arrived.
             app(SupplierInvoiceWorkflow::class)->recheckPrepaid($po);
@@ -334,14 +344,39 @@ class GoodsReceiptWorkflow
             Gate::forUser($actor)->authorize('cancel', $row);
             $itemIds = $row->items()->pluck('id');
             $units = Equipment::query()->whereIn('goods_receipt_item_id', $itemIds)->lockForUpdate()->get();
-            $gone = $units->filter(fn (Equipment $unit): bool => $unit->status !== EquipmentStatus::InStock);
+            // S14 R2: a unit held only by the pre-sale test this receipt opened, still untouched (new), doesn't block
+            // the cancel; that test is cancelled with it.
+            $autoTests = ServiceTicket::query()->where('source_goods_receipt_id', $row->id)->whereIn('equipment_id', $units->pluck('id'))
+                ->where('status', ServiceTicketStatus::New)->lockForUpdate()->get()->keyBy('equipment_id');
+            $gone = $units->filter(fn (Equipment $unit): bool => $unit->status !== EquipmentStatus::InStock
+                && ! ($unit->status === EquipmentStatus::Reserved && $autoTests->has($unit->id) && $unit->test_failed_at === null));
 
             if ($gone->isNotEmpty()) {
                 throw new TransitionNotAllowed(__('goods_receipts.errors.cancel_units_gone', ['serials' => $gone->pluck('serial_number')->implode(', ')]));
             }
 
+            // S14 review §6.1 (QA M2): a unit a ticket (other than its untouched auto test) or a delivery refers to, or
+            // one with a register history of its own (tested, returned to stock, a conflict), is never deleted.
+            $linked = $units->filter(fn (Equipment $unit): bool => $unit->delivery_item_id !== null
+                || $unit->serial_conflict_delivery_item_id !== null
+                || $unit->tested_at !== null || $unit->test_failed_at !== null || (int) $unit->stock_returns > 0
+                || $unit->serviceTickets()->whereKeyNot($autoTests->get($unit->id)?->id ?? '')->exists()
+                || $unit->usedInServiceItems()->exists()
+                || DeliveryItemSerial::query()->where('product_id', $unit->product_id)->where('serial_normalized', $unit->serial_normalized)->exists());
+
+            if ($linked->isNotEmpty()) {
+                throw new TransitionNotAllowed(__('goods_receipts.errors.cancel_units_linked', ['serials' => $linked->pluck('serial_number')->implode(', ')]));
+            }
+
             if ($this->cancelLeavesOverInvoiced($row)) {
                 throw new TransitionNotAllowed(__('goods_receipts.errors.cancel_invoiced'));
+            }
+
+            foreach ($autoTests as $test) {
+                StockReservation::query()->where('reservable_type', $test->getMorphClass())->where('reservable_id', $test->id)
+                    ->where('status', ReservationStatus::Active)->update(['status' => ReservationStatus::Released, 'updated_at' => now()]);
+                $test->forceFill(['status' => ServiceTicketStatus::Cancelled, 'cancelled_at' => now()])->save();
+                $this->history->record($test, ServiceTicketStatus::New, ServiceTicketStatus::Cancelled, $actor, $reason, null, ['receipt_cancelled' => $row->number]);
             }
 
             $units->each(fn (Equipment $unit) => $unit->forceDelete());
@@ -785,35 +820,35 @@ class GoodsReceiptWorkflow
 
     /**
      * Equipment rows for every serial of the posted receipt (status in stock, its condition, supplier warranty =
-     * received date + months; never the client warranty_months, C7). Returns how many.
+     * received date + months; never the client warranty_months, C7). Returns the units created.
      *
      * @param  Collection<int, GoodsReceiptItem>  $items
+     * @return list<Equipment>
      */
-    private function createEquipment(GoodsReceipt $receipt, Collection $items): int
+    private function createEquipment(GoodsReceipt $receipt, Collection $items): array
     {
-        $count = 0;
+        $created = [];
 
         foreach ($items as $item) {
             foreach ($item->serialList() as $serial) {
                 try {
-                    DB::transaction(fn () => Equipment::create([
+                    $created[] = DB::transaction(fn () => Equipment::create([
                         'product_id' => $item->product_id,
                         'serial_number' => $serial,
                         'serial_normalized' => Equipment::normalizeSerial($serial),
                         'goods_receipt_item_id' => $item->id,
                         'condition' => $item->condition ?? EquipmentCondition::New,
                         'status' => EquipmentStatus::InStock,
+                        'origin' => EquipmentOrigin::Receipt,
                         'supplier_warranty_until' => $item->supplier_warranty_months === null ? null : $receipt->received_at->copy()->setTimezone(config('app.timezone'))->addMonths($item->supplier_warranty_months)->toDateString(),
                     ]));
                 } catch (UniqueConstraintViolationException) {
                     throw new TransitionNotAllowed(__('goods_receipts.errors.serial_taken', ['serial' => $serial, 'number' => '—', 'status' => '—']));
                 }
-
-                $count++;
             }
         }
 
-        return $count;
+        return $created;
     }
 
     /**

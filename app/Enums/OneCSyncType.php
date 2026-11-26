@@ -11,6 +11,7 @@ use App\Services\OneC\OfferSync;
 use App\Services\OneC\OneCClient;
 use App\Services\OneC\PurchaseOrderSync;
 use App\Services\OneC\RefundSync;
+use App\Services\OneC\ServicePartsSync;
 use App\Services\OneC\SupplierInvoiceSync;
 
 /**
@@ -35,6 +36,7 @@ enum OneCSyncType: string
     case PurchaseOrders = 'purchase_orders';
     case GoodsReceipts = 'goods_receipts';
     case SupplierInvoices = 'supplier_invoices';
+    case ServiceParts = 'service_parts';
     case Payments = 'payments';
 
     public function label(): string
@@ -50,7 +52,7 @@ enum OneCSyncType: string
     public function direction(): IntegrationDirection
     {
         return match ($this) {
-            self::CompanyCreate, self::Orders, self::Offers, self::SalesContracts, self::Deliveries, self::ClientInvoices, self::Refunds, self::PurchaseOrders, self::GoodsReceipts, self::SupplierInvoices => IntegrationDirection::Outbound,
+            self::CompanyCreate, self::Orders, self::Offers, self::SalesContracts, self::Deliveries, self::ClientInvoices, self::Refunds, self::PurchaseOrders, self::GoodsReceipts, self::SupplierInvoices, self::ServiceParts => IntegrationDirection::Outbound,
             default => IntegrationDirection::Inbound,
         };
     }
@@ -78,6 +80,7 @@ enum OneCSyncType: string
             self::PurchaseOrders => PurchaseOrderSync::hasDue(),
             self::GoodsReceipts => GoodsReceiptSync::hasDue(),
             self::SupplierInvoices => SupplierInvoiceSync::hasDue(),
+            self::ServiceParts => ServicePartsSync::hasDue(),
             default => true,
         };
     }
@@ -97,6 +100,7 @@ enum OneCSyncType: string
             self::PurchaseOrders => 'purchase_orders.push',
             self::GoodsReceipts => 'goods_receipts.push',
             self::SupplierInvoices => 'supplier_invoices.push',
+            self::ServiceParts => 'service_parts.push',
             default => $this->operation(),
         };
     }
@@ -143,6 +147,7 @@ enum OneCSyncType: string
             self::PurchaseOrders => Handlers\PurchaseOrdersPusher::class,
             self::GoodsReceipts => Handlers\GoodsReceiptsPusher::class,
             self::SupplierInvoices => Handlers\SupplierInvoicesPusher::class,
+            self::ServiceParts => Handlers\ServicePartsPusher::class,
             self::Payments => Handlers\PaymentsImporter::class,
         };
     }
@@ -152,7 +157,7 @@ enum OneCSyncType: string
      * Reference data daily, stock every 15 min, prices hourly, products/companies/payments every 30 min,
      * outbound documents every 5 min (picks up what failed or changed since its last push), offers every minute but only
      * while an unsynced offer's back-off has passed (hasWork()); contracts, shipments (deliveries), client invoices, refunds and
-     * purchase orders (S12) and supplier invoices (S13) the same way.
+     * purchase orders (S12) supplier invoices (S13) and service parts (S14) the same way.
      */
     public function schedule(): ?string
     {
@@ -163,7 +168,7 @@ enum OneCSyncType: string
             self::Prices => '5 * * * *',
             self::Stock => '*/15 * * * *',
             self::Orders => '*/5 * * * *',
-            self::Offers, self::SalesContracts, self::Deliveries, self::ClientInvoices, self::Refunds, self::PurchaseOrders, self::GoodsReceipts, self::SupplierInvoices => '* * * * *',
+            self::Offers, self::SalesContracts, self::Deliveries, self::ClientInvoices, self::Refunds, self::PurchaseOrders, self::GoodsReceipts, self::SupplierInvoices, self::ServiceParts => '* * * * *',
             self::CompanyCreate => null,
         };
     }

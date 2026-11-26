@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * A serial number handed over on a completed delivery line (S10). Unique per product (normalised: trimmed,
  * lower-case), enforced by the database. Stored only; equipment records come later.
  */
-#[Fillable(['delivery_item_id', 'product_id', 'serial', 'serial_normalized'])]
+#[Fillable(['delivery_item_id', 'product_id', 'serial', 'serial_normalized', 'cycle'])]
 class DeliveryItemSerial extends Model
 {
     /** @use HasFactory<DeliveryItemSerialFactory> */

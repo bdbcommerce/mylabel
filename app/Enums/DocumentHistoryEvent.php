@@ -132,6 +132,35 @@ enum DocumentHistoryEvent: string
     case EDocumentTrackingStopped = 'e_doc_tracking_stopped';
     case EDocumentSuperseded = 'e_doc_superseded';
 
+    // Service tickets (S14, spec §3). On the ticket: technician assigned (Assigned), visit rescheduled (meta old → new),
+    // estimate sent / client approved / refused (meta {amount, contact, method}), the billable total went above the
+    // approved one (meta {approved, total}), the estimate reopened for changes, billing type changed (comment = reason),
+    // an override reviewed by an admin, parts arrived, the client notices (sent / not linked / failed), the unit sold on
+    // a delivery during its pre-sale test. On the unit: sold on a delivery, a serial conflict, returned to stock,
+    // written off, returned to the supplier, the test decision, a manual 1C task marked done, a conflict resolved.
+    case Rescheduled = 'rescheduled';
+    case EstimateSent = 'estimate_sent';
+    case ClientApproved = 'client_approved';
+    case ClientRefused = 'client_refused';
+    case ReapprovalNeeded = 'reapproval_needed';
+    case EstimateReopened = 'estimate_reopened';
+    case BillingChanged = 'billing_changed';
+    case OverrideReviewed = 'override_reviewed';
+    case PartsArrived = 'parts_arrived';
+    case HandedOver = 'handed_over';
+    case NoticeSent = 'notice_sent';
+    case NoticeSkipped = 'notice_skipped';
+    case NoticeFailed = 'notice_failed';
+    case SoldDuringTest = 'sold_during_test';
+    case UnitSold = 'unit_sold';
+    case SerialConflict = 'serial_conflict';
+    case ConflictResolved = 'conflict_resolved';
+    case ReturnedToStock = 'returned_to_stock';
+    case WrittenOff = 'written_off';
+    case ReturnedToSupplier = 'returned_to_supplier';
+    case TestDecided = 'test_decided';
+    case ManualOneCDone = 'manual_1c_done';
+
     public function label(): string
     {
         return __("crm.documents.events.{$this->value}");

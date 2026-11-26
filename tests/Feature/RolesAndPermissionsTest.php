@@ -130,7 +130,6 @@ class RolesAndPermissionsTest extends TestCase
         $this->assertSame([
             'categories.view',
             'crm.access',
-            'equipment.manage',
             'equipment.view',
             'goods-receipts.manage',
             'goods-receipts.view',
@@ -186,7 +185,7 @@ class RolesAndPermissionsTest extends TestCase
 
         $this->assertSame(65, Permission::count());
         $this->assertSame(
-            ['admin' => 65, 'sales-manager' => 28, 'operator' => 23, 'finance' => 21, 'delivery' => 3, 'technical-service' => 14, 'purchase-manager' => 14],
+            ['admin' => 65, 'sales-manager' => 28, 'operator' => 23, 'finance' => 21, 'delivery' => 3, 'technical-service' => 14, 'purchase-manager' => 13],
             collect(config('crm.staff_roles'))->mapWithKeys(fn (string $role): array => [$role => Role::findByName($role)->permissions()->count()])->all(),
         );
     }

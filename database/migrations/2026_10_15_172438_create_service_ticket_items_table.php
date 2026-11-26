@@ -22,17 +22,26 @@ return new class extends Migration
             $table->string('unit', 16)->default('pcs');
             $table->decimal('qty', 12, 3);
             $table->decimal('unit_price', 15, 2)->default(0);
+            $table->decimal('discount_pct', 5, 2)->default(0);
+            // Which rule produced the price (manual > agreement > price type > base), as on order lines.
+            $table->string('price_source', 16)->nullable();
             $table->decimal('vat_rate', 5, 2)->default(12);
-            // Gross (VAT-inclusive): qty × unit_price, rounded half up to whole sum.
+            // Gross (VAT-inclusive): qty × unit_price × (1 − discount_pct / 100), rounded half up to whole sum.
             $table->decimal('line_total', 15, 2)->default(0);
             // VAT contained in line_total: line_total × vat_rate / (100 + vat_rate), rounded per line. Frozen so vat_total is reproducible.
             $table->decimal('vat_amount', 15, 2)->default(0);
             $table->boolean('is_billable')->default(true);
-            // A serialized part used in the repair.
+            // A line of a paid ticket made non-billable: the reason (an override, R11: logged, admin "Overrides").
+            $table->text('non_billable_reason')->nullable();
+            // A serialized part used in the repair (an in-stock unit, held while it is on the line).
             $table->foreignId('equipment_id')->nullable()->constrained('equipment')->nullOnDelete();
-            // Pushed to 1C as a write-off/sale.
+            // Goods line short of stock since (the "Qismlar · N kun" flag and the purchase manager's parts list).
+            $table->timestamp('short_since')->nullable();
+            // Consumed at close and sent to 1C on the ticket's "service parts used" document (R6).
             $table->timestamp('written_off_at')->nullable();
             $table->timestamps();
+
+            $table->index(['product_id', 'short_since']);
         });
     }
 

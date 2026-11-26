@@ -21,6 +21,7 @@ use App\Models\StockReservation;
 use App\Models\User;
 use App\Services\OneC\DeliverySync;
 use App\Services\Pricing\StockAvailability;
+use App\Services\ServiceTickets\EquipmentRegister;
 use BackedEnum;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -50,6 +51,7 @@ class DeliveryWorkflow
         private StockAvailability $stock,
         private DeliveryPhotos $photos,
         private DeliverySync $oneC,
+        private EquipmentRegister $equipment,
     ) {}
 
     /**
@@ -362,6 +364,16 @@ class DeliveryWorkflow
                     'carrier_name' => $row->method === DeliveryMethod::TransportCompany && array_key_exists('carrier_name', $input) ? (self::text($input['carrier_name'], 255) ?? $row->carrier_name) : $row->carrier_name,
                 ])->save();
 
+                // S14 Q1: each serial marks its register unit sold to the client (warranty from today), or flags a
+                // conflict; never blocking.
+                foreach ($row->items as $item) {
+                    $product = $items->firstWhere('id', $item->order_item_id)?->product;
+
+                    foreach ($product === null ? [] : ($serials[$item->id] ?? []) as $serial) {
+                        $this->equipment->recordSale($row, $item, $product, $serial, $actor);
+                    }
+                }
+
                 $attachmentIds = $this->photos->attach($row, $actor, $stored);
                 $this->oneC->markCompleted($row);
 
@@ -632,8 +644,8 @@ class DeliveryWorkflow
     }
 
     /**
-     * Optional serials (G6) on serialized lines, stored on the delivery line only (user, 2026-11-11: no equipment
-     * rows yet): at most the accepted qty, each at most 64 characters, unique per product (trimmed, case-insensitive)
+     * Optional serials (G6) on serialized lines, stored on the delivery line and (S14 Q1) linked to the equipment
+     * register on completion: at most the accepted qty, each at most 64 characters, unique per product (trimmed, case-insensitive)
      * within this delivery and across every earlier delivery; the delivery_item_serials unique index backs it up.
      *
      * @param  Collection<int, OrderItem>  $items
@@ -685,13 +697,15 @@ class DeliveryWorkflow
     }
 
     /**
-     * The number of the delivery that already recorded this product's serial, or null.
+     * The number of the delivery that already recorded this product's serial in the unit's current cycle (S14 R3: a
+     * unit returned to stock starts a new cycle, so its serial may go out again), or null.
      */
     private static function serialTakenOn(int $productId, string $serial): ?string
     {
         return DeliveryItemSerial::query()
             ->where('product_id', $productId)
             ->where('serial_normalized', DeliveryItemSerial::normalize($serial))
+            ->where('cycle', EquipmentRegister::cycleFor($productId, $serial))
             ->with('deliveryItem.delivery')
             ->first()?->deliveryItem?->delivery?->number;
     }
@@ -706,6 +720,7 @@ class DeliveryWorkflow
                 'product_id' => $orderItem->product_id,
                 'serial' => $serial,
                 'serial_normalized' => DeliveryItemSerial::normalize($serial),
+                'cycle' => EquipmentRegister::cycleFor((int) $orderItem->product_id, $serial),
             ]));
         } catch (UniqueConstraintViolationException) {
             throw new TransitionNotAllowed(__('deliveries.errors.serial_taken', ['serial' => $serial, 'number' => self::serialTakenOn((int) $orderItem->product_id, $serial) ?? '—']));

@@ -21,6 +21,21 @@ enum ServiceTicketStatus: string
         return __("crm.status.service_ticket.{$this->value}");
     }
 
+    public function isOpen(): bool
+    {
+        return ! in_array($this, [self::Closed, self::Cancelled], true);
+    }
+
+    /**
+     * Every status but closed and cancelled.
+     *
+     * @return list<self>
+     */
+    public static function open(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $status): bool => $status->isOpen()));
+    }
+
     /**
      * Badge tone by the status's role in the lifecycle:
      * muted = not started, info = in progress, warn = needs attention,

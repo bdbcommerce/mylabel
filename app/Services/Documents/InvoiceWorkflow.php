@@ -15,6 +15,7 @@ use App\Models\DocumentSequence;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PaymentAllocation;
+use App\Models\ServiceTicket;
 use App\Models\User;
 use App\Services\OneC\InvoiceSync;
 use App\Services\Settings\CompanyDetails;
@@ -105,6 +106,82 @@ class InvoiceWorkflow
 
             $invoice = $this->newDraft($company, $locked, $actor, null);
             $this->writeLines($invoice, collect(), $this->billing->unbilledServiceLines($locked));
+
+            return $invoice;
+        });
+    }
+
+    /**
+     * S14 Q7: "Create invoice" on a service ticket (the third invoice source, review §5): a paid ticket (or a refused
+     * one with a diagnosis fee) that is ready or closed, with a billable total > 0 and no active invoice. Every
+     * billable line at the ticket's prices (service_ticket_item_id set), no order, the client's current-year annual
+     * contract when one exists, the ticket's language. Warranty / internal tickets are never billed. Locks company →
+     * ticket.
+     *
+     * @throws DeliveryAlreadyBilled|TransitionNotAllowed
+     */
+    public function createForServiceTicket(ServiceTicket $ticket, User $actor): ClientInvoice
+    {
+        Gate::forUser($actor)->authorize('create', ClientInvoice::class);
+
+        if (! $ticket->isVisibleTo($actor)) {
+            throw new TransitionNotAllowed(__('service.errors.gone'));
+        }
+
+        return DB::transaction(function () use ($ticket, $actor): ClientInvoice {
+            $company = $ticket->company_id === null ? null : Company::withTrashed()->whereKey($ticket->company_id)->lockForUpdate()->first();
+            $row = ServiceTicket::query()->whereKey($ticket->id)->lockForUpdate()->first();
+
+            if ($company === null || $row === null) {
+                throw new TransitionNotAllowed(__('service.errors.invoice_needs_client'));
+            }
+
+            if (($refusal = $this->billing->ticketRefusal($row)) !== null) {
+                throw new TransitionNotAllowed($refusal);
+            }
+
+            $existing = ClientInvoice::query()->where('service_ticket_id', $row->id)->active()->first();
+
+            if ($existing !== null) {
+                throw new DeliveryAlreadyBilled(__('service.errors.invoice_exists', ['number' => $existing->displayNumber()]), $existing);
+            }
+
+            $due = InvoiceBilling::dueDate(null, $company, today());
+            $contract = app(SalesContracts::class)->annualContract($company, (int) now()->year);
+
+            $invoice = ClientInvoice::query()->create([
+                'status' => ClientInvoiceStatus::Draft,
+                'company_id' => $company->id,
+                'manager_id' => $row->manager_id,
+                'created_by' => $actor->id,
+                'service_ticket_id' => $row->id,
+                'sales_contract_id' => $contract?->id,
+                'language' => $row->language ?: (string) config('crm.default_locale'),
+                'payment_terms_days' => $due['days'],
+                'payment_terms_basis' => $due['basis'],
+                'due_date' => $due['date'],
+                'currency' => $row->currency ?: 'UZS',
+            ]);
+
+            foreach ($row->items()->where('is_billable', true)->orderBy('line_no')->get() as $index => $item) {
+                $invoice->items()->create([
+                    'line_no' => $index + 1,
+                    'product_id' => $item->product_id,
+                    'sku' => $item->sku,
+                    'name' => $item->name,
+                    'unit' => $item->unit,
+                    'qty' => $item->qty,
+                    'unit_price' => $item->unit_price,
+                    'discount_pct' => $item->discount_pct,
+                    'vat_rate' => $item->vat_rate,
+                    'line_total' => $item->line_total,
+                    'vat_amount' => $item->vat_amount,
+                    'service_ticket_item_id' => $item->id,
+                ]);
+            }
+
+            $invoice->forceFill(DocumentTotals::header($invoice->items()->get()))->save();
+            $this->history->record($invoice, null, ClientInvoiceStatus::Draft, $actor, $row->number, null, ['service_ticket' => $row->number]);
 
             return $invoice;
         });
@@ -569,6 +646,11 @@ class InvoiceWorkflow
         $company = Company::withTrashed()->whereKey($invoice->company_id)->lockForUpdate()->first();
         $order = $invoice->order_id === null ? null : Order::query()->whereKey($invoice->order_id)->lockForUpdate()->first();
         $delivery = $invoice->delivery_id === null ? null : Delivery::query()->whereKey($invoice->delivery_id)->lockForUpdate()->first();
+        // S14: a service-ticket invoice locks company → ticket → invoice (review §5).
+        if ($invoice->service_ticket_id !== null) {
+            ServiceTicket::query()->whereKey($invoice->service_ticket_id)->lockForUpdate()->first();
+        }
+
         $row = ClientInvoice::query()->whereKey($invoice->getKey())->lockForUpdate()->first();
 
         if ($row === null) {

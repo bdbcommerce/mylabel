@@ -67,6 +67,7 @@ return [
         'manual_line_not_accepted' => 'Hech narsa qabul qilinmagan qatorga ulush kiritilgan.',
         'manual_sum' => 'Ulushlar yigʻindisi :sum, xarajat :amount. Ular teng boʻlishi kerak.',
         'cancel_units_gone' => 'Bu birliklar ombordan chiqib ketgan, kirimni bekor qilib boʻlmaydi: :serials.',
+        'cancel_units_linked' => 'Bu birliklarning servis yoki yetkazish tarixi bor, kirimni bekor qilib boʻlmaydi (1C da qoʻlda bekor qiling va roʻyxatda tuzating): :serials.',
         'cancel_invoiced' => 'Bu kirimga yetkazib beruvchi hisob-fakturasi bogʻlangan, uni bekor qilib boʻlmaydi.',
     ],
 

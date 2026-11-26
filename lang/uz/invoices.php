@@ -191,6 +191,7 @@ return [
             'delivery' => 'Yetkazish',
             'service_only' => 'Xizmat buyurtmasi',
             'remaining' => 'Qolgan xizmatlar',
+            'service_ticket' => 'Servis arizasi',
         ],
         'columns' => [
             'basis' => 'Asos',

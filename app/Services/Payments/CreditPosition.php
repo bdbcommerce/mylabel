@@ -5,11 +5,14 @@ namespace App\Services\Payments;
 use App\Enums\ClientInvoiceStatus;
 use App\Enums\OrderStatus;
 use App\Enums\RefundStatus;
+use App\Enums\ServiceBilling;
+use App\Enums\ServiceTicketStatus;
 use App\Models\ClientInvoice;
 use App\Models\Company;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Refund;
+use App\Models\ServiceTicket;
 use App\Services\Documents\DocumentTotals;
 use App\Services\Documents\InvoiceBilling;
 use App\Services\Documents\OfferDocument;
@@ -42,7 +45,7 @@ class CreditPosition
     }
 
     /**
-     * @return array{owed: float, overdue_amount: float, unbilled: float, credit: float, exposure: float, limit: ?float, headroom: ?float, over_limit: bool, overdue: Collection<int, ClientInvoice>, unbilled_orders: Collection<int, array{order: Order, amount: float}>}
+     * @return array{owed: float, overdue_amount: float, unbilled: float, credit: float, exposure: float, limit: ?float, headroom: ?float, over_limit: bool, overdue: Collection<int, ClientInvoice>, unbilled_orders: Collection<int, array{order: Order, amount: float}>, unbilled_tickets: Collection<int, array{ticket: ServiceTicket, amount: float}>}
      */
     public static function for(Company $company): array
     {
@@ -50,7 +53,8 @@ class CreditPosition
         $owed = (float) $open->sum(fn (ClientInvoice $invoice): float => $invoice->remaining());
         $overdue = $open->filter(fn (ClientInvoice $invoice): bool => $invoice->isOverdue())->values();
         $unbilledOrders = self::unbilledOrders($company);
-        $unbilled = (float) $unbilledOrders->sum('amount');
+        $unbilledTickets = self::unbilledTickets($company);
+        $unbilled = (float) $unbilledOrders->sum('amount') + (float) $unbilledTickets->sum('amount');
         $credit = self::credit($company->id);
         $exposure = DocumentTotals::wholeSum($owed + $unbilled - $credit);
         $limit = $company->credit_limit === null ? null : (float) $company->credit_limit;
@@ -66,7 +70,29 @@ class CreditPosition
             'over_limit' => $limit !== null && $exposure > $limit,
             'overdue' => $overdue,
             'unbilled_orders' => $unbilledOrders,
+            'unbilled_tickets' => $unbilledTickets,
         ];
+    }
+
+    /**
+     * S14 (review §5, §8 default 6): B also holds the billable total of ready / closed paid service tickets with no
+     * issued-or-later invoice (a draft doesn't bill them yet).
+     *
+     * @return Collection<int, array{ticket: ServiceTicket, amount: float}>
+     */
+    public static function unbilledTickets(Company $company): Collection
+    {
+        return ServiceTicket::query()
+            ->where('company_id', $company->id)
+            ->whereIn('status', [ServiceTicketStatus::Ready, ServiceTicketStatus::Closed])
+            ->where('billing', ServiceBilling::Paid)
+            ->where('total', '>', 0)
+            ->tap(fn ($query) => InvoiceBilling::whereApprovedTicket($query))
+            ->whereDoesntHave('clientInvoices', fn ($query) => $query->whereIn('status', [ClientInvoiceStatus::Issued, ClientInvoiceStatus::PartiallyPaid, ClientInvoiceStatus::Paid]))
+            ->orderBy('created_at')
+            ->get()
+            ->map(fn (ServiceTicket $ticket): array => ['ticket' => $ticket, 'amount' => (float) $ticket->total])
+            ->values();
     }
 
     /**
