@@ -26,7 +26,8 @@
         <x-slot:badges>
             @include('livewire.crm.deliveries.partials.badges', ['delivery' => $delivery, 'courier' => $isCourier])
         </x-slot:badges>
-        <x-slot:barExtra><x-crm.tasks-count :record="$delivery" /></x-slot:barExtra>
+        {{-- Review m2: a courier has the chip in the summary card below 1100px (screen 14), so the bar copy hides there. --}}
+        <x-slot:barExtra><x-crm.tasks-count :record="$delivery" :class="$isCourier && $delivery->method !== \App\Enums\DeliveryMethod::Pickup ? 'max-[1099px]:hidden' : ''" /></x-slot:barExtra>
 
         <x-slot:total>
             <span class="text-[13px] font-semibold" data-bar-summary>{{ trans_choice('deliveries.ui.lines_count', $delivery->items->count(), ['count' => $delivery->items->count()]) }} · {{ ($delivery->delivered_at ?? $delivery->planned_at)?->translatedFormat('j M') ?? '—' }}</span>

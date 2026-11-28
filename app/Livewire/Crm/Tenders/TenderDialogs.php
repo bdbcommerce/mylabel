@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Settings\CompanyDetails;
 use App\Services\Tenders\TenderView;
 use App\Services\Tenders\TenderWorkflow;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Js;
 
 /**
@@ -138,14 +139,15 @@ class TenderDialogs
             'options' => $options,
             'optionsLabel' => __('tenders_ui.dialogs.lost_reason'),
             'focusChoice' => true,
-            'reason' => 'optional',
-            'reasonLabel' => __('tenders_ui.dialogs.lost_text'),
+            // Review m4: the text is shown (and required) only while "Boshqa" is picked.
             'inputs' => [
+                ['name' => 'text', 'label' => __('tenders_ui.dialogs.lost_text'), 'maxlength' => 1000, 'showFor' => TenderLostReason::Other->value, 'required' => true,
+                    'requiredError' => __('tenders.errors.reason_text_required')],
                 ['name' => 'winner', 'label' => __('tenders_ui.fields.winner'), 'maxlength' => 255],
                 ['name' => 'price', 'label' => __('tenders_ui.fields.winner_price'), 'inputmode' => 'numeric', 'maxlength' => 20],
             ],
             'note' => TenderView::offerEffect($offer, __('tenders.offer_comment.lost', ['reason' => '…'])),
-        ], '$wire.markLost('.self::stamp($stamp).', input.choice ?? \'\', input.reason, input.inputs.winner ?? \'\', input.inputs.price ?? \'\')');
+        ], '$wire.markLost('.self::stamp($stamp).', input.choice ?? \'\', input.choice === \''.TenderLostReason::Other->value.'\' ? (input.inputs.text ?? \'\') : \'\', input.inputs.winner ?? \'\', input.inputs.price ?? \'\')');
     }
 
     public static function cancel(Tender $tender, ?Offer $offer, string $stamp): string
@@ -193,12 +195,37 @@ class TenderDialogs
      * Link (preparing, no offer) or replace (preparing / submitted): this client's draft / sent offers the viewer can
      * open, not archived; offers bound to another tender are listed disabled with that tender.
      */
-    public static function link(Tender $tender, ?Offer $current, User $viewer, string $stamp): string
+    /**
+     * The offers the link / replace dialog lists: this client's draft / sent offers the viewer can open, not archived.
+     *
+     * @return Collection<int, Offer>
+     */
+    public static function linkableOffers(Tender $tender, ?Offer $current, User $viewer): Collection
     {
-        $offers = Offer::query()->visibleTo($viewer)->where('company_id', $tender->company_id)
+        return Offer::query()->visibleTo($viewer)->where('company_id', $tender->company_id)
             ->whereIn('status', [OfferStatus::Draft, OfferStatus::Sent])->whereNull('archived_at')
             ->when($current !== null, fn ($query) => $query->whereKeyNot($current->id))
             ->withCount('items')->latest('created_at')->limit(50)->get();
+    }
+
+    /**
+     * Review m3: with no offer that could be linked, the command is blocked with this reason instead of a dialog.
+     */
+    public static function linkRefusal(Tender $tender, ?Offer $current, User $viewer): ?string
+    {
+        $offers = self::linkableOffers($tender, $current, $viewer);
+        $taken = Tender::withTrashed()->whereIn('offer_id', $offers->modelKeys())->whereKeyNot($tender->id)->pluck('offer_id')->map(fn ($id): string => (string) $id)->all();
+
+        if ($offers->contains(fn (Offer $offer): bool => ! in_array((string) $offer->id, $taken, true))) {
+            return null;
+        }
+
+        return __('tenders_ui.dialogs.link_none').($current === null && $tender->status === TenderStatus::Preparing ? ' '.__('tenders_ui.dialogs.link_none_create') : '');
+    }
+
+    public static function link(Tender $tender, ?Offer $current, User $viewer, string $stamp): string
+    {
+        $offers = self::linkableOffers($tender, $current, $viewer);
         $taken = Tender::withTrashed()->whereIn('offer_id', $offers->modelKeys())->whereKeyNot($tender->id)->get(['id', 'offer_id', 'external_ref', 'title'])->keyBy('offer_id');
 
         $options = $offers->map(fn (Offer $offer): array => [

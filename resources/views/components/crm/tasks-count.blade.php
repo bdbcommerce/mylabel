@@ -35,12 +35,9 @@
         x-on:crm-tasks-count.window="if ($event.detail.key === {{ \Illuminate\Support\Js::from($key) }}) { open = $event.detail.open; overdue = $event.detail.overdue; label = $event.detail.label; sr = $event.detail.sr; }"
         x-show="open > 0" @if ($counts['open'] === 0) style="display: none" @endif
         x-on:click="go()" aria-controls="{{ $mode === 'panel' ? 'doc-section-tasks' : 'record-tasks' }}"
-        x-bind:class="overdue ? 'border-amber-300 bg-warn-bg text-warn-fg' : 'border-line bg-white text-ink'"
-        @class([
-            'inline-flex min-h-11 flex-none cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold hover:brightness-95 min-[1100px]:min-h-8 min-[1100px]:text-[12.5px]',
-            'border-amber-300 bg-warn-bg text-warn-fg' => $counts['overdue'],
-            'border-line bg-white text-ink' => ! $counts['overdue'],
-        ])>
+        {{-- One source of truth for the colour (review m1): data-overdue, set by the server and kept by Alpine. --}}
+        data-overdue="{{ $counts['overdue'] ? 'true' : 'false' }}" x-bind:data-overdue="overdue.toString()"
+        {{ $attributes->class('inline-flex min-h-11 flex-none cursor-pointer items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[13px] font-semibold text-ink hover:brightness-95 data-[overdue=true]:border-amber-300 data-[overdue=true]:bg-warn-bg data-[overdue=true]:text-warn-fg min-[1100px]:min-h-8 min-[1100px]:text-[12.5px]') }}>
     <x-crm.icon name="tasks" :size="14" />
     <span aria-hidden="true" x-text="label">{{ $labels['label'] }}</span>
     <span class="sr-only" x-text="sr">{{ $labels['sr'] }}</span>

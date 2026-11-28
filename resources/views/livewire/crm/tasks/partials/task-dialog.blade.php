@@ -19,16 +19,16 @@
     @php($assignee = collect($this->assigneeOptions)->firstWhere('id', (int) $assigneeId))
     <div class="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4" data-task-dialog
          x-data="{
-             dirty: {{ $this->isTaskDirty() && $editingTaskId === null ? 'true' : 'false' }},
+             typed: false,
              close() {
-                 if (! this.dirty && ! {{ $editingTaskId !== null ? 'true' : 'false' }}) { $wire.closeTaskDialog(); return; }
+                 if (! this.typed && this.$root.dataset.dirty !== 'true') { $wire.closeTaskDialog(); return; }
                  $store.confirm.ask({ title: {{ \Illuminate\Support\Js::from(__('tasks_ui.dialog.discard_title')) }}, body: {{ \Illuminate\Support\Js::from(__('tasks_ui.dialog.discard_body')) }},
                      confirm: {{ \Illuminate\Support\Js::from(__('tasks_ui.dialog.discard_confirm')) }}, cancel: {{ \Illuminate\Support\Js::from(__('tasks_ui.dialog.keep')) }}, tone: 'danger',
                      action: () => { $wire.closeTaskDialog(); } });
              },
          }"
          x-init="$nextTick(() => document.getElementById({{ \Illuminate\Support\Js::from($taskErrors->isNotEmpty() ? 'task-errors' : 'task-title') }})?.focus())"
-         x-on:input="dirty = true"
+         x-on:input="if (! $event.target.closest('[data-guard-ignore]')) { typed = true; }" data-dirty="{{ $this->isTaskDirty() ? 'true' : 'false' }}"
          x-on:keydown.escape.stop.prevent="if (! $store.confirm.open) { close(); }">
         <div class="absolute inset-0 bg-ink/45" x-on:click="close()" aria-hidden="true"></div>
         <form wire:submit="saveTask" class="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-w-[580px] sm:rounded-2xl"
@@ -46,7 +46,7 @@
                         <p class="font-semibold">{{ trans_choice('tasks_ui.dialog.error_summary', $taskErrors->count(), ['n' => $taskErrors->count()]) }}</p>
                         <ul class="mt-1 list-disc pl-5">
                             @foreach ($taskErrors as $field)
-                                <li><a href="#{{ $fieldIds[$field] }}" class="underline" x-on:click.prevent="document.getElementById({{ \Illuminate\Support\Js::from($fieldIds[$field]) }})?.focus()">{{ $errors->first($field) }}</a></li>
+                                <li><a href="#{{ $fieldIds[$field] }}" class="inline-flex min-h-11 items-center underline sm:min-h-0" x-on:click.prevent="document.getElementById({{ \Illuminate\Support\Js::from($fieldIds[$field]) }})?.focus()">{{ $errors->first($field) }}</a></li>
                             @endforeach
                         </ul>
                     </div>
@@ -90,9 +90,9 @@
                 <div>
                     <label for="task-assignee" class="{{ $label }}">{{ __('tasks_ui.fields.assignee') }} <span class="text-bad-fg" aria-hidden="true">*</span></label>
                     @if ($this->showsAssigneeSearch())
-                        <input type="search" wire:model.live.debounce.250ms="assigneeSearch" placeholder="{{ __('tasks_ui.dialog.assignee_search') }}" aria-label="{{ __('tasks_ui.dialog.assignee_search') }}" aria-controls="task-assignee" class="{{ $input }} mb-2" data-assignee-search>
+                        <input type="search" wire:model.live.debounce.250ms="assigneeSearch" placeholder="{{ __('tasks_ui.dialog.assignee_search') }}" aria-label="{{ __('tasks_ui.dialog.assignee_search') }}" aria-controls="task-assignee" class="{{ $input }} mb-2" data-assignee-search data-guard-ignore>
                     @endif
-                    <select id="task-assignee" wire:model.live="assigneeId" class="{{ $input }} cursor-pointer bg-white" aria-required="true" aria-describedby="task-assignee-hint"
+                    <select id="task-assignee" wire:model.live="assigneeId" class="{{ $input }} cursor-pointer bg-white" aria-required="true" aria-describedby="task-assignee-hint @error('assigneeId') task-assignee-error @enderror"
                             @error('assigneeId') aria-invalid="true" @enderror>
                         @foreach ($this->assigneeOptions as $option)
                             <option value="{{ $option['id'] }}" wire:key="assignee-{{ $option['id'] }}">{{ $option['label'] }}</option>
@@ -107,7 +107,7 @@
                             {{ __('tasks_ui.dialog.assignee_hint') }}
                         @endif
                     </p>
-                    @error('assigneeId')<p class="{{ $error }}">{{ $message }}</p>@enderror
+                    @error('assigneeId')<p id="task-assignee-error" class="{{ $error }}">{{ $message }}</p>@enderror
                 </div>
 
                 <div>
@@ -132,10 +132,10 @@
                         <div x-data="{ active: -1, options() { return [...$el.querySelectorAll('[role=option]:not([aria-disabled=true])')]; },
                                        move(step) { const o = this.options(); if (! o.length) { return; } this.active = (this.active + step + o.length) % o.length; o[this.active].scrollIntoView({ block: 'nearest' }); },
                                        pick() { const o = this.options(); if (this.active >= 0 && o[this.active]) { o[this.active].click(); return true; } return false; } }">
-                            <input id="task-record-search" type="search" role="combobox" autocomplete="off" wire:model.live.debounce.300ms="recordSearch"
-                                   aria-labelledby="task-record-label" aria-autocomplete="list" aria-controls="task-record-results"
+                            <input id="task-record-search" data-guard-ignore type="search" role="combobox" autocomplete="off" wire:model.live.debounce.300ms="recordSearch"
+                                   aria-labelledby="task-record-label" aria-autocomplete="list" @if (\App\Services\Search\SearchTerm::isLongEnough($recordSearch)) aria-controls="task-record-results" @endif
                                    aria-expanded="{{ $results !== [] ? 'true' : 'false' }}" x-bind:aria-activedescendant="active >= 0 ? 'task-record-option-' + active : null"
-                                   aria-describedby="task-record-hint" placeholder="{{ __('tasks_ui.dialog.record_search') }}"
+                                   aria-describedby="task-record-hint @error('recordId') task-record-error @enderror" placeholder="{{ __('tasks_ui.dialog.record_search') }}"
                                    x-on:input="active = -1; document.getElementById('task-record-results')?.setAttribute('data-stale', '')"
                                    x-on:keydown.arrow-down.prevent="move(1)" x-on:keydown.arrow-up.prevent="move(-1)"
                                    x-on:keydown.enter="if (pick()) { $event.preventDefault(); }"
@@ -144,7 +144,7 @@
                                    class="{{ $input }}">
                             <p id="task-record-hint" class="{{ $hint }}">{{ $this->isCourier() ? __('tasks_ui.dialog.record_hint_courier') : __('tasks_ui.dialog.record_hint') }}</p>
                             <p class="sr-only" role="status" aria-live="polite">{{ \App\Services\Search\SearchTerm::isLongEnough($recordSearch) ? ($count > 0 ? __('tasks_ui.dialog.record_found', ['n' => $count]) : __('tasks_ui.dialog.record_nothing')) : '' }}</p>
-                            @error('recordId')<p class="{{ $error }}">{{ $message }}</p>@enderror
+                            @error('recordId')<p id="task-record-error" class="{{ $error }}">{{ $message }}</p>@enderror
                             @if (\App\Services\Search\SearchTerm::isLongEnough($recordSearch))
                                 <div id="task-record-results" role="listbox" aria-labelledby="task-record-label" wire:loading.attr="data-stale" wire:target="recordSearch,setRecordFilter"
                                      class="mt-2 max-h-64 overflow-y-auto rounded-[11px] border border-line transition-opacity data-stale:pointer-events-none data-stale:opacity-40" data-record-results>
@@ -153,7 +153,7 @@
                                         <div role="group" aria-label="{{ $group['label'] }}" wire:key="record-group-{{ $group['type'] }}">
                                             <div class="bg-canvas px-3 py-1.5 text-[11px] font-bold tracking-wider text-ink-soft uppercase" aria-hidden="true">{{ $group['label'] }}</div>
                                             @foreach ($group['rows'] as $row)
-                                                <div id="task-record-option-{{ $optionIndex }}" role="option" aria-selected="false" wire:key="record-option-{{ $group['type'] }}-{{ $row['id'] }}"
+                                                <div id="task-record-option-{{ $optionIndex }}" role="option" aria-selected="false" x-bind:aria-selected="(active === {{ $optionIndex }}).toString()" wire:key="record-option-{{ $group['type'] }}-{{ $row['id'] }}"
                                                      x-bind:class="active === {{ $optionIndex }} && 'bg-muted-bg'"
                                                      wire:click="pickRecord('{{ $group['type'] }}', '{{ $row['id'] }}')"
                                                      class="flex min-h-11 cursor-pointer items-center gap-2 border-t border-line px-3 py-2 hover:bg-muted-bg" data-record-option="{{ $group['type'] }}:{{ $row['id'] }}">

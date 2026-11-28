@@ -9,7 +9,7 @@
     <span class="flex min-w-0 flex-wrap items-baseline gap-x-1.5" data-record-label="{{ $label['openable'] ? 'link' : 'plain' }}">
         <span class="text-[11px] font-bold tracking-wide text-ink-soft uppercase">{{ $label['type_label'] }}</span>
         @if ($label['openable'] && $label['url'])
-            <a href="{{ $label['url'] }}" @class(['min-w-0 font-semibold text-primary [overflow-wrap:anywhere] hover:underline', 'font-mono' => ! in_array($label['type'], ['company', 'lead'], true)])>{{ match ($label['type']) { 'company' => $label['label'], 'lead', 'tender' => \Illuminate\Support\Str::after($label['label'], $label['type_label'].' '), default => $label['number'] ?? $label['label'] } }}</a>
+            <a href="{{ $label['url'] }}" @class(['inline-flex min-h-11 min-w-0 items-center font-semibold sm:min-h-0 text-primary [overflow-wrap:anywhere] hover:underline', 'font-mono' => ! in_array($label['type'], ['company', 'lead'], true)])>{{ match ($label['type']) { 'company' => $label['label'], 'lead', 'tender' => \Illuminate\Support\Str::after($label['label'], $label['type_label'].' '), default => $label['number'] ?? $label['label'] } }}</a>
         @elseif ($label['type'] === 'company')
             <span class="min-w-0 [overflow-wrap:anywhere]">{{ $label['label'] }}</span>
         @else

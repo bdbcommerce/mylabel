@@ -9,17 +9,20 @@ use App\Livewire\Crm\Tenders\Concerns\TenderCommands;
 use App\Livewire\Crm\Tenders\Form;
 use App\Livewire\Crm\Tenders\Index;
 use App\Livewire\Crm\Tenders\Show;
+use App\Livewire\Crm\Tenders\TenderDialogs;
 use App\Models\Order;
 use App\Models\Tender;
 use App\Models\User;
 use App\Services\Documents\OrderWorkflow;
 use App\Services\Search\CrmSearch;
+use App\Services\Tasks\TaskWorkflow;
 use App\Services\Telegram\NavBadges;
 use App\Services\Tenders\TenderFiles;
 use App\Services\Tenders\TenderWorkflow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Js;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -394,5 +397,102 @@ class TenderScreensTest extends TestCase
         $this->tenders()->won($tender->fresh(), $this->salesManager);
         $this->actingAs($this->salesManager)->get(route('crm.tenders.show', $tender))->assertOk()->assertSee(__('tenders_ui.page.final_hint'));
         $this->actingAs($this->admin)->get(route('crm.tenders.show', $tender))->assertOk();
+    }
+
+    /**
+     * Design review M3: the quick view's open-task count is pluralised, never the raw ru plural string.
+     */
+    public function test_quick_view_task_count_is_pluralised_in_ru(): void
+    {
+        $tender = $this->newTender();
+        foreach ([1, 2] as $i) {
+            app(TaskWorkflow::class)->create($this->salesManager, ['title' => "Vazifa {$i}", 'due_date' => now()->addDays(3)->toDateString(), 'record_type' => 'tender', 'record_id' => $tender->id]);
+        }
+        $this->salesManager->update(['locale' => 'ru']);
+        app()->setLocale('ru');
+
+        Livewire::actingAs($this->salesManager)->test(Index::class)->call('openTender', (string) $tender->id)
+            ->assertSee('2 открыты')->assertDontSee('[2,4]')->assertDontSee('{1}');
+    }
+
+    /**
+     * Design review m6: ru plurals are the plain three-form strings, so Laravel's ru rule also covers 21, 22, 25.
+     */
+    public function test_ru_plurals_follow_the_russian_rule_past_twenty(): void
+    {
+        app()->setLocale('ru');
+
+        $this->assertSame('21 позиция', trans_choice('tenders_ui.offer.lines', 21, ['n' => 21]));
+        $this->assertSame('22 позиции', trans_choice('tenders_ui.offer.lines', 22, ['n' => 22]));
+        $this->assertSame('просрочено на 21 день', trans_choice('tasks_ui.due.days_overdue', 21, ['n' => 21]));
+        $this->assertSame('25 открытых задач', trans_choice('tasks_ui.count.open', 25, ['n' => 25]));
+        $this->assertStringStartsWith('21 тендер:', trans_choice('crm.nav.badge.tenders', 21, ['count' => 21]));
+
+        foreach (['tenders_ui', 'tasks_ui'] as $file) {
+            $this->assertStringNotContainsString('[2,4]', file_get_contents(lang_path("ru/{$file}.php")));
+        }
+    }
+
+    /**
+     * Design review m7: the failed-uploads line has no count (it was always singular).
+     */
+    public function test_failed_uploads_line_has_no_count(): void
+    {
+        $tender = $this->newTender();
+
+        foreach (['uz', 'ru', 'en'] as $locale) {
+            $this->assertStringNotContainsString(':n', __('tenders_ui.files.some_failed', [], $locale));
+            $this->assertStringNotContainsString('|', __('tenders_ui.files.some_failed', [], $locale));
+        }
+
+        Livewire::actingAs($this->salesManager)->test(Show::class, ['tender' => $tender])
+            ->assertSee('data-files-failed', false)->assertSee(Js::from(__('tenders_ui.files.some_failed'))->toHtml(), false);
+    }
+
+    /**
+     * Design review m8: the uz "total above" warning names the currency once.
+     */
+    public function test_submit_warning_names_the_currency_once(): void
+    {
+        app()->setLocale('uz');
+        $tender = $this->newTender(['amount' => '1 000']);
+        $offer = $this->sentOfferFor();
+
+        $warnings = TenderDialogs::submitWarnings($tender, $offer);
+
+        $this->assertNotEmpty($warnings);
+        $this->assertStringNotContainsString('soʻm soʻm', implode(' ', $warnings));
+    }
+
+    /**
+     * Design review m3: with nothing to link, Link is blocked with the reason instead of an empty dialog.
+     */
+    public function test_link_is_blocked_with_a_reason_when_nothing_can_be_linked(): void
+    {
+        $tender = $this->newTender();
+
+        Livewire::actingAs($this->salesManager)->test(Show::class, ['tender' => $tender])
+            ->assertSee('data-link-refusal', false)
+            ->assertSee(__('tenders_ui.dialogs.link_none'))
+            ->assertSee('aria-describedby="why-link"', false);
+
+        $this->draftOfferFor();
+        Livewire::actingAs($this->salesManager)->test(Show::class, ['tender' => $tender->fresh()])
+            ->assertDontSee('data-link-refusal', false);
+    }
+
+    /**
+     * Design review m11: an admin's tenders / tasks badges name their two parts.
+     */
+    public function test_admin_badges_name_their_parts(): void
+    {
+        $this->newTender(['deadline_at' => now()->addHours(5)]);
+        app(TaskWorkflow::class)->create($this->admin, ['title' => 'Bugun', 'due_date' => now()->toDateString(), 'due_time' => now()->addHour()->format('H:i')]);
+
+        $badges = app(NavBadges::class)->for($this->admin);
+
+        $this->assertSame(__('tenders_ui.badge_parts', ['due' => 1, 'inactive' => 0]), $badges['tenders:parts']);
+        $this->assertSame(__('tasks_ui.badge_parts', ['due' => 1, 'inactive' => 0]), $badges['tasks:parts']);
+        $this->assertArrayNotHasKey('tenders:parts', app(NavBadges::class)->for($this->salesManager));
     }
 }

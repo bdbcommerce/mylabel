@@ -166,4 +166,5 @@ return [
         'due_changed' => 'Due changed :old → :new',
         'edited' => 'Edited',
     ],
+    'badge_parts' => ':due due today or overdue · :inactive with an inactive assignee',
 ];

@@ -71,7 +71,7 @@
             @endisset
             {{-- Bar-only extras (not repeated in the panel heading), e.g. the deadline line and the open tasks chip (S15 D21). --}}
             @isset($barExtra)
-                <div class="flex flex-wrap items-center gap-1.5">{{ $barExtra }}</div>
+                <div class="contents">{{ $barExtra }}</div>
             @endisset
             <div class="ml-auto flex items-center gap-2">
                 @isset($total)

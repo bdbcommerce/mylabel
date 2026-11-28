@@ -183,7 +183,8 @@ class MobileLayoutTest extends TestCase
 
         foreach ([route('crm.tenders'), route('crm.tasks')] as $url) {
             $html = $this->actingAs($admin)->get($url)->assertOk()->getContent();
-            $this->assertStringContainsString('@4xl:hidden', $html, $url);
+            // Review M1 / M2: the tenders and tasks tables need 64rem of list width; cards below.
+            $this->assertStringContainsString('@5xl:hidden', $html, $url);
             $this->assertMatchesRegularExpression('/<select[^>]*class="[^"]*min-h-11[^"]*sm:hidden/', $html, $url);
         }
 

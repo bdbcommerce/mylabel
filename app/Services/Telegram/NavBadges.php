@@ -9,6 +9,8 @@ use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PriceAgreement;
+use App\Models\Task;
+use App\Models\Tender;
 use App\Models\User;
 use App\Services\Documents\GoodsReceiptWorkflow;
 use App\Services\Documents\InvoiceBilling;
@@ -133,12 +135,27 @@ class NavBadges
             $tenders = TenderQueues::badge($user);
             $badges['tenders'] = $tenders['count'];
             $badges['tenders:warn'] = (int) $tenders['overdue'];
+
+            // Review m11: an admin's badge has two parts; the tooltip and sr text name both.
+            if ($user->hasRole('admin') && $tenders['count'] > 0) {
+                $badges['tenders:parts'] = __('tenders_ui.badge_parts', [
+                    'due' => TenderQueues::dueSoonOrOverdue(Tender::query()->visibleTo($user))->count(),
+                    'inactive' => TenderQueues::managerInactive(Tender::query()->visibleTo($user))->count(),
+                ]);
+            }
         }
 
         if ($user->can('tasks.view')) {
             $tasks = TaskQueues::badge($user);
             $badges['tasks'] = $tasks['count'];
             $badges['tasks:warn'] = (int) $tasks['overdue'];
+
+            if ($user->hasRole('admin') && $tasks['count'] > 0) {
+                $badges['tasks:parts'] = __('tasks_ui.badge_parts', [
+                    'due' => Task::query()->active()->where('assignee_id', $user->id)->where('due_at', '<=', now()->endOfDay())->count(),
+                    'inactive' => TaskQueues::assigneeInactive(Task::query())->count(),
+                ]);
+            }
         }
 
         return array_filter($badges);

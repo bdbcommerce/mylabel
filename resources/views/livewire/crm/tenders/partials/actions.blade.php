@@ -20,7 +20,7 @@
             <x-crm.panel-action variant="primary" :label="__('tenders_ui.commands.submit')" data-action="submit" aria-disabled="true" aria-describedby="why-submit" :hint="$refusals['submit']" hint-id="why-submit" />
         @elseif ($offer->status === $O::Draft && $refusals['send'] !== null)
             <x-crm.panel-action variant="primary" :label="__('tenders_ui.commands.submit')" data-action="submit" aria-disabled="true" aria-describedby="why-submit" :hint="$refusals['send']" hint-id="why-submit" />
-            @if ($offerOpen)<a href="{{ route('crm.offers.show', $offer) }}" class="-mt-1 px-1 text-[12.5px] font-semibold text-primary hover:underline">{{ __('tenders_ui.offer.open') }}</a>@endif
+            @if ($offerOpen)<a href="{{ route('crm.offers.show', $offer) }}" class="-mt-1 inline-flex min-h-11 items-center px-1 text-[12.5px] font-semibold text-primary hover:underline sm:min-h-0">{{ __('tenders_ui.offer.open') }}</a>@endif
         @else
             <x-crm.panel-action variant="primary" :label="__('tenders_ui.commands.submit')" data-action="submit" x-on:click="{{ $D::submit($tender, $offer, $stamp) }}" />
         @endif
@@ -44,7 +44,7 @@
     @elseif ($tender->status === $S::Submitted)
         @if ($refusals['won'] !== null)
             <x-crm.panel-action variant="primary" :label="__('tenders_ui.commands.won')" data-action="won" aria-disabled="true" aria-describedby="why-won" :hint="$refusals['won']" hint-id="why-won" />
-            @if ($offerOpen && $offer->status === $O::Draft)<a href="{{ route('crm.offers.show', $offer) }}" class="-mt-1 px-1 text-[12.5px] font-semibold text-primary hover:underline">{{ __('tenders_ui.offer.open') }}</a>@endif
+            @if ($offerOpen && $offer->status === $O::Draft)<a href="{{ route('crm.offers.show', $offer) }}" class="-mt-1 inline-flex min-h-11 items-center px-1 text-[12.5px] font-semibold text-primary hover:underline sm:min-h-0">{{ __('tenders_ui.offer.open') }}</a>@endif
         @else
             <x-crm.panel-action variant="primary" :label="__('tenders_ui.commands.won')" data-action="won" x-on:click="{{ $D::won($tender, $offer, $liveOrder, $stamp) }}" />
         @endif

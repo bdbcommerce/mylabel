@@ -22,7 +22,7 @@
         @if ($canReopen)<button type="button" class="{{ $btn }}" x-on:click="{{ $TD::reopen($task) }}" data-action="reopen-task">{{ __('tasks_ui.commands.reopen') }}</button>@endif
     </div>
 @else
-    <div class="flex flex-wrap items-center justify-end gap-1.5" data-task-actions="{{ $task->id }}">
+    <div @class(['flex items-center justify-end gap-1.5', ($nowrap ?? false) ? 'flex-nowrap' : 'flex-wrap']) data-task-actions="{{ $task->id }}">
         @if ($canStart)<button type="button" class="{{ $btn }}" wire:click="startTask({{ $task->id }})" data-action="start-task">{{ __('tasks_ui.commands.start') }}</button>@endif
         @if ($canDone)<button type="button" class="{{ $btn }}" x-on:click="{{ $TD::done($task) }}" data-action="done-task">{{ __('tasks_ui.commands.done') }}</button>@endif
         @if ($task->isActive() && ! $canDone && $G::allows('reassign', $task) && ($task->assignee === null || ! $task->assignee->isStaff()))

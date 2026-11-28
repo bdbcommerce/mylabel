@@ -7,7 +7,6 @@
 # Dependencies and build output
 /vendor
 /node_modules
-/public/build
 /public/hot
 /public/storage
 /public/fonts-manifest.dev.json

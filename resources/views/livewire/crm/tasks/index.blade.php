@@ -74,7 +74,7 @@
             </div>
         @else
             @php($person = fn ($user) => $user === null ? '—' : ($user->id === $viewer->id ? '<span aria-hidden="true">'.e(__('tasks_ui.list.me')).'</span><span class="sr-only">'.e($user->name).'</span>' : e($user->name)))
-            <ul @class(['divide-y divide-line', '@4xl:hidden' => ! $courier])>
+            <ul @class(['divide-y divide-line', '@5xl:hidden' => ! $courier])>
                 @foreach ($this->tasks as $task)
                     @php($due = \App\Livewire\Crm\Tasks\Index::dueDisplay($task))
                     @php($label = \App\Livewire\Crm\Tasks\Index::recordView($task, $viewer))
@@ -101,13 +101,14 @@
             </ul>
 
             @unless ($courier)
-                <div class="hidden @4xl:block">
+                <div class="hidden @5xl:block">
                     <table class="w-full table-fixed border-collapse text-[13px]" data-tasks-table>
-                        <colgroup><col class="w-8"><col class="w-[26%]"><col class="w-[19%]"><col class="w-[12%]"><col class="w-[11%]"><col class="w-[11%]"><col class="w-[9%]"><col class="w-[14%]"></colgroup>
+                        {{-- M2: fixed short columns; the author sits under the assignee; two quick buttons + ⋮ on one line. --}}
+                        <colgroup><col class="w-10"><col><col><col class="w-40"><col class="w-32"><col class="w-32"><col class="w-[15.5rem]"></colgroup>
                         <thead>
                             <tr>
-                                @foreach (['glyph', 'title', 'record', 'assignee', 'author', 'due', 'status', 'actions'] as $column)
-                                    <th @class(['border-b border-line px-3 py-2.5 text-left text-xs font-semibold tracking-wide text-ink-soft uppercase', 'text-right' => $column === 'actions']) wire:key="task-col-{{ $column }}">
+                                @foreach (['glyph', 'title', 'record', 'assignee', 'due', 'status', 'actions'] as $column)
+                                    <th @class(['border-b border-line py-2.5', $column === 'glyph' ? 'px-2' : 'px-3', ' text-left text-xs font-semibold tracking-wide text-ink-soft uppercase', 'text-right' => $column === 'actions']) wire:key="task-col-{{ $column }}">
                                         @if (in_array($column, ['glyph', 'actions'], true))<span class="sr-only">{{ __("tasks_ui.list.columns.{$column}") }}</span>@else{{ __("tasks_ui.list.columns.{$column}") }}@endif
                                     </th>
                                 @endforeach
@@ -118,7 +119,7 @@
                                 @php($due = \App\Livewire\Crm\Tasks\Index::dueDisplay($task))
                                 @php($label = \App\Livewire\Crm\Tasks\Index::recordView($task, $viewer))
                                 <tr wire:key="task-{{ $task->id }}" class="border-b border-line align-top last:border-b-0" data-task-row="{{ $task->id }}">
-                                    <td class="px-3 py-3">
+                                    <td class="px-2 py-3">
                                         <span aria-hidden="true" @class(['flex size-4 items-center justify-center rounded border text-[10px] font-bold', 'border-line' => $task->status === \App\Enums\TaskStatus::Open, 'border-blue-400 bg-info-bg text-info-fg' => $task->status === \App\Enums\TaskStatus::InProgress, 'border-green-500 bg-ok-bg text-ok-fg' => $task->status === \App\Enums\TaskStatus::Done, 'border-red-300 bg-bad-bg text-bad-fg' => $task->status === \App\Enums\TaskStatus::Cancelled])>{{ match ($task->status) { \App\Enums\TaskStatus::InProgress => '▸', \App\Enums\TaskStatus::Done => '✓', \App\Enums\TaskStatus::Cancelled => '×', default => '' } }}</span>
                                     </td>
                                     <td class="px-3 py-3">
@@ -128,14 +129,14 @@
                                         @endif
                                     </td>
                                     <td class="px-3 py-3">@include('livewire.crm.tasks.partials.record-label', ['label' => $label])</td>
-                                    <td class="px-3 py-3 break-words">{!! $person($task->assignee) !!}@if ($task->isActive() && ($task->assignee === null || ! $task->assignee->isStaff()))<span class="mt-0.5 block"><x-crm.badge tone="warn">{{ __('tasks_ui.flags.assignee_inactive') }}</x-crm.badge></span>@endif</td>
-                                    <td class="px-3 py-3 break-words">{!! $person($task->author) !!}@if ($task->author && $task->author->hasRole('delivery'))<span class="block text-xs text-ink-soft">{{ __('crm.roles.delivery') }}</span>@endif</td>
+                                    <td class="px-3 py-3 break-words">{!! $person($task->assignee) !!}@if ($task->isActive() && ($task->assignee === null || ! $task->assignee->isStaff()))<span class="mt-0.5 block"><x-crm.badge tone="warn">{{ __('tasks_ui.flags.assignee_inactive') }}</x-crm.badge></span>@endif
+                                        @if ((int) $task->author_id !== (int) $task->assignee_id)<span class="mt-0.5 block text-xs text-ink-soft" data-task-author>{{ __('tasks_ui.list.from', ['name' => (int) $task->author_id === $viewer->id ? __('tasks_ui.list.me') : ($task->author?->name ?? '—')]) }}@if ($task->author && $task->author->hasRole('delivery')) · {{ __('crm.roles.delivery') }}@endif</span>@endif</td>
                                     <td class="px-3 py-3">
                                         <b @class(['tabular-nums', 'text-warn-fg' => $due['tone'] === 'warn', 'text-bad-fg' => $due['tone'] === 'bad', 'font-normal' => in_array($due['tone'], ['normal', 'muted'], true)])>{{ $due['text'] }}</b>
                                         @if ($due['tone'] === 'bad' && $due['sub'])<span class="block text-xs font-semibold text-bad-fg">{{ $due['sub'] }}</span>@endif
                                     </td>
                                     <td class="px-3 py-3"><x-crm.badge :tone="$task->status->tone()">{{ $task->status->label() }}</x-crm.badge>@if ($due['tone'] === 'muted' && $due['sub'])<span class="mt-0.5 block text-xs text-ink-soft">{{ $due['sub'] }}</span>@endif</td>
-                                    <td class="px-3 py-3">@include('livewire.crm.tasks.partials.task-actions', ['task' => $task, 'label' => $label])</td>
+                                    <td class="px-3 py-3">@include('livewire.crm.tasks.partials.task-actions', ['task' => $task, 'label' => $label, 'nowrap' => true])</td>
                                 </tr>
                             @endforeach
                         </tbody>

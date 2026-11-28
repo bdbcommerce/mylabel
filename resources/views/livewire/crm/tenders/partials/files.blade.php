@@ -49,6 +49,7 @@
                  let ok = 0;
                  for (const [row, file] of queue) {
                      const target = this.rows.find((item) => item.key === row.key);
+                     if (! target || target.stopped) { this.rows = this.rows.filter((item) => item.key !== row.key); continue; }
                      const error = await new Promise((resolve) => {
                          $wire.$upload('newFile', file,
                              () => $wire.storeUploadedFile().then((message) => resolve(message || null), () => resolve(this.texts.failed)),
@@ -58,16 +59,16 @@
                      });
                      if (target) {
                          target.uploading = false;
-                         if (error) { target.error = error; } else { this.rows = this.rows.filter((item) => item.key !== row.key); ok++; }
+                         if (target.stopped) { this.rows = this.rows.filter((item) => item.key !== row.key); } else if (error) { target.error = error; } else { this.rows = this.rows.filter((item) => item.key !== row.key); ok++; }
                      }
                  }
                  this.busy = false;
-                 const failed = total - ok;
+                 const failed = this.rows.filter((item) => item.error).length;
                  this.summary = failed > 0 ? this.texts.summary.replace('__OK__', ok).replace('__FAILED__', failed) : this.texts.summaryOk.replace('__OK__', ok);
                  $wire.filesUploaded(ok);
                  this.$refs.input && (this.$refs.input.value = '');
              },
-             stop() { $wire.$cancelUpload('newFile'); },
+             stop() { this.rows.forEach((item) => { if (item.uploading) { item.stopped = true; } }); $wire.$cancelUpload('newFile'); },
              dismiss(key) { this.rows = this.rows.filter((item) => item.key !== key); },
          }"
          data-count="{{ $this->files->count() }}">
@@ -108,7 +109,7 @@
     <div wire:ignore>
         <template x-if="rows.some((row) => row.error)">
             <p class="mx-4 mt-3 rounded-[11px] border border-red-200 bg-bad-bg px-3 py-2 text-[13px] font-semibold text-bad-fg sm:mx-4.5" role="alert"
-               x-text="{{ \Illuminate\Support\Js::from(trans_choice('tenders_ui.files.some_failed', 1, ['n' => '__N__'])) }}.replace('__N__', rows.filter((row) => row.error).length)"></p>
+               x-text="{{ \Illuminate\Support\Js::from(__('tenders_ui.files.some_failed')) }}" data-files-failed></p>
         </template>
         <ul class="divide-y divide-line" x-show="rows.length" x-cloak>
             <template x-for="row in rows" :key="row.key">

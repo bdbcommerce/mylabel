@@ -71,7 +71,7 @@
                         @if (! $clientEditable && ! $final)
                             <p class="{{ $hint }}" data-client-locked>{{ $tender?->offer_id !== null ? __('tenders_ui.form.client_locked') : __('tenders_ui.form.client_locked_status') }}</p>
                         @endif
-                        @error('companyId')<p class="{{ $error }}">{{ $message }}</p>@enderror
+                        @error('companyId')<p id="tn-client-error" class="{{ $error }}">{{ $message }}</p>@enderror
                     @else
                         @php($clients = $this->clients)
                         <label for="tn-client" class="{{ $label }}">{{ __('tenders_ui.fields.client') }} <span class="text-bad-fg" aria-hidden="true">*</span></label>
@@ -79,7 +79,7 @@
                                        move(step) { const o = this.options(); if (! o.length) { return; } this.active = (this.active + step + o.length) % o.length; o[this.active].scrollIntoView({ block: 'nearest' }); },
                                        pick() { const o = this.options(); if (this.active >= 0 && o[this.active]) { o[this.active].click(); return true; } return false; } }" data-guard-ignore>
                             <input id="tn-client" type="search" role="combobox" autocomplete="off" wire:model.live.debounce.300ms="clientSearch"
-                                   aria-autocomplete="list" aria-controls="tn-client-results" aria-expanded="{{ $clients->isNotEmpty() ? 'true' : 'false' }}"
+                                   aria-autocomplete="list" @if (\App\Services\Search\SearchTerm::isLongEnough($clientSearch)) aria-controls="tn-client-results" @endif aria-expanded="{{ $clients->isNotEmpty() ? 'true' : 'false' }}"
                                    x-bind:aria-activedescendant="active >= 0 ? 'tn-client-option-' + active : null"
                                    aria-describedby="tn-client-hint @error('companyId') tn-client-error @enderror" {{ $invalid('companyId') }}
                                    placeholder="{{ __('tenders_ui.form.client_search') }}"
@@ -95,7 +95,7 @@
                                 <ul id="tn-client-results" role="listbox" aria-label="{{ __('tenders_ui.fields.client') }}" wire:loading.attr="data-stale" wire:target="clientSearch"
                                     class="mt-2 max-h-72 divide-y divide-line overflow-y-auto rounded-[9px] border border-line transition-opacity data-stale:pointer-events-none data-stale:opacity-40" data-client-results>
                                     @forelse ($clients as $client)
-                                        <li id="tn-client-option-{{ $loop->index }}" role="option" aria-selected="false" wire:key="tn-client-{{ $client->id }}" wire:click="selectClient({{ $client->id }})"
+                                        <li id="tn-client-option-{{ $loop->index }}" role="option" aria-selected="false" x-bind:aria-selected="(active === {{ $loop->index }}).toString()" wire:key="tn-client-{{ $client->id }}" wire:click="selectClient({{ $client->id }})"
                                             x-bind:class="active === {{ $loop->index }} && 'bg-muted-bg'"
                                             class="flex min-h-11 cursor-pointer flex-col justify-center px-3 py-2 hover:bg-muted-bg">
                                             <span class="font-semibold break-words">{{ $client->displayName() }}</span>
@@ -112,7 +112,7 @@
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div class="sm:col-span-2">
-                        <label for="tn-title" class="{{ $label }}">{{ __('tenders_ui.fields.title') }} @unless ($final)<span class="text-bad-fg" aria-hidden="true">*</span>@endunless</label>
+                        <{{ $final ? 'span' : 'label' }} @unless ($final) for="tn-title" @endunless class="{{ $label }}">{{ __('tenders_ui.fields.title') }} @unless ($final)<span class="text-bad-fg" aria-hidden="true">*</span>@endunless</{{ $final ? 'span' : 'label' }}>
                         @if ($final)
                             <p class="{{ $readonly }}" id="tn-title">{{ $title }}</p>
                         @else
@@ -121,48 +121,48 @@
                         @endif
                     </div>
                     <div>
-                        <label for="tn-platform" class="{{ $label }}">{{ __('tenders_ui.fields.platform') }}</label>
+                        <{{ $final ? 'span' : 'label' }} @unless ($final) for="tn-platform" @endunless class="{{ $label }}">{{ __('tenders_ui.fields.platform') }}</{{ $final ? 'span' : 'label' }}>
                         @if ($final)
                             <p class="{{ $readonly }}" id="tn-platform">{{ $platform ?: '—' }}</p>
                         @else
-                            <input id="tn-platform" type="text" wire:model="platform" list="tn-platforms" maxlength="255" class="{{ $input }}" aria-describedby="tn-platform-hint" {{ $invalid('platform') }}>
+                            <input id="tn-platform" type="text" wire:model="platform" list="tn-platforms" maxlength="255" class="{{ $input }}" aria-describedby="tn-platform-hint @error('platform') tn-platform-error @enderror" {{ $invalid('platform') }}>
                             <datalist id="tn-platforms">
                                 @foreach ($this->platforms as $option)<option value="{{ $option }}"></option>@endforeach
                             </datalist>
                             <p id="tn-platform-hint" class="{{ $hint }}">{{ __('tenders_ui.form.platform_hint') }}</p>
-                            @error('platform')<p class="{{ $error }}">{{ $message }}</p>@enderror
+                            @error('platform')<p id="tn-platform-error" class="{{ $error }}">{{ $message }}</p>@enderror
                         @endif
                     </div>
                     <div>
-                        <label for="tn-lot" class="{{ $label }}">{{ __('tenders_ui.fields.lot') }}</label>
+                        <{{ $final ? 'span' : 'label' }} @unless ($final) for="tn-lot" @endunless class="{{ $label }}">{{ __('tenders_ui.fields.lot') }}</{{ $final ? 'span' : 'label' }}>
                         @if ($final)
                             <p class="{{ $readonly }} font-mono" id="tn-lot">{{ $externalRef ?: '—' }}</p>
                         @else
-                            <input id="tn-lot" type="text" wire:model="externalRef" maxlength="64" class="{{ $input }} font-mono" aria-describedby="tn-lot-hint" {{ $invalid('externalRef') }}>
+                            <input id="tn-lot" type="text" wire:model="externalRef" maxlength="64" class="{{ $input }} font-mono" aria-describedby="tn-lot-hint @error('externalRef') tn-lot-error @enderror" {{ $invalid('externalRef') }}>
                             <p id="tn-lot-hint" class="{{ $hint }}">{{ __('tenders_ui.form.lot_hint') }}</p>
-                            @error('externalRef')<p class="{{ $error }}">{{ $message }}</p>@enderror
+                            @error('externalRef')<p id="tn-lot-error" class="{{ $error }}">{{ $message }}</p>@enderror
                         @endif
                     </div>
                     <div>
-                        <label for="tn-deadline" class="{{ $label }}">{{ __('tenders_ui.fields.deadline') }} @unless ($final)<span class="text-bad-fg" aria-hidden="true">*</span>@endunless</label>
+                        <{{ $final ? 'span' : 'label' }} @unless ($final) for="tn-deadline" @endunless class="{{ $label }}">{{ __('tenders_ui.fields.deadline') }} @unless ($final)<span class="text-bad-fg" aria-hidden="true">*</span>@endunless</{{ $final ? 'span' : 'label' }}>
                         @if ($final)
                             <p class="{{ $readonly }}" id="tn-deadline">{{ $V::moment($tender->deadline_at) }}</p>
                         @else
                             <div class="flex gap-2">
-                                <input id="tn-deadline" type="date" wire:model.live.blur="deadlineDate" class="{{ $input }}" aria-required="true" aria-describedby="tn-deadline-hint" {{ $invalid('deadlineDate') }}>
+                                <input id="tn-deadline" type="date" wire:model.live.blur="deadlineDate" class="{{ $input }}" aria-required="true" aria-describedby="tn-deadline-hint @error('deadlineDate') tn-deadline-error @enderror" {{ $invalid('deadlineDate') }}>
                                 <label for="tn-time" class="sr-only">{{ __('tenders_ui.fields.time') }}</label>
-                                <input id="tn-time" type="time" wire:model.live.blur="deadlineTime" class="{{ $input }} max-w-[8.5rem]" aria-required="true" {{ $invalid('deadlineTime') }}>
+                                <input id="tn-time" type="time" wire:model.live.blur="deadlineTime" class="{{ $input }} max-w-[8.5rem]" aria-required="true" @error('deadlineTime') aria-describedby="tn-time-error" @enderror {{ $invalid('deadlineTime') }}>
                             </div>
                             <p id="tn-deadline-hint" class="{{ $hint }}">{{ $tender ? __('tenders_ui.form.deadline_edit_hint') : __('tenders_ui.form.deadline_hint') }}</p>
                             @if ($past = $this->pastDeadline)
                                 <p class="mt-2 rounded-[11px] border border-amber-200 bg-warn-bg px-3 py-2 text-[13px] text-warn-fg" role="status" data-deadline-past>{{ __('tenders_ui.form.deadline_past', ['date' => $V::moment($past)]) }}</p>
                             @endif
-                            @error('deadlineDate')<p class="{{ $error }}">{{ $message }}</p>@enderror
-                            @error('deadlineTime')<p class="{{ $error }}">{{ $message }}</p>@enderror
+                            @error('deadlineDate')<p id="tn-deadline-error" class="{{ $error }}">{{ $message }}</p>@enderror
+                            @error('deadlineTime')<p id="tn-time-error" class="{{ $error }}">{{ $message }}</p>@enderror
                         @endif
                     </div>
                     <div>
-                        <label for="tn-amount" class="{{ $label }}">{{ __('tenders_ui.fields.amount') }}</label>
+                        <{{ $final ? 'span' : 'label' }} @unless ($final) for="tn-amount" @endunless class="{{ $label }}">{{ __('tenders_ui.fields.amount') }}</{{ $final ? 'span' : 'label' }}>
                         @if ($final)
                             <p class="{{ $readonly }}" id="tn-amount">@if ($tender->amount !== null)<x-crm.money :amount="$tender->amount" />@else — @endif</p>
                         @else
@@ -174,17 +174,17 @@
                     @if ($tender)
                         <div>
                             <label for="tn-portal" class="{{ $label }}">{{ __('tenders_ui.fields.portal_ref') }}</label>
-                            <input id="tn-portal" type="text" wire:model="portalContractRef" maxlength="64" placeholder="{{ __('tenders_ui.form.portal_ref_placeholder') }}" class="{{ $input }} font-mono" aria-describedby="tn-portal-hint" {{ $invalid('portalContractRef') }}>
+                            <input id="tn-portal" type="text" wire:model="portalContractRef" maxlength="64" placeholder="{{ __('tenders_ui.form.portal_ref_placeholder') }}" class="{{ $input }} font-mono" aria-describedby="tn-portal-hint @error('portalContractRef') tn-portal-error @enderror" {{ $invalid('portalContractRef') }}>
                             <p id="tn-portal-hint" class="{{ $hint }}">{{ __('tenders_ui.form.portal_ref_hint') }}</p>
-                            @error('portalContractRef')<p class="{{ $error }}">{{ $message }}</p>@enderror
+                            @error('portalContractRef')<p id="tn-portal-error" class="{{ $error }}">{{ $message }}</p>@enderror
                         </div>
                     @endif
                     <div class="sm:col-span-2">
                         <label for="tn-notes" class="{{ $label }}">{{ __('tenders_ui.fields.notes') }}</label>
-                        <textarea id="tn-notes" rows="3" wire:model="notes" maxlength="5000" aria-describedby="tn-notes-hint" {{ $invalid('notes') }}
+                        <textarea id="tn-notes" rows="3" wire:model="notes" maxlength="5000" aria-describedby="tn-notes-hint @error('notes') tn-notes-error @enderror" {{ $invalid('notes') }}
                                   class="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-base outline-none focus:border-primary sm:text-[13px]"></textarea>
                         <p id="tn-notes-hint" class="{{ $hint }}">{{ __('tenders_ui.form.notes_hint') }}</p>
-                        @error('notes')<p class="{{ $error }}">{{ $message }}</p>@enderror
+                        @error('notes')<p id="tn-notes-error" class="{{ $error }}">{{ $message }}</p>@enderror
                     </div>
                 </div>
 

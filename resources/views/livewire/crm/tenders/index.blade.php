@@ -62,11 +62,15 @@
                         @endif
                         <button type="button" wire:click="clearSearch" class="inline-flex min-h-11 cursor-pointer items-center rounded-[9px] border border-line bg-white px-4 text-sm font-semibold hover:bg-muted-bg sm:min-h-9 sm:text-[13px]">{{ __('tenders_ui.list.clear_search') }}</button>
                     </div>
+                @else
+                    @can('create', \App\Models\Tender::class)
+                        <a href="{{ route('crm.tenders.create') }}" class="mt-3 inline-flex min-h-11 items-center rounded-[9px] bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-dark sm:min-h-9 sm:text-[13px]" data-empty-new>{{ __('tenders_ui.new') }}</a>
+                    @endcan
                 @endif
             </div>
         @else
             @if ($filter === 'manager_inactive')
-                <p class="mx-3 mt-3 rounded-[11px] border border-blue-200 bg-info-bg px-3 py-2.5 text-[13px] text-info-fg sm:mx-4.5" data-manager-inactive-hint>{{ __('tenders_ui.list.manager_inactive_hint') }}</p>
+                <p class="mx-3 mt-3 rounded-[11px] border border-amber-200 bg-warn-bg px-3 py-2.5 text-[13px] text-warn-fg sm:mx-4.5" data-manager-inactive-hint>{{ __('tenders_ui.list.manager_inactive_hint') }}</p>
             @endif
             @php($viewer = auth()->user())
             @php($rowFlags = fn ($tender) => $view::flags($tender, $tender->offer_id ? ($this->orders[$tender->offer_id] ?? null) : null, in_array($tender->id, $this->wonAfterExpiry, true), $viewer))
@@ -87,7 +91,7 @@
                                 @if ($deadlineFlag)<x-crm.badge :tone="$deadlineFlag[1]">{{ $deadlineFlag[0] }}</x-crm.badge>@endif
                                 @foreach ($rowFlags($tender) as [$flagLabel, $flagTone])<x-crm.badge :tone="$flagTone">{{ $flagLabel }}</x-crm.badge>@endforeach
                                 <span>{{ $view::moment($tender->deadline_at, false) }}</span>
-                                @if ($tender->amount !== null)<x-crm.money :amount="$tender->amount" :currency="false" class="ml-auto font-semibold text-ink" />@endif
+                                @if ($tender->amount !== null)<span class="ml-auto font-semibold text-ink"><span class="sr-only">{{ __('tenders_ui.list.columns.amount') }}: </span><x-crm.money :amount="$tender->amount" :currency="false" /></span>@endif
                             </span>
                         </button>
                     </li>
@@ -186,7 +190,7 @@
                         <dt class="text-ink-soft">{{ __('tenders_ui.fields.client') }}</dt>
                         <dd class="break-words">
                             @if ($tender->company && auth()->user()->can('view', $tender->company))
-                                <a href="{{ route('crm.clients.show', $tender->company) }}" class="font-semibold text-primary hover:underline">{{ $tender->company->displayName() }}</a>
+                                <a href="{{ route('crm.clients.show', $tender->company) }}" class="inline-flex min-h-11 items-center font-semibold text-primary hover:underline sm:min-h-0">{{ $tender->company->displayName() }}</a>
                             @else
                                 {{ $tender->company?->displayName() }}
                             @endif
@@ -203,7 +207,7 @@
                             @if ($offer === null)
                                 {{ __('tenders_ui.offer.none_title') }}
                             @elseif ($offerOpen)
-                                <a href="{{ route('crm.offers.show', $offer) }}" class="font-mono font-semibold text-primary hover:underline">{{ $offer->number }}</a>
+                                <a href="{{ route('crm.offers.show', $offer) }}" class="inline-flex min-h-11 items-center font-mono font-semibold text-primary hover:underline sm:min-h-0">{{ $offer->number }}</a>
                                 <x-crm.badge :tone="$offer->status->tone()">{{ $offer->status->label() }}</x-crm.badge>
                                 <span class="block text-[12.5px] text-ink-soft"><x-crm.money :amount="$offer->total" />@if ($offer->valid_until) · {{ __('tenders_ui.offer.valid', ['date' => $offer->valid_until->format('d.m.Y')]) }}@endif</span>
                             @else
@@ -215,7 +219,7 @@
                         <dt class="text-ink-soft">{{ __('tenders_ui.fields.files') }}</dt>
                         <dd>{{ $tender->attachments_count }}</dd>
                         <dt class="text-ink-soft">{{ __('tenders_ui.fields.tasks') }}</dt>
-                        <dd>{{ $quick['openTasks'] > 0 ? __('tasks_ui.count.badge', ['n' => $quick['openTasks']]) : '—' }}</dd>
+                        <dd>{{ $quick['openTasks'] > 0 ? trans_choice('tasks_ui.count.badge', $quick['openTasks'], ['n' => $quick['openTasks']]) : '—' }}</dd>
                     </dl>
                     @if ($next)
                         <div class="rounded-[11px] border border-primary/20 bg-primary-light px-3 py-2.5 text-[13px] text-primary-dark" data-next-step><span class="font-bold">{{ __('tenders_ui.page.next') }}:</span> {{ $next }}</div>

@@ -166,4 +166,5 @@ return [
         'due_changed' => 'Muddat oʻzgardi :old → :new',
         'edited' => 'Tahrirlandi',
     ],
+    'badge_parts' => ':due ta bugun yoki muddati oʻtgan · :inactive ta ijrochisi faol emas',
 ];

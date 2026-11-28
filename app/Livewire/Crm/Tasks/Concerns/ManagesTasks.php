@@ -62,6 +62,9 @@ trait ManagesTasks
 
     public ?string $taskNotice = null;
 
+    /** @var array<string, string> the form as the dialog opened (review m5) */
+    public array $taskSnapshot = [];
+
     /** A refused quick command (Start) shown above the list / section. */
     public ?string $taskError = null;
 
@@ -115,6 +118,7 @@ trait ManagesTasks
         $this->recordId = $record['id'] ?? '';
         $this->assigneeId = (string) $this->defaultAssigneeId();
         $this->taskDialog = true;
+        $this->taskSnapshot = $this->taskFormValues();
     }
 
     public function openEdit(int $taskId): void
@@ -133,6 +137,7 @@ trait ManagesTasks
         $this->recordType = (string) $task->taskable_type;
         $this->recordId = (string) $task->taskable_id;
         $this->taskDialog = true;
+        $this->taskSnapshot = $this->taskFormValues();
     }
 
     public function closeTaskDialog(): void
@@ -435,9 +440,23 @@ trait ManagesTasks
         return __('tasks_ui.dialog.cant_open', ['name' => $assignee->name, 'label' => TaskRecords::label($probe, $assignee)['label'] ?? '—']);
     }
 
+    /**
+     * Review m5: changed since the dialog opened (typing, quick due buttons, a picked or removed record, the assignee).
+     */
     public function isTaskDirty(): bool
     {
-        return trim($this->taskTitle) !== '' || trim($this->taskDescription) !== '' || $this->dueDate !== '' || $this->dueTime !== '';
+        return $this->taskFormValues() !== $this->taskSnapshot;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function taskFormValues(): array
+    {
+        return [
+            'title' => trim($this->taskTitle), 'description' => trim($this->taskDescription), 'due_date' => $this->dueDate, 'due_time' => $this->dueTime,
+            'assignee' => $this->assigneeId, 'record_type' => $this->recordType, 'record_id' => $this->recordId,
+        ];
     }
 
     /**

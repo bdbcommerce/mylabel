@@ -13,6 +13,8 @@
 @php($canReplace = $canWork && $offer !== null)
 @php($canUnlink = $canWork && $offer !== null && $tender->status === $S::Preparing)
 @php($canLink = $editor && $tender->status === $S::Preparing && $offer === null)
+{{-- Review m3: nothing to link → the command is blocked with the reason, no empty dialog. --}}
+@php($linkRefusal = $canReplace || $canLink ? $D::linkRefusal($tender, $offer, auth()->user()) : null)
 @php($canCreateOffer = $canLink && auth()->user()->can('create', \App\Models\Offer::class) && $tender->company?->isActiveClient())
 @php($btn = 'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[9px] border border-line bg-white px-3 text-[15px] font-semibold hover:bg-muted-bg sm:min-h-8 sm:text-[13px]')
 @php($btnDanger = 'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[9px] border border-red-200 bg-white px-3 text-[15px] font-semibold text-red-600 hover:bg-bad-bg sm:min-h-8 sm:text-[13px]')
@@ -21,20 +23,24 @@
         <h2 id="tender-offer-title" class="text-[15px] font-bold">{{ __('tenders_ui.offer.title') }}</h2>
         @if ($canReplace || $canUnlink || ($offer && $offerOpen))
             <div class="ml-auto hidden gap-2 sm:flex">
-                @if ($canReplace)<button type="button" class="{{ $btn }}" x-on:click="{{ $D::link($tender, $offer, auth()->user(), $stamp) }}" data-action="replace-offer">{{ __('tenders_ui.offer.replace') }}</button>@endif
+                @if ($canReplace && $linkRefusal === null)<button type="button" class="{{ $btn }}" x-on:click="{{ $D::link($tender, $offer, auth()->user(), $stamp) }}" data-action="replace-offer">{{ __('tenders_ui.offer.replace') }}</button>
+                @elseif ($canReplace)<button type="button" class="{{ $btn }} cursor-not-allowed opacity-60" aria-disabled="true" aria-describedby="why-link" title="{{ $linkRefusal }}" data-action="replace-offer">{{ __('tenders_ui.offer.replace') }}</button>@endif
                 @if ($canUnlink)<button type="button" class="{{ $btnDanger }}" x-on:click="{{ $D::unlink($offer, $stamp) }}" data-action="unlink-offer">{{ __('tenders_ui.offer.unlink') }}</button>@endif
             </div>
             <x-crm.row-menu class="ml-auto sm:hidden" :label="__('tenders_ui.offer.actions')">
                 @if ($offer && $offerOpen)
                     <x-crm.row-menu-item x-on:click="window.location.assign({{ \Illuminate\Support\Js::from(route('crm.offers.show', $offer)) }})">{{ __('tenders_ui.offer.open') }}</x-crm.row-menu-item>
                 @endif
-                @if ($canReplace)<x-crm.row-menu-item x-on:click="{{ $D::link($tender, $offer, auth()->user(), $stamp) }}">{{ __('tenders_ui.offer.replace') }}</x-crm.row-menu-item>@endif
+                @if ($canReplace && $linkRefusal === null)<x-crm.row-menu-item x-on:click="{{ $D::link($tender, $offer, auth()->user(), $stamp) }}">{{ __('tenders_ui.offer.replace') }}</x-crm.row-menu-item>@endif
                 @if ($canUnlink)<x-crm.row-menu-item danger x-on:click="{{ $D::unlink($offer, $stamp) }}">{{ __('tenders_ui.offer.unlink') }}</x-crm.row-menu-item>@endif
             </x-crm.row-menu>
         @endif
     </div>
 
     <div class="px-4 py-4 text-sm sm:px-4.5 sm:text-[13px]">
+        @if ($linkRefusal !== null)
+            <p id="why-link" class="mb-3 text-[12.5px] text-ink-soft" data-link-refusal>{{ $linkRefusal }}</p>
+        @endif
         @if ($offer === null)
             <div class="py-2 text-center" data-offer-none>
                 <p class="text-[14px] font-bold">{{ __('tenders_ui.offer.none_title') }}</p>
@@ -45,7 +51,11 @@
                             <a href="{{ route('crm.offers.create', ['client' => $tender->company_id, 'tender' => $tender->id]) }}" data-action="create-offer"
                                class="inline-flex min-h-11 items-center justify-center rounded-[9px] bg-primary px-4 text-[15px] font-semibold text-white hover:bg-primary-dark sm:min-h-9 sm:text-[13px]">{{ __('tenders_ui.offer.create') }}</a>
                         @endif
-                        <button type="button" class="{{ $btn }} sm:min-h-9" x-on:click="{{ $D::link($tender, null, auth()->user(), $stamp) }}" data-action="link-offer">{{ __('tenders_ui.offer.link') }}</button>
+                        @if ($linkRefusal === null)
+                            <button type="button" class="{{ $btn }} sm:min-h-9" x-on:click="{{ $D::link($tender, null, auth()->user(), $stamp) }}" data-action="link-offer">{{ __('tenders_ui.offer.link') }}</button>
+                        @else
+                            <button type="button" class="{{ $btn }} cursor-not-allowed opacity-60 sm:min-h-9" aria-disabled="true" aria-describedby="why-link" data-action="link-offer">{{ __('tenders_ui.offer.link') }}</button>
+                        @endif
                     </div>
                 @endif
             </div>
@@ -130,6 +140,8 @@
                 <button type="button" x-on:click="{{ $D::submit($tender, $offer, $stamp) }}" class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[9px] bg-primary px-4 text-[15px] font-semibold text-white hover:bg-primary-dark">{{ __('tenders_ui.commands.submit') }}</button>
                 @if ($offerOpen)<a href="{{ route('crm.offers.show', $offer) }}" class="{{ $btn }} sm:hidden">{{ __('tenders_ui.offer.open') }}</a>@endif
             </div>
+        @elseif ($editor && $tender->status === $S::Preparing && $offer !== null && ($refusals['submit'] ?? $refusals['send']) !== null)
+            <p class="mt-3 rounded-[11px] bg-canvas px-3 py-2 text-[12.5px] text-ink-soft min-[1100px]:hidden" data-phone-blocked>{{ $refusals['submit'] ?? $refusals['send'] }}</p>
         @elseif ($editor && $tender->status === $S::Submitted && $offer !== null && $refusals['won'] === null)
             <div class="mt-3 min-[1100px]:hidden" data-phone-next>
                 <button type="button" x-on:click="{{ $D::won($tender, $offer, $liveOrder, $stamp) }}" class="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-[9px] bg-primary px-4 text-[15px] font-semibold text-white hover:bg-primary-dark">{{ __('tenders_ui.commands.won') }}</button>

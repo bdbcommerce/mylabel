@@ -158,7 +158,7 @@
             </div>
         @endif
         @if ($viewer->hasRole('admin') && \App\Services\Tenders\TenderQueues::isManagerInactive($tender))
-            <div class="rounded-[11px] border border-blue-200 bg-info-bg px-4 py-3 text-sm text-info-fg" data-banner="manager-inactive">
+            <div class="rounded-[11px] border border-amber-200 bg-warn-bg px-4 py-3 text-sm text-warn-fg" data-banner="manager-inactive">
                 {{ __('tenders_ui.page.banner_manager_inactive', ['name' => $tender->manager?->name ?? '—']) }}
             </div>
         @endif
