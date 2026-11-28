@@ -290,5 +290,8 @@
                 </div>
             </section>
         @endif
+
+        {{-- S15 D24 / D25: tasks linked to the company itself (no roll-up from its documents). --}}
+        @include('livewire.crm.tasks.partials.mount', ['record' => $company, 'mode' => 'card'])
     </div>
 </div>

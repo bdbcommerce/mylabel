@@ -9,6 +9,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PriceAgreementStatus;
 use App\Enums\ProductStatus;
 use App\Enums\RegistrationStatus;
+use App\Enums\TenderStatus;
 use App\Models\Company;
 use App\Models\CompanyUser;
 use App\Models\Lead;
@@ -16,9 +17,11 @@ use App\Models\Offer;
 use App\Models\Order;
 use App\Models\PriceAgreement;
 use App\Models\Product;
+use App\Models\Tender;
 use App\Models\User;
 use App\Services\Leads\LeadQuery;
 use App\Services\Settings\CompanyDetails;
+use App\Services\Tenders\TenderView;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
@@ -45,7 +48,7 @@ class CrmSearch
 
     public const THROTTLE_PER_MINUTE = 60;
 
-    public const GROUPS = ['offers', 'orders', 'companies', 'products', 'price-agreements', 'leads'];
+    public const GROUPS = ['offers', 'orders', 'companies', 'products', 'price-agreements', 'leads', 'tenders'];
 
     public function __construct(private LeadQuery $leads) {}
 
@@ -104,6 +107,7 @@ class CrmSearch
                 'products' => $this->products($term),
                 'price-agreements' => $this->agreements($term),
                 'leads' => $this->leadRows($user, $term),
+                'tenders' => $this->tenders($user, $term),
             };
 
             if ($rows === []) {
@@ -165,6 +169,11 @@ class CrmSearch
     private function seeAll(string $key, User $user, string $term): array
     {
         $link = fn (string $route, string $label): array => ['label' => __('crm.search.see_all', ['group' => $label]), 'url' => route($route, ['q' => $term])];
+
+        // Tenders: the list's default chip is "Faol"; the search found final ones too.
+        if ($key === 'tenders') {
+            return [['label' => __('crm.search.see_all', ['group' => __('crm.nav.tenders')]), 'url' => route('crm.tenders', ['q' => $term, 'f' => 'all'])]];
+        }
 
         if ($key !== 'companies') {
             return [$link('crm.'.$key, __('crm.nav.'.$key))];
@@ -482,5 +491,40 @@ class CrmSearch
                 inactive: $lead->status === LeadStatus::Lost,
             );
         })->values()->all();
+    }
+
+    /**
+     * Tenders (S15 spec screen 9 C): the list scope (Tender::visibleTo) and search; the full lot no. (trim, case, spaces
+     * ignored) is the exact match; won / lost / cancelled rank as inactive. Row: "lot · title", then client · platform ·
+     * deadline (preparing).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function tenders(User $user, string $term): array
+    {
+        $key = mb_strtolower((string) preg_replace('/\s+/u', '', $term));
+        $query = Tender::query()->visibleTo($user)
+            ->select(['tenders.id', 'tenders.title', 'tenders.external_ref', 'tenders.platform', 'tenders.status', 'tenders.company_id', 'tenders.deadline_at', 'tenders.manager_id', 'tenders.created_by', 'tenders.updated_at'])
+            ->with(['company' => fn ($query) => $query->withTrashed()->select('id', 'legal_name', 'short_name')]);
+
+        $tenders = $this->fetch(
+            $query,
+            fn (Builder $query) => SearchTerm::apply($query, $term, fn (Builder $query, string $variant) => $query->listSearch($variant)),
+            ["replace(lower(coalesce(tenders.external_ref, '')), ' ', '') = ?", [$key]],
+            ['tenders.status in (?, ?, ?)', [TenderStatus::Won->value, TenderStatus::Lost->value, TenderStatus::Cancelled->value]],
+        );
+
+        return $tenders->map(fn (Tender $tender): array => self::row(
+            url: route('crm.tenders.show', $tender),
+            title: filled($tender->external_ref) ? $tender->external_ref.' · '.$tender->title : (string) $tender->title,
+            meta: [
+                $tender->company?->displayName(),
+                $tender->platform,
+                $tender->status === TenderStatus::Preparing ? __('tenders_ui.search_meta_deadline', ['date' => TenderView::moment($tender->deadline_at, false)]) : null,
+            ],
+            badge: ['label' => $tender->status->label(), 'tone' => $tender->status->tone()],
+            exact: filled($tender->external_ref) && mb_strtolower((string) preg_replace('/\s+/u', '', (string) $tender->external_ref)) === $key,
+            inactive: $tender->isFinal(),
+        ))->values()->all();
     }
 }

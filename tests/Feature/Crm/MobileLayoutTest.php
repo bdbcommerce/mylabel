@@ -3,6 +3,7 @@
 namespace Tests\Feature\Crm;
 
 use App\Enums\ServiceTicketStatus;
+use App\Livewire\Crm\Tasks\Index;
 use App\Livewire\Crm\Users\Index as UsersIndex;
 use App\Models\Company;
 use App\Models\GoodsReceipt;
@@ -11,6 +12,8 @@ use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\ServiceTicket;
 use App\Models\User;
+use App\Services\Tasks\TaskWorkflow;
+use App\Services\Tenders\TenderWorkflow;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -163,6 +166,39 @@ class MobileLayoutTest extends TestCase
             $this->assertStringContainsString('min-h-11', $html, $url);
             $this->assertStringNotContainsString('min-w-[', $html, "{$url} forces a minimum width");
         }
+    }
+
+    /**
+     * S15 Part B: the tenders and tasks lists become cards below 56rem and their chips one select on phones; the tender
+     * page, form and the task dialog keep 44px targets and never force a minimum width (360px, spec §6).
+     */
+    public function test_tender_and_task_pages_work_at_phone_width(): void
+    {
+        $admin = $this->staff('admin');
+        $client = Company::factory()->create();
+        $tender = app(TenderWorkflow::class)->create($admin, [
+            'company_id' => $client->id, 'title' => 'Termoprinterlar', 'external_ref' => 'TN-0457/2026-QAYTA', 'deadline_at' => now()->addDays(2),
+        ]);
+        app(TaskWorkflow::class)->create($admin, ['title' => 'Qoʻngʻiroq', 'due_date' => now()->addDays(2)->toDateString()]);
+
+        foreach ([route('crm.tenders'), route('crm.tasks')] as $url) {
+            $html = $this->actingAs($admin)->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString('@4xl:hidden', $html, $url);
+            $this->assertMatchesRegularExpression('/<select[^>]*class="[^"]*min-h-11[^"]*sm:hidden/', $html, $url);
+        }
+
+        foreach ([route('crm.tenders.show', $tender), route('crm.tenders.create'), route('crm.tenders.edit', $tender)] as $url) {
+            $html = $this->actingAs($admin)->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString('min-h-11', $html, $url);
+            $this->assertStringNotContainsString('min-w-[', $html, "{$url} forces a minimum width");
+        }
+
+        // Long portal refs wrap instead of pushing the page sideways.
+        $this->actingAs($admin)->get(route('crm.tenders.show', $tender))->assertSee('[overflow-wrap:anywhere]', false);
+
+        $html = Livewire::actingAs($admin)->test(Index::class)->call('openCreate')->html();
+        $this->assertStringContainsString('rounded-t-2xl', $html, 'the task dialog is a bottom sheet on phones');
+        $this->assertStringContainsString('text-base', $html);
     }
 
     /**

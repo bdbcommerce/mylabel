@@ -18,6 +18,8 @@ use App\Services\Investments\InvestmentQueues;
 use App\Services\Leads\LeadQuery;
 use App\Services\ServiceTickets\PartsWanted;
 use App\Services\ServiceTickets\ServiceQueues;
+use App\Services\Tasks\TaskQueues;
+use App\Services\Tenders\TenderQueues;
 
 /**
  * Sidebar counts (telegram-intake mockup): Leads = new unassigned Telegram leads plus the user's own leads with unread
@@ -123,6 +125,20 @@ class NavBadges
         if ($user->can('purchase-orders.manage')) {
             $badges['service-parts'] = app(PartsWanted::class)->uncoveredCount();
             $badges['service-parts:warn'] = (int) ($badges['service-parts'] > 0);
+        }
+
+        // S15 D3: tenders due within 3 days or overdue in the viewer's scope (+ manager inactive for admin); amber when
+        // any is past its deadline. Tasks (T3): own due today or overdue (+ assignee inactive for admin); amber when overdue.
+        if ($user->can('tenders.view')) {
+            $tenders = TenderQueues::badge($user);
+            $badges['tenders'] = $tenders['count'];
+            $badges['tenders:warn'] = (int) $tenders['overdue'];
+        }
+
+        if ($user->can('tasks.view')) {
+            $tasks = TaskQueues::badge($user);
+            $badges['tasks'] = $tasks['count'];
+            $badges['tasks:warn'] = (int) $tasks['overdue'];
         }
 
         return array_filter($badges);

@@ -26,6 +26,7 @@
         <x-slot:badges>
             @include('livewire.crm.deliveries.partials.badges', ['delivery' => $delivery, 'courier' => $isCourier])
         </x-slot:badges>
+        <x-slot:barExtra><x-crm.tasks-count :record="$delivery" /></x-slot:barExtra>
 
         <x-slot:total>
             <span class="text-[13px] font-semibold" data-bar-summary>{{ trans_choice('deliveries.ui.lines_count', $delivery->items->count(), ['count' => $delivery->items->count()]) }} · {{ ($delivery->delivered_at ?? $delivery->planned_at)?->translatedFormat('j M') ?? '—' }}</span>
@@ -33,6 +34,7 @@
 
         <x-slot:actions>
             @include('livewire.crm.deliveries.partials.actions', ['delivery' => $delivery, 'quick' => false])
+            @include('livewire.crm.tasks.partials.add-action')
         </x-slot:actions>
 
         <x-slot:sections>
@@ -62,6 +64,13 @@
                 <p class="mt-1 break-words">{{ $delivery->address_text }}</p>
                 <div class="mt-2 flex flex-wrap gap-2">@include('livewire.crm.deliveries.partials.contact-links', ['delivery' => $delivery])</div>
                 @if ($delivery->courier_instructions)<p class="mt-2 rounded-[9px] border border-amber-200 bg-warn-bg px-3 py-2 text-[13px] text-warn-fg">{{ $delivery->courier_instructions }}</p>@endif
+                {{-- S15 screen 14: the courier's "+ Vazifa" (assignee pre-filled with the delivery's creator, D26) and the count. --}}
+                @can('create', \App\Models\Task::class)
+                    <div class="mt-3 flex flex-wrap gap-2" data-courier-tasks>
+                        <button type="button" x-on:click="$dispatch('crm-task-new')" class="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-[9px] border border-line bg-white px-4 text-[15px] font-semibold hover:bg-muted-bg" data-add-task>{{ __('tasks_ui.new') }}</button>
+                        <x-crm.tasks-count :record="$delivery" />
+                    </div>
+                @endcan
             </section>
         @endif
 

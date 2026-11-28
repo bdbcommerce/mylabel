@@ -36,6 +36,13 @@
 
     @include('livewire.crm.offers.partials.stepper', ['step' => 1])
 
+    @if ($tender = $this->tender)
+        <div class="mb-4 flex max-w-[1100px] flex-wrap items-center gap-x-3 gap-y-1 rounded-[11px] border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900" data-tender-banner>
+            <span class="font-semibold">{{ __('tenders_ui.offer_page.editor_banner', ['key' => $tender->key()]) }}</span>
+            <a href="{{ route('crm.tenders.show', $tender) }}" class="inline-flex min-h-11 items-center font-semibold underline sm:min-h-0">{{ __('tenders_ui.offer_page.editor_banner_link') }}</a>
+        </div>
+    @endif
+
     @error('transition')
         <div class="mb-4 max-w-[1100px] rounded-[11px] border border-red-200 bg-bad-bg px-4 py-3 text-sm text-bad-fg" role="alert">{{ $message }}</div>
     @enderror

@@ -153,6 +153,8 @@
     </x-crm.panel-section>
 @endif
 
+@include('livewire.crm.tasks.partials.mount', ['record' => $delivery])
+
 @unless ($courier)
     {{-- S13b: e-documents found for the delivery (never money here); a refused delivery with one gets a warning. --}}
     @if ($delivery->isCompleted() && ! $delivery->hasAcceptedGoods() && ($refusedEDoc = \App\Services\EDocuments\EDocumentDisplay::current($delivery)->first(fn ($document) => $document->status !== \App\Enums\EDocumentStatus::Rejected)))

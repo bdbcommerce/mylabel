@@ -20,6 +20,7 @@
         <x-slot:badges>
             @include('livewire.crm.purchasing.purchase-orders.partials.badges', ['purchaseOrder' => $purchaseOrder])
         </x-slot:badges>
+        <x-slot:barExtra><x-crm.tasks-count :record="$purchaseOrder" /></x-slot:barExtra>
 
         <x-slot:total>
             @if ($money)
@@ -31,6 +32,7 @@
 
         <x-slot:actions>
             @include('livewire.crm.purchasing.purchase-orders.partials.actions', ['purchaseOrder' => $purchaseOrder, 'facts' => $facts])
+            @include('livewire.crm.tasks.partials.add-action')
         </x-slot:actions>
 
         <x-slot:sections>

@@ -172,6 +172,8 @@
         </x-crm.panel-section>
     @endif
 
+    @include('livewire.crm.tasks.partials.mount', ['record' => $ticket])
+
     <x-crm.panel-section name="service-history" :title="__('crm.documents.history')">
         <x-crm.status-timeline :history="$ticket->statusHistory" :statuses="\App\Enums\ServiceTicketStatus::class" />
     </x-crm.panel-section>

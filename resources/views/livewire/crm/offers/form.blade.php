@@ -94,6 +94,16 @@
 
     @include('livewire.crm.offers.partials.stepper', ['step' => 2])
 
+    {{-- S15 D35: a tender's offer says so, with a link back for those who may open the tender. --}}
+    @if ($tenderInfo = \App\Services\Tenders\TenderView::forDocument($offer->id, auth()->user()))
+        <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[11px] border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900" data-tender-banner>
+            <span class="font-semibold">{{ __('tenders_ui.offer_page.editor_banner', ['key' => $tenderInfo['url'] ? $tenderInfo['tender']->key() : $tenderInfo['label']]) }}</span>
+            @if ($tenderInfo['url'])
+                <a href="{{ $tenderInfo['url'] }}" class="inline-flex min-h-11 items-center font-semibold underline sm:min-h-0">{{ __('tenders_ui.offer_page.editor_banner_link') }}</a>
+            @endif
+        </div>
+    @endif
+
     <p class="sr-only" role="status" data-status-line>{{ $statusMessage }}</p>
     @if ($statusMessage !== '')
         <div class="mb-3 rounded-[11px] border border-green-200 bg-ok-bg px-4 py-2.5 text-sm text-ok-fg" aria-hidden="true" wire:key="status-{{ md5($statusMessage.$highlightTick) }}">{{ $statusMessage }}</div>
@@ -115,6 +125,7 @@
             <x-crm.badge :tone="\App\Enums\OfferStatus::Draft->tone()">{{ \App\Enums\OfferStatus::Draft->label() }}</x-crm.badge>
             <x-crm.sync-badge :state="$offer->sync_state" :awaiting-client="$offer->isFromWebsite() && $offer->awaitsClientVerification()" :awaiting-company="$offer->awaitsCompanyInOneC()" />
         </x-slot:badges>
+        <x-slot:barExtra><x-crm.tasks-count :record="$offer" /></x-slot:barExtra>
 
         <x-slot:total><x-crm.money :amount="$this->totals['total']" /></x-slot:total>
 
@@ -141,6 +152,7 @@
                                         })" />
                 </div>
             @endcan
+            @include('livewire.crm.tasks.partials.add-action')
         </x-slot:actions>
 
         <x-slot:sections>
@@ -189,6 +201,8 @@
                     <dd class="text-right text-ink-soft"><x-crm.money :amount="$this->totals['subtotal']" /></dd>
                 </dl>
             </x-crm.panel-section>
+
+            @include('livewire.crm.tasks.partials.mount', ['record' => $offer])
 
             <x-crm.panel-section name="history" :title="__('crm.documents.history')">
                 <x-crm.status-timeline :history="$offer->statusHistory" :statuses="\App\Enums\OfferStatus::class" />

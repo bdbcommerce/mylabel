@@ -12,6 +12,7 @@ use App\Models\Company;
 use App\Models\Order;
 use App\Models\PriceType;
 use App\Models\Product;
+use App\Models\Tender;
 use App\Services\Documents\DocumentTotals;
 use App\Services\Documents\OrderWorkflow;
 use App\Services\Documents\TransitionNotAllowed;
@@ -62,7 +63,7 @@ class Form extends Component
     public string $productSearch = '';
 
     /**
-     * @var list<array{key: string, item_id: ?int, product_id: ?int, sku: ?string, name: string, unit: string, vat_rate: float, qty: string, discount_pct: string, unit_price: string, manual: bool, price_source: string, unavailable: bool, unavailable_reason: ?string}>
+     * @var list<array{key: string, item_id: ?int, product_id: ?int, sku: ?string, name: string, unit: string, vat_rate: float, qty: string, discount_pct: string, unit_price: string, manual: bool, price_source: string, unavailable: bool, unavailable_reason: ?string, offer_price: ?string}>
      */
     public array $lines = [];
 
@@ -349,6 +350,7 @@ class Form extends Component
             'price_source' => PriceSource::Base->value,
             'unavailable' => false,
             'unavailable_reason' => null,
+            'offer_price' => null,
         ];
 
         $index = array_key_last($this->lines);
@@ -376,6 +378,7 @@ class Form extends Component
         $this->lines[$index]['manual'] = false;
         $this->repriceIndexes([$index]);
         $this->dirty = true;
+        unset($this->lineAmounts, $this->totals);
     }
 
     public function updatedLines(mixed $value, string $key): void
@@ -615,6 +618,8 @@ class Form extends Component
             'price_source' => $item->price_source->value,
             'unavailable' => Product::unavailableReason($item->product) !== null,
             'unavailable_reason' => Product::unavailableReason($item->product),
+            // Copied from the accepted offer (user 2026-11-27): kept on save until priced by hand (marker T).
+            'offer_price' => $item->offer_unit_price === null ? null : (string) (int) $item->offer_unit_price,
         ])->all();
 
         $this->dirty = false;
@@ -662,7 +667,8 @@ class Form extends Component
      */
     private function repriceLines(): int
     {
-        $automatic = array_keys(array_filter($this->lines, fn (array $line): bool => ! $line['manual'] && ! $line['unavailable']));
+        // Lines copied from the accepted offer keep its price (they count as kept).
+        $automatic = array_keys(array_filter($this->lines, fn (array $line): bool => ! $line['manual'] && ! $line['unavailable'] && ($line['offer_price'] ?? null) === null));
         $this->repriceIndexes($automatic);
 
         return count(array_filter($automatic, fn (int $index): bool => $this->lines[$index]['price_source'] !== PriceSource::Agreement->value));
@@ -682,6 +688,14 @@ class Form extends Component
 
         foreach ($indexes as $index) {
             $line = $this->lines[$index];
+
+            // A line copied from the accepted offer shows (and saves) the offer's price, not today's (S15 Q2).
+            if (($line['offer_price'] ?? null) !== null) {
+                $this->lines[$index]['unit_price'] = $line['offer_price'];
+
+                continue;
+            }
+
             $product = $line['product_id'] === null ? null : $products->get($line['product_id']);
 
             if ($product !== null) {
@@ -717,6 +731,19 @@ class Form extends Component
             'order' => $order,
             'appliedPriceType' => $this->applied['priceTypeId'] === null ? null : PriceType::find($this->applied['priceTypeId']),
             'unsaved' => $this->dirty || $this->headerChanged(),
+            // Marker T (S15 D14): "Tender narxi (lot …)" on a tender-won order, else "Taklif narxi (OFR-…)".
+            'offerPriceHint' => $this->offerPriceHint($order),
         ])->title($order->number);
+    }
+
+    private function offerPriceHint(Order $order): string
+    {
+        $tender = $order->offer_id === null ? null : Tender::query()->where('offer_id', $order->offer_id)->first(['id', 'external_ref', 'title', 'manager_id', 'created_by']);
+
+        if ($tender !== null && filled($tender->external_ref)) {
+            return __('tenders_ui.order_editor.tender_hint', ['lot' => $tender->external_ref]);
+        }
+
+        return __('tenders_ui.order_editor.offer_hint', ['offer' => $order->offer?->number ?? '—']);
     }
 }

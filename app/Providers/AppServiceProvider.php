@@ -81,6 +81,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         /**
+         * Livewire's temporary upload limit (default 12 MB) must admit the largest file any screen takes: tender
+         * documents are ≤ 20 MB (S15, config crm.tenders.files.max_kb). Each screen still validates its own size.
+         */
+        config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.max(12288, (int) config('crm.tenders.files.max_kb', 20480))]]);
+
+        /**
          * Polymorphic *_type columns (document_status_history, attachments,
          * tasks, stock_reservations, payment_allocations, Spatie roles,
          * Sanctum tokens) store these stable aliases instead of PHP class

@@ -49,6 +49,15 @@
                 ])->filter()->implode(' · ') }}
             </p>
         </div>
+        {{-- S15 D24: the open tasks chip and "+ Vazifa" on every tab (the Vazifalar card lives on the Overview tab). --}}
+        <div class="flex flex-wrap items-center gap-2" data-company-tasks>
+            <x-crm.tasks-count :record="$company" mode="card" />
+            @can('create', \App\Models\Task::class)
+                <button type="button" data-add-task
+                        x-on:click="if ({{ \Illuminate\Support\Js::from($tab) }} === 'overview') { $dispatch('crm-task-new') } else { $wire.setTab('overview').then(() => setTimeout(() => window.dispatchEvent(new CustomEvent('crm-task-new')), 120)) }"
+                        class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[9px] border border-line bg-white px-4 text-[15px] font-semibold hover:bg-muted-bg sm:min-h-9 sm:text-[13px]">{{ __('tasks_ui.new') }}</button>
+            @endcan
+        </div>
         @if ($can['client'] && ($can['newOffer'] || $can['newOrder']))
             <div class="flex w-full gap-2 sm:w-auto">
                 @if ($can['newOffer'])

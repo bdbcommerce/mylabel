@@ -7,6 +7,8 @@ use App\Enums\TenderStatus;
 use App\Models\Concerns\HasStaffVisibility;
 use Database\Factories\TenderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -56,6 +58,21 @@ class Tender extends Model
     public function isFinal(): bool
     {
         return in_array($this->status, [TenderStatus::Won, TenderStatus::Lost, TenderStatus::Cancelled], true);
+    }
+
+    /**
+     * The list and top-bar search (spec screen 2): title, lot no. (contains), platform, client name / STIR.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function listSearch(Builder $query, string $term): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->where($query->qualifyColumn('title'), 'like', "%{$term}%")
+            ->orWhere($query->qualifyColumn('external_ref'), 'like', "%{$term}%")
+            ->orWhere($query->qualifyColumn('platform'), 'like', "%{$term}%")
+            ->orWhereIn($query->qualifyColumn('company_id'), Company::withTrashed()->search($term)->select('id')));
     }
 
     /**

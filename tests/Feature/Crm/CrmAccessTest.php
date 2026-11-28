@@ -149,9 +149,12 @@ class CrmAccessTest extends TestCase
             $this->actingAs($operator)->get(route("crm.{$section}"))->assertOk();
         }
 
-        foreach (['users', 'settings', 'leads', 'tenders', 'price-agreements', 'telegram'] as $section) {
+        foreach (['users', 'settings', 'leads', 'price-agreements', 'telegram'] as $section) {
             $this->actingAs($operator)->get(route("crm.{$section}"))->assertForbidden();
         }
+
+        // S15 spec §1: no tenders for operators — the list answers 404 (its existence doesn't leak), no sidebar item.
+        $this->actingAs($operator)->get(route('crm.tenders'))->assertNotFound();
     }
 
     public function test_delivery_role_only_reaches_deliveries(): void

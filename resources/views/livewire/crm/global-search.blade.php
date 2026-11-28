@@ -7,7 +7,7 @@
 --}}
 @php
     $optionIndex = 0;
-    $groupIcons = ['offers' => 'offers', 'orders' => 'orders', 'companies' => 'customers', 'products' => 'products', 'price-agreements' => 'price-agreements', 'leads' => 'leads'];
+    $groupIcons = ['offers' => 'offers', 'orders' => 'orders', 'companies' => 'customers', 'products' => 'products', 'price-agreements' => 'price-agreements', 'leads' => 'leads', 'tenders' => 'tenders'];
 @endphp
 <div x-data="crmGlobalSearch(@js([
          'min' => \App\Services\Search\SearchTerm::MIN_LENGTH,

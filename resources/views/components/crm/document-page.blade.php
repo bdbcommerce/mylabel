@@ -57,9 +57,21 @@
      {{ $attributes->class('doc-page') }}>
     <div class="doc-main flex min-w-0 flex-col gap-4" x-bind:inert="open && ! isDesktop">
         <div class="doc-bar flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] border border-line bg-white py-2 pr-2 pl-4 sm:pl-4.5">
-            <h1 class="min-w-0 text-lg leading-tight font-bold break-words">{{ $title }}</h1>
+            @isset($subtitle)
+                {{-- S15 tender page: the key with its title under it (two lines at most on phones). --}}
+                <div class="min-w-0 basis-full sm:basis-auto sm:max-w-[min(32rem,100%)]">
+                    <h1 class="min-w-0 text-lg leading-tight font-bold [overflow-wrap:anywhere]">{{ $title }}</h1>
+                    <p class="line-clamp-2 text-[13px] text-ink-soft sm:truncate" title="{{ trim(strip_tags((string) $subtitle)) }}" data-doc-subtitle>{{ $subtitle }}</p>
+                </div>
+            @else
+                <h1 class="min-w-0 text-lg leading-tight font-bold break-words">{{ $title }}</h1>
+            @endisset
             @isset($badges)
                 <div class="flex flex-wrap items-center gap-1.5">{{ $badges }}</div>
+            @endisset
+            {{-- Bar-only extras (not repeated in the panel heading), e.g. the deadline line and the open tasks chip (S15 D21). --}}
+            @isset($barExtra)
+                <div class="flex flex-wrap items-center gap-1.5">{{ $barExtra }}</div>
             @endisset
             <div class="ml-auto flex items-center gap-2">
                 @isset($total)

@@ -128,6 +128,8 @@
     </x-crm.panel-section>
 @endif
 
+@include('livewire.crm.tasks.partials.mount', ['record' => $po])
+
 <x-crm.panel-section name="po-history" :title="__('crm.documents.history')">
     <x-crm.status-timeline :history="$quick ? $po->statusHistory->slice(-3) : $po->statusHistory" :statuses="\App\Enums\PurchaseOrderStatus::class" />
 </x-crm.panel-section>

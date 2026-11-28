@@ -51,6 +51,8 @@ return [
             'orders' => ':count ta buyurtma kredit tasdigʻini kutmoqda',
             'investments' => 'sizni kutayotgan :count ta amal',
             'e-documents' => ':count ta bogʻlanmagan e-hujjat',
+            'tenders' => ':count ta tender muddati yaqin yoki oʻtgan',
+            'tasks' => ':count ta vazifa bugun yoki muddati oʻtgan',
         ],
         'groups' => [
             'overview' => 'Umumiy',

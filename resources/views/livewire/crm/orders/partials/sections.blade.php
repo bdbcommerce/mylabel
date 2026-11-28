@@ -49,6 +49,7 @@
                 {{ __('orders.details.direct') }}
             @endif
         </dd>
+        @include('livewire.crm.tenders.partials.document-tender-row', ['info' => $order->offer_id === null ? null : \App\Services\Tenders\TenderView::forDocument($order->offer_id, auth()->user(), forOrder: true)])
         <dt class="text-ink-soft">{{ __('orders.contract.label') }}</dt>
         <dd class="break-words" data-detail="contract">
             @if ($contract)
@@ -152,6 +153,8 @@
 <x-crm.panel-section name="totals" :title="__('crm.documents.panel.totals')">
     <x-crm.document-totals :document="$order" :items="$order->items" class="px-4 pt-1 pb-4 sm:px-4.5" />
 </x-crm.panel-section>
+
+@include('livewire.crm.tasks.partials.mount', ['record' => $order])
 
 <x-crm.panel-section name="history" :title="__('crm.documents.history')">
     @php($createdFrom = $offer ? ['number' => $offer->number, 'url' => $offerUrl] : null)

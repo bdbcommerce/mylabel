@@ -75,6 +75,7 @@
     <x-crm.document-page storage-key="crm-service-ticket-panel-open">
         <x-slot:title><span class="font-mono">{{ $ticket->number }}</span></x-slot:title>
         <x-slot:badges>@include('livewire.crm.service.tickets.partials.badges', ['ticket' => $ticket])</x-slot:badges>
+        <x-slot:barExtra><x-crm.tasks-count :record="$ticket" /></x-slot:barExtra>
         {{-- Only the amount in the bar (QA M2: the bar slot never wraps); "mijoz toʻlaydi" and the approved sum live in
              the lines footer and the Smeta section. --}}
         <x-slot:total>
@@ -94,6 +95,7 @@
                 <p class="rounded-[11px] border border-red-200 bg-bad-bg px-3 py-2 text-[13px] text-bad-fg min-[1100px]:hidden" role="alert" data-panel-error>{{ $message }}</p>
             @enderror
             @include('livewire.crm.service.tickets.partials.actions', ['ticket' => $ticket, 'quick' => false, 'slipPhotos' => $slipPhotos, 'draft' => $draft, 'draftTotal' => $draftTotal, 'refusals' => $refusals])
+            @include('livewire.crm.tasks.partials.add-action')
         </x-slot:actions>
 
         <x-slot:sections>

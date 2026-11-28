@@ -42,6 +42,53 @@ class TenderQueues
     }
 
     /**
+     * The list chips (spec D4) this user gets; "Menejer faol emas" only for an admin.
+     *
+     * @return list<string>
+     */
+    public static function chipsFor(User $user): array
+    {
+        $chips = ['active', 'mine', 'due_soon', 'overdue', 'submitted', 'won', 'lost', 'cancelled', 'all'];
+
+        return $user->hasRole('admin') ? [...$chips, 'manager_inactive'] : $chips;
+    }
+
+    /**
+     * One chip's filter and order (screen 2 notes): Faol = preparing + submitted, deadline ascending; Mening = manager
+     * is me (open ones first); status chips; Hammasi = newest change first.
+     *
+     * @param  Builder<Tender>  $query
+     * @return Builder<Tender>
+     */
+    public static function chip(Builder $query, string $chip, User $user, bool $ordered = true): Builder
+    {
+        $open = [TenderStatus::Preparing->value, TenderStatus::Submitted->value];
+
+        match ($chip) {
+            'mine' => $query->where('manager_id', $user->id),
+            'due_soon' => self::dueSoon($query),
+            'overdue' => self::overdue($query),
+            'submitted' => $query->where('status', TenderStatus::Submitted),
+            'won' => $query->where('status', TenderStatus::Won),
+            'lost' => $query->where('status', TenderStatus::Lost),
+            'cancelled' => $query->where('status', TenderStatus::Cancelled),
+            'manager_inactive' => self::managerInactive($query),
+            'all' => $query,
+            default => $query->whereIn('status', $open),
+        };
+
+        if (! $ordered) {
+            return $query;
+        }
+
+        return match ($chip) {
+            'all', 'won', 'lost', 'cancelled' => $query->orderByDesc('updated_at')->orderByDesc('id'),
+            'mine' => $query->orderByRaw('case when status in (?, ?) then 0 else 1 end', $open)->orderBy('deadline_at')->orderBy('id'),
+            default => $query->orderBy('deadline_at')->orderBy('id'),
+        };
+    }
+
+    /**
      * "Muddati yaqin": preparing, deadline ahead within crm.tenders.due_soon_hours.
      *
      * @param  Builder<Tender>  $query

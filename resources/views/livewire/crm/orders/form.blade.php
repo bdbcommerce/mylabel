@@ -84,6 +84,7 @@
         <x-slot:badges>
             <x-crm.badge :tone="\App\Enums\OrderStatus::New->tone()">{{ \App\Enums\OrderStatus::New->label() }}</x-crm.badge>
         </x-slot:badges>
+        <x-slot:barExtra><x-crm.tasks-count :record="$order" /></x-slot:barExtra>
 
         <x-slot:total><x-crm.money :amount="$this->totals['total']" /></x-slot:total>
 
@@ -114,6 +115,7 @@
                                         })" />
                 </div>
             @endcan
+            @include('livewire.crm.tasks.partials.add-action')
         </x-slot:actions>
 
         <x-slot:sections>
@@ -161,6 +163,8 @@
                     <dd class="text-right text-ink-soft"><x-crm.money :amount="$this->totals['subtotal']" /></dd>
                 </dl>
             </x-crm.panel-section>
+
+            @include('livewire.crm.tasks.partials.mount', ['record' => $order])
 
             <x-crm.panel-section name="history" :title="__('crm.documents.history')">
                 <x-crm.status-timeline :history="$order->statusHistory" :statuses="\App\Enums\OrderStatus::class"
@@ -306,7 +310,7 @@
                     </thead>
                     <tbody>
                         @foreach ($lines as $index => $line)
-                            @php($marker = $line['manual'] ? 'manual' : ($line['price_source'] === 'agreement' ? 'agreement' : null))
+                            @php($marker = $line['manual'] ? 'manual' : (($line['offer_price'] ?? null) !== null ? 'offer' : ($line['price_source'] === 'agreement' ? 'agreement' : null)))
                             @php($lineError = collect(['product_id', 'qty', 'discount_pct', 'unit_price'])->map(fn ($field) => $errors->first("lines.{$index}.{$field}"))->filter()->first())
                             @php($flash = $line['key'] === $highlightKey)
                             <tr wire:key="line-{{ $line['key'] }}-{{ $flash ? $highlightTick : 0 }}" @class(['border-b border-line align-middle', 'line-flash' => $flash]) data-line-row @if ($flash) data-line-flash @endif>
@@ -324,7 +328,7 @@
                                         <span class="block text-[12px] font-semibold text-expected" data-line-expected>{{ $lineExpected }}</span>
                                     @endif
                                     @if ($line['manual'] && $line['product_id'] !== null && ! ($line['unavailable'] ?? false))
-                                        <button type="button" wire:click="resetPrice({{ $index }})" class="hidden cursor-pointer text-[12px] font-semibold text-primary hover:underline @xl:inline">{{ __('crm.offers.form.reset_price') }}</button>
+                                        <button type="button" wire:click="resetPrice({{ $index }})" class="hidden cursor-pointer text-[12px] font-semibold text-primary hover:underline @xl:inline" data-action="{{ ($line['offer_price'] ?? null) !== null ? 'restore-offer-price' : 'reset-price' }}">{{ ($line['offer_price'] ?? null) !== null ? __('tenders_ui.order_editor.restore') : __('crm.offers.form.reset_price') }}</button>
                                     @endif
                                     @if ($lineError)
                                         <p class="mt-1 text-[12px] text-bad-fg">{{ $lineError }}</p>
@@ -338,8 +342,9 @@
                                 <td class="px-1.5 py-2 text-right">
                                     <div class="flex items-center justify-end gap-1">
                                         @if ($marker)
-                                            <span @class(['inline-flex size-2 flex-none rounded-full @xl:size-auto @xl:rounded @xl:px-1 @xl:text-[10px] @xl:leading-4 @xl:font-bold', 'bg-amber-500 @xl:bg-warn-bg @xl:text-warn-fg' => $marker === 'manual', 'bg-blue-500 @xl:bg-info-bg @xl:text-info-fg' => $marker === 'agreement'])
-                                                  title="{{ __("crm.offer_ui.line.{$marker}_hint") }}" data-price-marker="{{ $marker }}"><span class="sr-only @xl:not-sr-only">{{ __("crm.offer_ui.line.{$marker}") }}</span></span>
+                                            @php($markerHint = $marker === 'offer' ? $offerPriceHint : __("crm.offer_ui.line.{$marker}_hint"))
+                                            <span @class(['inline-flex size-2 flex-none rounded-full @xl:size-auto @xl:rounded @xl:px-1 @xl:text-[10px] @xl:leading-4 @xl:font-bold', 'bg-amber-500 @xl:bg-warn-bg @xl:text-warn-fg' => $marker === 'manual', 'bg-blue-500 @xl:bg-info-bg @xl:text-info-fg' => $marker === 'agreement', 'bg-violet-700 @xl:bg-[#ede9fe] @xl:text-[#5b21b6]' => $marker === 'offer'])
+                                                  title="{{ $markerHint }}" data-price-marker="{{ $marker }}">@if ($marker === 'offer')<span class="hidden @xl:inline" aria-hidden="true">{{ __('tenders_ui.order_editor.marker') }}</span><span class="sr-only">{{ $markerHint }}</span>@else<span class="sr-only @xl:not-sr-only">{{ __("crm.offer_ui.line.{$marker}") }}</span>@endif</span>
                                         @endif
                                         <span class="truncate @xl:hidden"><x-crm.money :amount="is_numeric($line['unit_price']) ? $line['unit_price'] : 0" :currency="false" /></span>
                                         <label for="line-price-{{ $line['key'] }}" class="sr-only">{{ __('crm.documents.unit_price') }}</label>
@@ -364,7 +369,7 @@
                     </tbody>
                     <tfoot>
                         <tr>
-                            <td colspan="4" class="px-2 pt-3 pb-3 text-[11.5px] text-ink-soft @xl:px-4">{{ __('crm.offer_ui.line.legend') }}</td>
+                            <td colspan="4" class="px-2 pt-3 pb-3 text-[11.5px] text-ink-soft @xl:px-4">@if (collect($lines)->contains(fn ($line) => ($line['offer_price'] ?? null) !== null)){{ __('tenders_ui.order_editor.legend') }} · @endif{{ __('crm.offer_ui.line.legend') }}</td>
                             <td class="px-2 pt-3 pb-3 text-right font-bold"><x-crm.money :amount="$this->totals['total']" :currency="false" /></td>
                             <td class="hidden @xl:table-cell"></td>
                         </tr>
@@ -391,8 +396,11 @@
                                 <div class="col-span-2">
                                     <label for="sheet-price-{{ $line['key'] }}" class="mb-1 block text-sm font-semibold">{{ __('crm.documents.unit_price') }}</label>
                                     <input id="sheet-price-{{ $line['key'] }}" type="text" inputmode="numeric" wire:model.live.debounce.400ms="lines.{{ $index }}.unit_price" @class([$sheetInput, 'border-amber-400 bg-warn-bg' => $line['manual']])>
+                                    @if (($line['offer_price'] ?? null) !== null && ! $line['manual'])
+                                        <p class="mt-1 text-[13px] text-violet-800" data-sheet-offer-price>{{ $offerPriceHint }}</p>
+                                    @endif
                                     @if ($line['manual'] && $line['product_id'] !== null && ! ($line['unavailable'] ?? false))
-                                        <button type="button" wire:click="resetPrice({{ $index }})" class="mt-1 inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary hover:underline">{{ __('crm.offers.form.reset_price') }}</button>
+                                        <button type="button" wire:click="resetPrice({{ $index }})" class="mt-1 inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary hover:underline">{{ ($line['offer_price'] ?? null) !== null ? __('tenders_ui.order_editor.restore') : __('crm.offers.form.reset_price') }}</button>
                                     @endif
                                 </div>
                             </div>

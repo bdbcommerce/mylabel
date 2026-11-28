@@ -12,10 +12,12 @@
     'label', 'icon' => null, 'variant' => 'secondary', 'href' => null, 'type' => 'button', 'hint' => null,
     'wireAction' => null, 'confirmTitle' => null, 'confirmBody' => null, 'confirmLabel' => null, 'confirmBusy' => null,
     'confirmTone' => null, 'confirmReason' => null, 'confirmReasonLabel' => null, 'confirmSummary' => [],
-    'confirmWarningTitle' => null, 'confirmWarnings' => [], 'confirmNote' => null,
+    'confirmWarningTitle' => null, 'confirmWarnings' => [], 'confirmNote' => null, 'hintId' => null,
 ])
 
-@php($classes = 'doc-action inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[9px] px-4 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-60 min-[1100px]:min-h-10 min-[1100px]:text-[13px] '.match ($variant) {
+{{-- A blocked command that keeps its focus for the reason (S15 D12): pass aria-disabled="true", aria-describedby and
+     hint + hint-id; it does nothing when activated. --}}
+@php($classes = 'doc-action inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[9px] px-4 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 min-[1100px]:min-h-10 min-[1100px]:text-[13px] '.match ($variant) {
     'primary' => 'bg-primary text-white hover:bg-primary-dark',
     'danger' => 'border border-red-200 bg-white text-red-600 hover:bg-bad-bg',
     default => 'border border-line bg-white text-ink hover:bg-muted-bg',
@@ -49,5 +51,5 @@
     </button>
 @endif
 @if ($hint)
-    <p class="-mt-1 px-1 text-[12.5px] text-ink-soft">{{ $hint }}</p>
+    <p class="-mt-1 px-1 text-[12.5px] text-ink-soft" @if ($hintId) id="{{ $hintId }}" @endif>{{ $hint }}</p>
 @endif

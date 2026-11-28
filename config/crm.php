@@ -165,7 +165,8 @@ return [
     ],
 
     'groups' => [
-        'overview' => ['dashboard'],
+        // S15 D2: Tasks under the dashboard (personal work for every staff role).
+        'overview' => ['dashboard', 'tasks'],
         'leads' => ['leads'],
         'catalog' => ['categories', 'products', 'brands', 'price-types'],
         'sales' => ['customers', 'registrations', 'price-agreements', 'offers', 'orders', 'deliveries', 'tenders'],
@@ -173,7 +174,7 @@ return [
         // S14 C1: Service between Sales and Purchasing; the parts list for service under Purchasing.
         'service' => ['service-tickets', 'equipment'],
         'purchasing' => ['suppliers', 'purchase-orders', 'goods-receipts', 'supplier-invoices', 'service-parts'],
-        'operations' => ['tasks', 'payments', 'invoices', 'e-documents', 'refunds', 'investments'],
+        'operations' => ['payments', 'invoices', 'e-documents', 'refunds', 'investments'],
         'website' => ['website-banners', 'website-posts', 'website-pages', 'website-appearance'],
         'integrations' => ['sync-1c', 'telegram'],
         'team' => ['users', 'settings'],
@@ -211,8 +212,10 @@ return [
         'offers' => ['icon' => 'offers', 'ability' => 'offers.view'],
         'orders' => ['icon' => 'orders', 'ability' => 'orders.view'],
         'deliveries' => ['icon' => 'deliveries', 'ability' => 'deliveries.view'],
-        'tenders' => ['icon' => 'tenders', 'ability' => 'tenders.view', 'columns' => ['name', 'client', 'deadline', 'status']],
-        'tasks' => ['icon' => 'tasks', 'ability' => 'tasks.view', 'columns' => ['title', 'assignee', 'status', 'due']],
+        // S15 Part B: App\Livewire\Crm\Tenders\{Index,Form,Show} (admin, sales managers in scope) and
+        // App\Livewire\Crm\Tasks\{Index,RecordTasks} (every staff role; assignee or author, admin all).
+        'tenders' => ['icon' => 'tenders', 'ability' => 'tenders.view'],
+        'tasks' => ['icon' => 'tasks', 'ability' => 'tasks.view'],
         // S11 Part B: App\Livewire\Crm\Payments\{Index,Show} (admin, finance); from 1C only.
         'payments' => ['icon' => 'payments', 'ability' => 'payments.view'],
         // S11 Part A: App\Livewire\Crm\Invoices\{Index,Show}; creating / issuing / cancelling needs client-invoices.manage.

@@ -18,11 +18,13 @@
         <x-slot:badges>
             @include('livewire.crm.orders.partials.status-badges', ['order' => $order])
         </x-slot:badges>
+        <x-slot:barExtra><x-crm.tasks-count :record="$order" /></x-slot:barExtra>
 
         <x-slot:total><x-crm.money :amount="$order->total" /></x-slot:total>
 
         <x-slot:actions>
             @include('livewire.crm.orders.partials.actions', ['order' => $order, 'quick' => false])
+            @include('livewire.crm.tasks.partials.add-action')
         </x-slot:actions>
 
         <x-slot:sections>

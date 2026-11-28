@@ -14,6 +14,7 @@
     <dl class="grid grid-cols-[minmax(0,auto)_1fr] gap-x-4 gap-y-2.5 px-4 pt-1 pb-4 text-sm sm:px-4.5 sm:text-[13px]">
         <dt class="text-ink-soft">{{ __('crm.documents.client') }}</dt>
         <dd class="font-semibold break-words">{{ $offer->company?->displayName() }}</dd>
+        @include('livewire.crm.tenders.partials.document-tender-row', ['info' => \App\Services\Tenders\TenderView::forDocument($offer->id, auth()->user())])
         <dt class="text-ink-soft">{{ __('crm.documents.contact') }}</dt>
         <dd class="break-words">{{ $offer->contact?->name ?? '—' }}</dd>
         <dt class="text-ink-soft">{{ __('crm.documents.manager') }}</dt>
@@ -73,6 +74,8 @@
 <x-crm.panel-section name="totals" :title="__('crm.documents.panel.totals')">
     <x-crm.document-totals :document="$offer" :items="$offer->items" class="px-4 pt-1 pb-4 sm:px-4.5" />
 </x-crm.panel-section>
+
+@include('livewire.crm.tasks.partials.mount', ['record' => $offer])
 
 <x-crm.panel-section name="history" :title="__('crm.documents.history')">
     @if ($quick)

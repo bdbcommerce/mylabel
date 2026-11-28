@@ -21,6 +21,8 @@
                                                                    // fields → input.inputs[name] (S14: recipient, date…); showFor: shown
                                                                    // (and required) only while that option is the choice
             selects[].required, selects[].requiredError            // a select that must not stay on its empty ('') option
+            selects[].options[].disabled                           // an option shown but not pickable (its label says why)
+            focusConfirm,                                          // a result dialog: focus the confirm button (no field)
             focusChoice,                                           // open with focus on the picked radio (the first required field)
             checks: [{ value, label }], checksLabel, checked,       // boxes (checked = ticked at start) → input.checks (ticked values)
             note,                                                  // a quiet line under the options
@@ -104,7 +106,7 @@
                             :aria-required="select.required ? 'true' : null" :aria-invalid="select.error ? 'true' : null" :aria-describedby="'crm-confirm-select-error-' + index"
                             class="min-h-11 w-full cursor-pointer rounded-lg border border-line bg-white px-3 text-base outline-none focus:border-primary aria-invalid:border-red-500 sm:min-h-10 sm:text-[13px]">
                         <template x-for="option in select.options" :key="option.value">
-                            <option :value="option.value" x-text="option.label" :selected="option.value === select.value"></option>
+                            <option :value="option.value" x-text="option.label" :selected="option.value === select.value" :disabled="option.disabled ?? false"></option>
                         </template>
                     </select>
                     <p class="mt-1 text-[12.5px] text-ink-soft" x-show="select.hint" x-text="select.hint"></p>
@@ -275,7 +277,9 @@
                      screen readers (aria-hidden on its siblings): undo that for the dialog. --}}
                 const modal = document.querySelector('[data-confirm-modal]');
                 modal?.removeAttribute('aria-hidden');
-                this.focusWhenAllowed(() => this.open ? (modal?.querySelector('[data-confirm-field]') ?? modal?.querySelector('[data-confirm-cancel]')) : null);
+                {{-- focusConfirm: a result dialog whose next step is the confirm button (S15 "Won · Open order"). --}}
+                const focusConfirm = !! config.focusConfirm;
+                this.focusWhenAllowed(() => this.open ? (modal?.querySelector('[data-confirm-field]') ?? (focusConfirm ? modal?.querySelector('button[type=submit]') : null) ?? modal?.querySelector('[data-confirm-cancel]')) : null);
             },
 
             cancel() {

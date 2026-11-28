@@ -51,6 +51,8 @@ return [
             'orders' => '{1} :count order waits for credit approval|[2,*] :count orders wait for credit approval',
             'investments' => '{1} :count action waiting for you|[2,*] :count actions waiting for you',
             'e-documents' => '{1} :count unmatched e-document|[2,*] :count unmatched e-documents',
+            'tenders' => '{1} :count tender due soon or overdue|[2,*] :count tenders due soon or overdue',
+            'tasks' => '{1} :count task due today or overdue|[2,*] :count tasks due today or overdue',
         ],
         'groups' => [
             'overview' => 'Overview',

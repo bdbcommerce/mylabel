@@ -84,6 +84,16 @@
                         :confirm-summary="[[__('crm.offer_ui.confirm.lines'), (string) $offer->items->count()], [__('crm.offer_ui.confirm.total'), number_format((float) $offer->total, 0, ',', ' ').' '.__('crm.documents.currency')]]" />
 @endcan
 
+{{-- S15 Q-A / D13: a tender's offer becomes an order only through the tender's Won (or the customer link). --}}
+@if ($tenderInfo = \App\Services\Tenders\TenderView::forDocument($offer->id, auth()->user()))
+    @if ($tenderInfo['url'])
+        <x-crm.panel-action :variant="$offer->status === $statusEnum::Sent ? 'primary' : 'secondary'" icon="tenders" :label="__('tenders_ui.offer_page.open')" :href="$tenderInfo['url']" data-action="open-tender" />
+    @endif
+    @if ($offer->status === $statusEnum::Sent && auth()->user()->can('orders.manage'))
+        <p class="-mt-1 px-1 text-[12.5px] text-ink-soft" data-tender-hint>{{ $tenderInfo['url'] ? __('tenders_ui.offer_page.hint') : __('tenders_ui.offer_page.hint_no_access', ['key' => $tenderInfo['label']]) }}</p>
+    @endif
+@endif
+
 @if ($offer->order)
     @if (Route::has('crm.orders.show') && auth()->user()->can('view', $offer->order))
         <x-crm.panel-action variant="primary" icon="orders" :label="__('crm.offer_ui.open_order', ['number' => $offer->order->number])" :href="route('crm.orders.show', $offer->order)" />

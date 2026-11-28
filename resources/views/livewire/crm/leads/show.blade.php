@@ -31,6 +31,7 @@
                 <span class="text-xs font-semibold text-warn-fg" data-unassigned>{{ __('leads.unassigned') }}</span>
             @endif
         </x-slot:badges>
+        <x-slot:barExtra><x-crm.tasks-count :record="$lead" /></x-slot:barExtra>
 
         <x-slot:actions>
             @if ($isOpen && $canManage)
@@ -122,6 +123,7 @@
                     @endif
                 @endcan
             @endif
+            @include('livewire.crm.tasks.partials.add-action')
         </x-slot:actions>
 
         <x-slot:sections>
@@ -185,6 +187,8 @@
                     @include('livewire.crm.telegram.partials.person-details', ['account' => $account, 'fallbackId' => null])
                 </x-crm.panel-section>
             @endif
+
+            @include('livewire.crm.tasks.partials.mount', ['record' => $lead])
 
             <x-crm.panel-section name="lead-history" :title="__('leads.history')">
                 <x-crm.status-timeline :history="$history" :statuses="\App\Enums\LeadStatus::class" />

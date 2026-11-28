@@ -71,8 +71,8 @@ class GlobalSearchTest extends TestCase
     public static function roleGroups(): array
     {
         return [
-            'admin' => ['admin', ['offers', 'orders', 'companies', 'products', 'price-agreements', 'leads'], 'Customers & suppliers'],
-            'sales-manager' => ['sales-manager', ['offers', 'orders', 'companies', 'products', 'price-agreements', 'leads'], 'Customers'],
+            'admin' => ['admin', ['offers', 'orders', 'companies', 'products', 'price-agreements', 'leads', 'tenders'], 'Customers & suppliers'],
+            'sales-manager' => ['sales-manager', ['offers', 'orders', 'companies', 'products', 'price-agreements', 'leads', 'tenders'], 'Customers'],
             'operator' => ['operator', ['offers', 'orders', 'companies', 'products'], 'Customers'],
             'finance' => ['finance', ['orders', 'companies', 'price-agreements'], 'Customers & suppliers'],
             'technical-service' => ['technical-service', ['companies', 'products'], 'Customers & suppliers'],

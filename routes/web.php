@@ -88,8 +88,12 @@ use App\Livewire\Crm\Settings\OfferTemplateEditor as SettingsOfferTemplateEditor
 use App\Livewire\Crm\Settings\OfferTemplates as SettingsOfferTemplates;
 use App\Livewire\Crm\Settings\Purchasing as SettingsPurchasing;
 use App\Livewire\Crm\Settings\Service as SettingsService;
+use App\Livewire\Crm\Tasks\Index as TasksIndex;
 use App\Livewire\Crm\Telegram\Index as TelegramIndex;
 use App\Livewire\Crm\Telegram\Show as TelegramShow;
+use App\Livewire\Crm\Tenders\Form as TenderForm;
+use App\Livewire\Crm\Tenders\Index as TendersIndex;
+use App\Livewire\Crm\Tenders\Show as TenderShow;
 use App\Livewire\Crm\Users\Index as UsersIndex;
 use App\Livewire\Crm\Users\Show as UsersShow;
 use App\Livewire\Crm\Website\Appearance as WebsiteAppearance;
@@ -388,6 +392,21 @@ Route::prefix('crm')->name('crm.')->group(function () {
             ->middleware('can:leads.view')
             ->whereNumber('lead')
             ->name('leads.show');
+
+        /**
+         * Tenders (S15 Part B): admin and sales managers (Tender::visibleTo(); out of scope or without tenders.view = 404,
+         * TenderPolicy). Creating / editing needs tenders.manage (403 for a viewer without it).
+         */
+        Route::livewire('tenders', TendersIndex::class)->name('tenders');
+        Route::livewire('tenders/create', TenderForm::class)->name('tenders.create');
+        Route::livewire('tenders/{tender}', TenderShow::class)->whereNumber('tender')->name('tenders.show');
+        Route::livewire('tenders/{tender}/edit', TenderForm::class)->whereNumber('tender')->name('tenders.edit');
+
+        /**
+         * Tasks (S15 Part B): every staff role; the list shows the viewer's own (assignee or author, admin all), ?task=
+         * opens the detail sheet (404 for anyone else).
+         */
+        Route::livewire('tasks', TasksIndex::class)->middleware('can:tasks.view')->name('tasks');
 
         /**
          * Telegram conversations, read-only (user, 2026-10-21): main account (Business) and assistant bot chats.

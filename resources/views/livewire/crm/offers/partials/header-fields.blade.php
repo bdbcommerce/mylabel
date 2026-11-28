@@ -42,7 +42,7 @@
                             {{ __('crm.offers.form.change_client') }}
                         </button>
                     @else
-                        <p class="mt-2 text-[12.5px] text-ink-soft" data-client-locked>{{ __('website.crm.offer.client_locked') }}</p>
+                        <p class="mt-2 text-[12.5px] text-ink-soft" data-client-locked>{{ property_exists($this, 'tenderId') && $this->tenderId ? __('tenders_ui.offer_page.client_locked') : __('website.crm.offer.client_locked') }}</p>
                     @endif
                 </div>
             @else

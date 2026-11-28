@@ -54,8 +54,8 @@
         </div>
 
         <nav class="flex-1 overflow-y-auto px-3 py-3.5" aria-label="{{ __('crm.nav.label') }}">
-            {{-- A courier (only deliveries, without deliveries.manage) gets one item and no group header (S10). Tasks
-                 (every staff role since S15) don't count here: the courier layout gets its own Tasks link in Part B. --}}
+            {{-- A courier (only deliveries, without deliveries.manage) gets no group headers (S10): "My deliveries" and,
+                 since S15 (screen 14), "Tasks" with its badge. Tasks (every staff role) don't count in the detection. --}}
             @php($courierNav = $staff->can('deliveries.update-status') && ! $staff->can('deliveries.manage')
                 && collect(config('crm.groups'))->flatten()->reject(fn (string $section) => in_array($section, ['dashboard', 'tasks'], true))
                     ->filter(fn (string $section) => is_null(config("crm.sections.{$section}.ability")) || $staff->can(config("crm.sections.{$section}.ability")))
@@ -71,6 +71,11 @@
                     <x-crm.icon name="deliveries" />
                     <span>{{ __('deliveries.ui.courier_title') }}</span>
                 </a>
+                @can('tasks.view')
+                    <div class="mt-1" data-courier-tasks-nav>
+                        <x-crm.nav-item section="tasks" :definition="config('crm.sections.tasks')" :badge="$navBadges['tasks'] ?? null" :warn="(bool) ($navBadges['tasks:warn'] ?? false)" />
+                    </div>
+                @endcan
             @endif
             @foreach ($courierNav ? [] : config('crm.groups') as $group => $sections)
                 @php($visibleSections = collect($sections)->filter(fn (string $section) => is_null(config("crm.sections.{$section}.ability")) || $staff->can(config("crm.sections.{$section}.ability"))))

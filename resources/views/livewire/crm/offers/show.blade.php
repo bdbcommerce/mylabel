@@ -23,14 +23,22 @@
             @if ($offer->isArchived())
                 <x-crm.badge tone="muted">{{ __('crm.offers.archived') }}</x-crm.badge>
             @endif
+            @if ($offerTender = \App\Services\Tenders\TenderView::forDocument($offer->id, auth()->user()))
+                <x-crm.badge tone="violet" data-tender-flag>{{ __('tenders_ui.flags.tender') }}</x-crm.badge>
+                @if ($offerTender['openable'] && in_array($offerTender['tender']->status, [\App\Enums\TenderStatus::Lost, \App\Enums\TenderStatus::Cancelled], true))
+                    <x-crm.badge tone="muted">{{ __($offerTender['tender']->status === \App\Enums\TenderStatus::Lost ? 'tenders_ui.flags.tender_lost' : 'tenders_ui.flags.tender_cancelled') }}</x-crm.badge>
+                @endif
+            @endif
             <x-crm.sync-badge :state="$offer->sync_state" :awaiting-client="$offer->isFromWebsite() && $offer->awaitsClientVerification()" :awaiting-company="$offer->awaitsCompanyInOneC()" />
         </x-slot:badges>
+        <x-slot:barExtra><x-crm.tasks-count :record="$offer" /></x-slot:barExtra>
 
         <x-slot:total><x-crm.money :amount="$offer->total" /></x-slot:total>
 
         {{-- Only the actions the user may take right now; each is re-checked on the server. --}}
         <x-slot:actions>
             @include('livewire.crm.offers.partials.actions', ['offer' => $offer, 'quick' => false])
+            @include('livewire.crm.tasks.partials.add-action')
         </x-slot:actions>
 
         <x-slot:sections>
