@@ -69,6 +69,7 @@ use App\Enums\TaskStatus;
 use App\Enums\TelegramMessageDirection;
 use App\Enums\TelegramMessageType;
 use App\Enums\TelegramSource;
+use App\Enums\TenderLostReason;
 use App\Enums\TenderStatus;
 use App\Models\Brand;
 use App\Models\Category;
@@ -1608,19 +1609,28 @@ class SampleDataSeeder extends Seeder
 
     private function seedTenders(): void
     {
+        // S15: a draft offer linked while preparing (deadline in 2 days: due soon, the 3-day reminder already sent), one
+        // overdue preparing tender, a won one (accepted offer → order E), two lost (reason + winner), one cancelled.
         $tenders = [
-            ['ctk', 'Klinika uchun 2D skanerlar xaridi', [TenderStatus::Preparing], now()->addDays(12), 40_000_000, null],
-            ['sqi', 'Ombor uchun etiketka printerlari va etiketkalar', [TenderStatus::Preparing, TenderStatus::Submitted], now()->addDays(4), 55_000_000, null],
-            ['mlg', 'Logistika markazi uchun sanoat printerlari', [TenderStatus::Preparing, TenderStatus::Submitted, TenderStatus::Won], now()->subDays(36), 30_000_000, 'tender'],
-            ['ybm', 'Termoetiketkalar yetkazib berish (yillik)', [TenderStatus::Preparing, TenderStatus::Submitted, TenderStatus::Lost], now()->subDays(25), 18_000_000, null],
-            ['nam', 'Hududiy boʻlimlar uchun TSD', [TenderStatus::Preparing, TenderStatus::Submitted], now()->addDays(9), 95_000_000, null],
-            ['bxk', 'Etiketka va ribbonlar (yillik shartnoma)', [TenderStatus::Preparing], now()->addDays(20), 48_000_000, null],
-            ['smt', 'Laboratoriya uchun etiketka printerlari', [TenderStatus::Preparing, TenderStatus::Cancelled], now()->subDays(15), 22_000_000, null],
-            ['uzt', 'Ishlab chiqarish uchun sanoat printerlari va ribbonlar', [TenderStatus::Preparing, TenderStatus::Submitted, TenderStatus::Won], now()->subDays(50), 70_000_000, null],
+            ['ctk', 'Klinika uchun 2D skanerlar xaridi', [TenderStatus::Preparing], now()->addDays(12), 40_000_000, null, []],
+            ['sqi', 'Ombor uchun etiketka printerlari va etiketkalar', [TenderStatus::Preparing], now()->addDays(2)->setTime(15, 0), 55_000_000, 'draft', ['reminded_3d_at' => now()->subHours(20)]],
+            ['mlg', 'Logistika markazi uchun sanoat printerlari', [TenderStatus::Preparing, TenderStatus::Submitted, TenderStatus::Won], now()->subDays(36), 30_000_000, 'tender', ['portal_contract_ref' => 'UZEX-2026-'.fake()->numerify('#####')]],
+            ['ybm', 'Termoetiketkalar yetkazib berish (yillik)', [TenderStatus::Preparing, TenderStatus::Submitted, TenderStatus::Lost], now()->subDays(25), 18_000_000, null, [
+                'lost_reason' => TenderLostReason::Price, 'winner_name' => 'Etiketka Servis MChJ', 'winner_price' => 16_400_000,
+            ]],
+            ['nam', 'Hududiy boʻlimlar uchun TSD', [TenderStatus::Preparing, TenderStatus::Submitted], now()->addDays(9), 95_000_000, null, []],
+            ['bxk', 'Etiketka va ribbonlar (yillik shartnoma)', [TenderStatus::Preparing], now()->subHours(5), 48_000_000, null, [
+                'reminded_3d_at' => now()->subDays(3), 'reminded_1d_at' => now()->subDay(), 'reminded_3h_at' => now()->subHours(8),
+            ]],
+            ['smt', 'Laboratoriya uchun etiketka printerlari', [TenderStatus::Preparing, TenderStatus::Cancelled], now()->subDays(15), 22_000_000, null, ['cancel_reason' => 'Buyurtmachi lotni bekor qildi.']],
+            ['uzt', 'Ishlab chiqarish uchun sanoat printerlari va ribbonlar', [TenderStatus::Preparing, TenderStatus::Submitted, TenderStatus::Lost], now()->subDays(50), 70_000_000, null, [
+                'lost_reason' => TenderLostReason::Specs,
+            ]],
         ];
 
-        foreach ($tenders as $index => [$companyKey, $title, $statuses, $deadline, $amount, $offerKey]) {
+        foreach ($tenders as $index => [$companyKey, $title, $statuses, $deadline, $amount, $offerKey, $extra]) {
             $company = $this->companies[$companyKey];
+            $manager = $this->usersById[$company->manager_id] ?? $this->staff['sales-manager'];
             $tender = Tender::create([
                 'company_id' => $company->id,
                 'title' => $title,
@@ -1628,11 +1638,13 @@ class SampleDataSeeder extends Seeder
                 'external_ref' => fake()->numerify('2610#####'),
                 'deadline_at' => $deadline,
                 'amount' => $amount,
-                'manager_id' => $company->manager_id,
+                'manager_id' => $manager->id,
+                'created_by' => $manager->id,
                 'offer_id' => $offerKey !== null ? $this->offers[$offerKey]->id : null,
                 'status' => end($statuses),
+                ...$extra,
             ]);
-            $this->recordHistory($tender, $statuses, $this->usersById[$company->manager_id] ?? $this->staff['sales-manager'], now()->subDays(60 - 3 * $index));
+            $this->recordHistory($tender, $statuses, $manager, now()->subDays(60 - 3 * $index));
         }
     }
 
@@ -2427,9 +2439,10 @@ class SampleDataSeeder extends Seeder
 
         $tasks = [
             ['Taklifni mijoz bilan muhokama qilish', $sm['sm1'], $this->offers['sent'], TaskStatus::Open, now()->addDays(2)],
-            ['Qisman toʻlovni bank koʻchirmasi bilan solishtirish', $this->staff['finance'], ClientInvoice::where('status', ClientInvoiceStatus::PartiallyPaid)->first(), TaskStatus::InProgress, now()->addDay()],
+            // S15: tasks link only to lead / tender / company / offer / order / delivery / PO / service ticket.
+            ['Qisman toʻlovni bank koʻchirmasi bilan solishtirish', $this->staff['finance'], ClientInvoice::where('status', ClientInvoiceStatus::PartiallyPaid)->first()?->order, TaskStatus::InProgress, now()->addDay()],
             ['Etiketkalarni yetkazib berishni rejalashtirish', $this->staff['operator'], $this->orders['E'], TaskStatus::Open, now()->addDay()],
-            ['Narx farqini yetkazib beruvchi bilan aniqlashtirish', $this->staff['purchase-manager'], SupplierInvoice::where('status', SupplierInvoiceStatus::NeedsReview)->first(), TaskStatus::Open, now()->addDays(3)],
+            ['Narx farqini yetkazib beruvchi bilan aniqlashtirish', $this->staff['purchase-manager'], PurchaseOrder::query()->oldest('created_at')->first(), TaskStatus::Open, now()->addDays(3)],
             ['Mijozdan taʼmirlash smetasini tasdiqlatish', $this->staff['technical-service'], $this->serviceTickets['estimate'], TaskStatus::Open, now()->addDay()],
             ['Lidga qayta qoʻngʻiroq qilish', $sm['sm1'], Lead::where('status', LeadStatus::InProgress)->first(), TaskStatus::Done, now()->subDay()],
             ['Oylik hisobotni tayyorlash', $sm['sm1'], null, TaskStatus::Cancelled, now()->subDays(3)],
@@ -2444,16 +2457,42 @@ class SampleDataSeeder extends Seeder
             ['Chorak savdo rejasini koʻrib chiqish', $sm['sm3'], null, TaskStatus::Done, now()->subDays(6)],
         ];
 
-        foreach ($tasks as [$title, $assignee, $taskable, $status, $dueAt]) {
-            Task::create([
+        // A courier's own note for the operator about a delivery assigned to them, and a self-assigned task.
+        $courierDelivery = Delivery::query()->where('assigned_user_id', $this->staff['delivery']->id)->where('status', DeliveryStatus::Pending)->first();
+
+        if ($courierDelivery !== null) {
+            $tasks[] = ['Mijoz manzilda yoʻq — qayta kelishuv kerak', $this->staff['operator'], $courierDelivery, TaskStatus::Open, now()->addHours(3), $this->staff['delivery']];
+        }
+
+        $tasks[] = ['Tender hujjatlarini portalga yuklash', $sm['sm1'], null, TaskStatus::Open, now()->addHours(5), $sm['sm1']];
+
+        $author = $this->admin ?? $this->staff['sales-manager'];
+
+        foreach ($tasks as $task) {
+            [$title, $assignee, $taskable, $status, $dueAt] = $task;
+            $taskAuthor = $task[5] ?? $author;
+            $created = Task::create([
                 'title' => $title,
                 'assignee_id' => $assignee->id,
-                'author_id' => $this->admin?->id ?? $this->staff['sales-manager']->id,
+                'author_id' => $taskAuthor->id,
                 'due_at' => $dueAt,
                 'taskable_type' => $taskable?->getMorphClass(),
                 'taskable_id' => $taskable !== null ? (string) $taskable->getKey() : null,
                 'status' => $status,
+                'completed_at' => $status === TaskStatus::Done ? $dueAt->copy()->subHours(2) : null,
+                'completed_by' => $status === TaskStatus::Done ? $assignee->id : null,
+                'result_comment' => $status === TaskStatus::Done ? 'Bajarildi, mijoz bilan kelishildi.' : null,
+                'cancel_reason' => $status === TaskStatus::Cancelled ? 'Hisobot shakli oʻzgardi, endi kerak emas.' : null,
+                // Past dues were already reminded / reported (the markers keep the scheduler quiet on a fresh seed).
+                'remind_sent_at' => $dueAt->lte(now()->addHour()) ? now() : null,
+                'overdue_notified_at' => $dueAt->lt(now()) ? now() : null,
             ]);
+            $this->recordHistory($created, match ($status) {
+                TaskStatus::Open => [TaskStatus::Open],
+                TaskStatus::InProgress => [TaskStatus::Open, TaskStatus::InProgress],
+                TaskStatus::Done => [TaskStatus::Open, TaskStatus::InProgress, TaskStatus::Done],
+                TaskStatus::Cancelled => [TaskStatus::Open, TaskStatus::Cancelled],
+            }, $taskAuthor, $dueAt->copy()->subDays(3));
         }
     }
 
@@ -2945,7 +2984,8 @@ class SampleDataSeeder extends Seeder
 
         $this->addLines($order, 'items', $offer->items->map(fn ($item): array => [
             $item->sku, (float) $item->qty, (float) $item->unit_price,
-            ['offer_item_id' => $item->id, 'price_source' => $item->price_source, 'discount_pct' => (float) $item->discount_pct],
+            // Copied lines keep the accepted price on save (S15, user 2026-11-27): marked by offer_unit_price.
+            ['offer_item_id' => $item->id, 'offer_unit_price' => (float) $item->unit_price, 'price_source' => $item->price_source, 'discount_pct' => (float) $item->discount_pct],
         ])->all());
         $this->writeHistory($order, $steps);
         $this->trackTimeline($order, $steps, $options['bulk'] ?? false);

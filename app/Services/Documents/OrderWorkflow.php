@@ -17,6 +17,7 @@ use App\Models\ClientInvoiceItem;
 use App\Models\Company;
 use App\Models\DocumentSequence;
 use App\Models\Offer;
+use App\Models\OfferItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PriceType;
@@ -27,6 +28,7 @@ use App\Models\Warehouse;
 use App\Services\Payments\CreditPosition;
 use App\Services\Pricing\PriceResolver;
 use App\Services\Pricing\StockAvailability;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use LogicException;
@@ -111,6 +113,8 @@ class OrderWorkflow
                 'vat_amount' => $item->vat_amount,
                 'price_source' => $item->price_source,
                 'offer_item_id' => $item->id,
+                // The accepted price, kept on every later save of the new order (user 2026-11-27).
+                'offer_unit_price' => $item->unit_price,
             ]);
         }
 
@@ -178,7 +182,8 @@ class OrderWorkflow
 
     /**
      * Save a 'new' order's header and lines. The client never changes (its contract was issued to it). Non-manual
-     * prices are re-resolved with the order's price type; unchanged lines are left alone.
+     * prices are re-resolved with the order's price type, except on lines copied from the accepted offer, which keep
+     * the offer's price (buildLines(), user 2026-11-27); unchanged lines are left alone.
      *
      * @param  array{contact_user_id?: ?int, price_type_id?: ?int, language?: ?string, payment_terms_days?: ?int, delivery_address_id?: ?int, notes?: ?string}  $header
      * @param  list<array<string, mixed>>  $lines  see SalesLineBuilder::build()
@@ -202,7 +207,7 @@ class OrderWorkflow
             ])->save();
 
             $existing = $locked->items()->orderBy('line_no')->get()->keyBy('id');
-            $built = $this->lines->build($company, $lines, $existing, $locked->price_type_id);
+            $built = $this->buildLines($company, $lines, $existing, $locked->price_type_id);
 
             if (! self::sameLines($existing->values()->all(), $built)) {
                 $locked->items()->delete();
@@ -855,6 +860,71 @@ class OrderWorkflow
         $contactLocale = $contactUserId === null ? null : User::query()->whereKey($contactUserId)->value('locale');
 
         return in_array($contactLocale, $locales, true) ? $contactLocale : 'uz';
+    }
+
+    /**
+     * SalesLineBuilder::build() plus the offer-price rule (user 2026-11-27): a line copied from the accepted offer
+     * (offer_unit_price set) that keeps its product keeps the offer's unit price on every save, also through the
+     * "agreement started/ended" re-price; a quantity change on it keeps the price too. A manual price typed on it
+     * stays manual; sending it without a manual price again ("Taklif narxini tiklash") restores the offer price and
+     * the offer line's price source. A copied line whose product is changed, and every line added to the order, is
+     * priced normally. The mark (offer_item_id, offer_unit_price) is carried to the rebuilt rows.
+     *
+     * @param  list<array<string, mixed>>  $inputs
+     * @param  Collection<int, OrderItem>  $existing
+     * @return list<array<string, mixed>>
+     */
+    private function buildLines(Company $company, array $inputs, Collection $existing, ?int $priceTypeId): array
+    {
+        $inputs = array_values($inputs);
+        $copied = [];
+
+        foreach ($inputs as $index => $input) {
+            $item = isset($input['item_id']) ? $existing->get($input['item_id']) : null;
+
+            if ($item === null || ! $item->isCopiedFromOffer()) {
+                continue;
+            }
+
+            if (isset($input['product_id']) && (int) $input['product_id'] !== (int) $item->product_id) {
+                continue;
+            }
+
+            $isManual = isset($input['unit_price']) && $input['unit_price'] !== '';
+            $copied[$index] = ['item' => $item, 'manual' => $isManual];
+
+            if (! $isManual) {
+                $inputs[$index]['unit_price'] = (string) $item->offer_unit_price;
+            }
+        }
+
+        $built = $this->lines->build($company, $inputs, $existing, $priceTypeId);
+
+        foreach ($copied as $index => ['item' => $item, 'manual' => $isManual]) {
+            if (! $isManual) {
+                $built[$index]['price_source'] = self::offerPriceSource($item);
+            }
+
+            $built[$index]['offer_item_id'] = $item->offer_item_id;
+            $built[$index]['offer_unit_price'] = $item->offer_unit_price;
+        }
+
+        return $built;
+    }
+
+    /**
+     * Where the offer's price came from: the offer line's source, else the copied line's own (never "manual" unless
+     * the offer line itself was manual).
+     */
+    private static function offerPriceSource(OrderItem $item): PriceSource
+    {
+        $offerSource = $item->offer_item_id === null ? null : OfferItem::query()->whereKey($item->offer_item_id)->value('price_source');
+
+        if ($offerSource !== null) {
+            return $offerSource instanceof PriceSource ? $offerSource : PriceSource::from((string) $offerSource);
+        }
+
+        return $item->price_source === PriceSource::Manual ? PriceSource::Base : $item->price_source;
     }
 
     /**

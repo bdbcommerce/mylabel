@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\DeliveryItem;
 use App\Models\DocumentStatusHistory;
+use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Task;
+use App\Models\Tender;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -94,5 +97,18 @@ class SchemaIntegrityTest extends TestCase
             fn () => Product::factory()->create(['slug' => $product->slug]),
             QueryException::class,
         );
+    }
+
+    /**
+     * S15: a tender needs its deadline and holds one offer (an offer is the bid of one tender); a task needs its due.
+     */
+    public function test_tender_deadline_task_due_and_one_tender_per_offer_are_enforced_by_the_database(): void
+    {
+        $this->assertThrows(fn () => Tender::factory()->create(['deadline_at' => null]), QueryException::class);
+        $this->assertThrows(fn () => Task::factory()->create(['due_at' => null]), QueryException::class);
+
+        $offer = Offer::factory()->create();
+        Tender::factory()->forOffer($offer)->create();
+        $this->assertThrows(fn () => Tender::factory()->forOffer($offer)->create(), QueryException::class);
     }
 }

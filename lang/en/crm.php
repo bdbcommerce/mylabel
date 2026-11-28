@@ -388,6 +388,13 @@ return [
             'returned_to_supplier' => 'Returned to the supplier',
             'test_decided' => 'Test decision',
             'manual_1c_done' => 'Done in 1C by hand',
+            'offer_linked' => 'Offer linked',
+            'offer_unlinked' => 'Offer unlinked',
+            'reassigned' => 'Reassigned',
+            'deadline_changed' => 'Deadline changed',
+            'file_added' => 'File added',
+            'file_deleted' => 'File deleted',
+            'due_changed' => 'Due changed',
         ],
         'panel' => [
             'label' => 'Document details and actions',

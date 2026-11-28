@@ -31,6 +31,9 @@ return new class extends Migration
             $table->decimal('vat_amount', 15, 2)->default(0);
             $table->string('price_source', 16)->default('base');
             $table->foreignId('offer_item_id')->nullable()->constrained()->nullOnDelete();
+            // A line copied from an accepted offer (user 2026-11-27): the accepted unit price, kept on every save of a
+            // new order and restored by "Taklif narxini tiklash". Null = a line added to the order (priced normally).
+            $table->decimal('offer_unit_price', 15, 2)->nullable();
             // Accepted beyond available stock: supplied later, becomes purchasing demand.
             $table->boolean('is_backorder')->default(false);
             $table->timestamps();

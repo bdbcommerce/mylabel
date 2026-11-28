@@ -388,6 +388,13 @@ return [
             'returned_to_supplier' => 'Taʼminotchiga qaytarildi',
             'test_decided' => 'Sinov boʻyicha qaror',
             'manual_1c_done' => '1C da qoʻlda bajarildi',
+            'offer_linked' => 'Taklif bogʻlandi',
+            'offer_unlinked' => 'Taklif uzildi',
+            'reassigned' => 'Masʼul almashtirildi',
+            'deadline_changed' => 'Muddat oʻzgartirildi',
+            'file_added' => 'Fayl qoʻshildi',
+            'file_deleted' => 'Fayl oʻchirildi',
+            'due_changed' => 'Muddat oʻzgartirildi',
         ],
         'panel' => [
             'label' => 'Hujjat rekvizitlari va amallar',

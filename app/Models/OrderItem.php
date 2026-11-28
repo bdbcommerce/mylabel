@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  */
 #[Fillable([
     'order_id', 'line_no', 'product_id', 'sku', 'name', 'unit', 'qty', 'unit_price', 'discount_pct',
-    'vat_rate', 'line_total', 'vat_amount', 'price_source', 'offer_item_id', 'is_backorder',
+    'vat_rate', 'line_total', 'vat_amount', 'price_source', 'offer_item_id', 'offer_unit_price', 'is_backorder',
 ])]
 class OrderItem extends Model
 {
@@ -38,9 +38,18 @@ class OrderItem extends Model
             'vat_rate' => 'decimal:2',
             'line_total' => 'decimal:2',
             'vat_amount' => 'decimal:2',
+            'offer_unit_price' => 'decimal:2',
             'is_backorder' => 'boolean',
             'price_source' => PriceSource::class,
         ];
+    }
+
+    /**
+     * A line copied from the accepted offer (user 2026-11-27): it keeps the offer's unit price on save (marker "T").
+     */
+    public function isCopiedFromOffer(): bool
+    {
+        return $this->offer_unit_price !== null;
     }
 
     /**

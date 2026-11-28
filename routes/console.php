@@ -38,6 +38,15 @@ Schedule::command('investments:run-off-due')->dailyAt('00:25')->withoutOverlappi
 Schedule::job(new SendPriceAgreementReminders)->dailyAt('09:00');
 
 /**
+ * Tenders and tasks (S15): tender deadline reminders (3 days / 1 day / 3 hours, preparing only) and the task 1-hour
+ * reminder every 5 minutes; the task overdue notice once at 09:00 Tashkent the morning after. Telegram only to staff
+ * with Telegram linked; the markers make each one idempotent.
+ */
+Schedule::command('tenders:remind')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('tasks:remind')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('tasks:notify-overdue')->dailyAt((string) config('crm.tasks.overdue_notice_at', '09:00'))->withoutOverlapping();
+
+/**
  * Then old drafts: untouched for offers.draft_archive_days (30) → archived; archived and untouched for
  * offers.draft_delete_days (60) → soft-deleted. Sent and later offers are never touched.
  */

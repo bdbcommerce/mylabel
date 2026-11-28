@@ -61,6 +61,8 @@ class RolePermissionSeeder extends Seeder
         'refunds' => ['view', 'manage'],
         'service-tickets' => ['view', 'manage', 'assign'],
         'equipment' => ['view', 'manage'],
+        // S15 (user 2026-11-26/27): tenders for admin + sales managers only; tasks for every staff role (scope in the
+        // policies: own tenders, own tasks = assignee or author; admin all).
         'tenders' => ['view', 'manage'],
         'tasks' => ['view', 'manage'],
         'integrations' => ['view'],
@@ -141,6 +143,7 @@ class RolePermissionSeeder extends Seeder
             'client-invoices.view',
             'service-tickets.view', 'service-tickets.manage',
             'equipment.view',
+            'tasks.view', 'tasks.manage',
         ],
         'finance' => [
             'crm.access',
@@ -158,10 +161,12 @@ class RolePermissionSeeder extends Seeder
             'service-tickets.view',
             'investments.view', 'investments.manage',
             'e-documents.view', 'e-documents.manage',
+            'tasks.view', 'tasks.manage',
         ],
         'delivery' => [
             'crm.access',
             'deliveries.view', 'deliveries.update-status',
+            'tasks.view', 'tasks.manage',
         ],
         'technical-service' => [
             'crm.access',
@@ -174,6 +179,7 @@ class RolePermissionSeeder extends Seeder
             'client-invoices.view',
             'service-tickets.view', 'service-tickets.manage', 'service-tickets.assign',
             'equipment.view', 'equipment.manage',
+            'tasks.view', 'tasks.manage',
         ],
         'purchase-manager' => [
             'crm.access',
@@ -186,6 +192,7 @@ class RolePermissionSeeder extends Seeder
             'supplier-invoices.view', 'supplier-invoices.manage',
             // S14 review default 8: read-only on the equipment register (receipts create units via goods-receipts.manage).
             'equipment.view',
+            'tasks.view', 'tasks.manage',
         ],
         'customer' => [],
         'supplier' => [],

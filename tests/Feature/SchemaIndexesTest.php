@@ -44,6 +44,21 @@ class SchemaIndexesTest extends TestCase
         $this->assertNotContains(['status'], $this->indexes('integration_logs'));
     }
 
+    public function test_tenders_and_tasks_have_their_list_and_scheduler_indexes(): void
+    {
+        $tenders = $this->indexes('tenders');
+        $this->assertSame(['company_id', 'status'], $tenders['tenders_company_status_index']);
+        $this->assertSame(['status', 'deadline_at'], $tenders['tenders_status_deadline_index']);
+        $this->assertContains(['manager_id', 'status'], $tenders);
+        $this->assertContains(['offer_id'], $tenders);
+
+        $tasks = $this->indexes('tasks');
+        $this->assertSame(['author_id', 'status'], $tasks['tasks_author_status_index']);
+        $this->assertSame(['status', 'due_at'], $tasks['tasks_status_due_index']);
+        $this->assertContains(['assignee_id', 'status'], $tasks);
+        $this->assertContains(['taskable_type', 'taskable_id'], $tasks);
+    }
+
     public function test_payment_allocations_keep_a_morph_index(): void
     {
         $this->assertContains(['allocatable_type', 'allocatable_id'], $this->indexes('payment_allocations'));

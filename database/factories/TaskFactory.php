@@ -42,12 +42,21 @@ class TaskFactory extends Factory
 
     public function done(): static
     {
-        return $this->status(TaskStatus::Done);
+        return $this->state(fn (array $attributes): array => [
+            'status' => TaskStatus::Done,
+            'completed_at' => now(),
+            'completed_by' => fn (array $resolved): ?int => $resolved['assignee_id'],
+        ]);
     }
 
     public function cancelled(): static
     {
-        return $this->status(TaskStatus::Cancelled);
+        return $this->state(fn (array $attributes): array => ['status' => TaskStatus::Cancelled, 'cancel_reason' => 'Endi kerak emas.']);
+    }
+
+    public function overdue(): static
+    {
+        return $this->state(fn (array $attributes): array => ['due_at' => now()->subHours(2)]);
     }
 
     public function about(Model $taskable): static

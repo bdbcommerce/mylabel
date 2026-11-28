@@ -120,6 +120,8 @@ class RolesAndPermissionsTest extends TestCase
             'stock.reserve',
             'stock.view',
             'suppliers.view',
+            'tasks.manage',
+            'tasks.view',
         ], Role::findByName('technical-service')->permissions->pluck('name')->sort()->values()->all());
     }
 
@@ -141,6 +143,8 @@ class RolesAndPermissionsTest extends TestCase
             'supplier-invoices.view',
             'suppliers.manage',
             'suppliers.view',
+            'tasks.manage',
+            'tasks.view',
         ], Role::findByName('purchase-manager')->permissions->pluck('name')->sort()->values()->all());
     }
 
@@ -185,7 +189,7 @@ class RolesAndPermissionsTest extends TestCase
 
         $this->assertSame(65, Permission::count());
         $this->assertSame(
-            ['admin' => 65, 'sales-manager' => 28, 'operator' => 23, 'finance' => 21, 'delivery' => 3, 'technical-service' => 14, 'purchase-manager' => 13],
+            ['admin' => 65, 'sales-manager' => 28, 'operator' => 25, 'finance' => 23, 'delivery' => 5, 'technical-service' => 16, 'purchase-manager' => 15],
             collect(config('crm.staff_roles'))->mapWithKeys(fn (string $role): array => [$role => Role::findByName($role)->permissions()->count()])->all(),
         );
     }
@@ -200,6 +204,19 @@ class RolesAndPermissionsTest extends TestCase
         $this->assertTrue($user->can('deliveries.update-status'));
         $this->assertFalse($user->can('orders.view'));
         $this->assertFalse($user->can('products.manage'));
+    }
+
+    public function test_every_staff_role_has_tasks_and_only_admin_and_sales_managers_have_tenders(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        foreach (['tasks.view', 'tasks.manage'] as $permission) {
+            $this->assertEqualsCanonicalizing(config('crm.staff_roles'), Role::permission($permission)->pluck('name')->all(), $permission);
+        }
+
+        foreach (['tenders.view', 'tenders.manage'] as $permission) {
+            $this->assertEqualsCanonicalizing(['admin', 'sales-manager'], Role::permission($permission)->pluck('name')->all(), $permission);
+        }
     }
 
     public function test_user_with_no_role_is_denied_every_permission(): void

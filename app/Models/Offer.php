@@ -303,10 +303,18 @@ class Offer extends Model
     }
 
     /**
-     * @return HasMany<Tender, $this>
+     * The tender this offer is the bid of (S15: one offer per tender, tenders.offer_id unique). While linked, staff
+     * "Create order" is refused for everyone: the order comes from the tender's Won or from the customer link.
+     *
+     * @return HasOne<Tender, $this>
      */
-    public function tenders(): HasMany
+    public function tender(): HasOne
     {
-        return $this->hasMany(Tender::class);
+        return $this->hasOne(Tender::class);
+    }
+
+    public function isLinkedToTender(): bool
+    {
+        return Tender::query()->where('offer_id', $this->getKey())->exists();
     }
 }

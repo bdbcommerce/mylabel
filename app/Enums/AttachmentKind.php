@@ -17,5 +17,7 @@ enum AttachmentKind: string
     case WriteoffDocument = 'writeoff_document';
     // S14: photos of the signed service handover slip (≤ 3), private disk.
     case HandoverSlip = 'handover_slip';
+    // S15: tender documents (PDF, DOC/DOCX, XLS/XLSX, JPG/PNG, ZIP; ≤ 20 per tender), private disk.
+    case TenderFile = 'tender_file';
     case Other = 'other';
 }

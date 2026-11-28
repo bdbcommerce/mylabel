@@ -18,6 +18,7 @@ use App\Models\OfferTemplate;
 use App\Models\Order;
 use App\Models\PriceType;
 use App\Models\Setting;
+use App\Models\Tender;
 use App\Models\User;
 use App\Services\Pricing\PriceResolver;
 use Illuminate\Support\Carbon;
@@ -200,7 +201,44 @@ class OfferWorkflow
      */
     public function accept(Offer $offer, User $actor): Order
     {
-        return $this->performAccept($offer, $actor, StatusChangeSource::User, null);
+        return $this->performAccept($offer, $actor, StatusChangeSource::User, null, staffCreatesOrder: true);
+    }
+
+    /**
+     * Tender "Won" (S15 review §1.3 A): the same acceptance as accept() — same lock, one order per offer, active client,
+     * createFromOffer() — but allowed from sent or expired and without the valid_until check, because the portal's
+     * result decides, not the offer's validity. The transition expired → accepted (or a sent offer past valid_until)
+     * is recorded with meta won_after_expiry; both history rows carry tender_id. No credit check (that runs when the
+     * order is accepted). The caller (TenderWorkflow::won) has locked the tender row first and authorised the actor.
+     */
+    public function acceptForTender(Offer $offer, User $actor, Tender $tender): Order
+    {
+        return DB::transaction(function () use ($offer, $actor, $tender): Order {
+            $locked = Offer::query()->whereKey($offer->getKey())->lockForUpdate()->first();
+
+            if ($locked === null) {
+                throw new TransitionNotAllowed(__('crm.offers.errors.gone'));
+            }
+
+            if (! in_array($locked->status, [OfferStatus::Sent, OfferStatus::Expired], true)) {
+                throw new TransitionNotAllowed(__('crm.documents.errors.wrong_status', ['status' => $locked->status->label()]));
+            }
+
+            if (Order::withTrashed()->where('offer_id', $locked->id)->exists()) {
+                throw new TransitionNotAllowed(__('crm.offers.errors.already_has_order'));
+            }
+
+            $this->ensureClientActive($locked);
+
+            $wonAfterExpiry = $locked->status === OfferStatus::Expired || ($locked->valid_until !== null && $locked->valid_until->lt(today()));
+            $meta = ['tender_id' => $tender->id, 'won_after_expiry' => $wonAfterExpiry];
+
+            $from = $locked->status;
+            $locked->update(['status' => OfferStatus::Accepted]);
+            $this->history->record($locked, $from, OfferStatus::Accepted, $actor, null, null, $meta);
+
+            return $this->orders->createFromOffer($locked, $actor, StatusChangeSource::User, ['tender_id' => $tender->id]);
+        });
     }
 
     /**
@@ -213,11 +251,17 @@ class OfferWorkflow
         return $this->performAccept($offer, null, StatusChangeSource::CustomerLink, $acceptance, $publicCode);
     }
 
-    private function performAccept(Offer $offer, ?User $actor, StatusChangeSource $source, ?CustomerAcceptance $acceptance, ?string $publicCode = null): Order
+    private function performAccept(Offer $offer, ?User $actor, StatusChangeSource $source, ?CustomerAcceptance $acceptance, ?string $publicCode = null, bool $staffCreatesOrder = false): Order
     {
-        return DB::transaction(function () use ($offer, $actor, $source, $acceptance, $publicCode): Order {
+        return DB::transaction(function () use ($offer, $actor, $source, $acceptance, $publicCode, $staffCreatesOrder): Order {
             $locked = $this->lock($offer, OfferStatus::Sent);
             $locked->load('company');
+
+            // S15 Q-A: no staff "Create order" on a tender's offer, for anyone; the order comes from the tender's Won (or
+            // the customer link, which leaves the tender's status alone).
+            if ($staffCreatesOrder && $locked->isLinkedToTender()) {
+                throw new TransitionNotAllowed(__('tenders.errors.offer_in_tender'));
+            }
 
             if ($publicCode !== null && (! $locked->is_public || ! hash_equals((string) $locked->public_code, $publicCode))) {
                 throw new TransitionNotAllowed(__('crm.offers.errors.gone'));

@@ -161,6 +161,19 @@ enum DocumentHistoryEvent: string
     case TestDecided = 'test_decided';
     case ManualOneCDone = 'manual_1c_done';
 
+    // S15 tenders: an offer linked / unlinked (meta {offer}; a replacement also {replaced: true} with the reason as the
+    // comment), the manager changed by an admin (also on a moved offer: meta {old, new, tender?}), the deadline edited
+    // (meta {old, new}), a file added / deleted (meta {name, size}; an admin's reason on a final tender as the
+    // comment). Reopened (above) marks lost → submitted / cancelled → preparing. Tasks reuse reassigned (meta
+    // {old, new}) and edited (meta {fields}), and log a due change as due_changed (meta {old, new}).
+    case OfferLinked = 'offer_linked';
+    case OfferUnlinked = 'offer_unlinked';
+    case Reassigned = 'reassigned';
+    case DeadlineChanged = 'deadline_changed';
+    case FileAdded = 'file_added';
+    case FileDeleted = 'file_deleted';
+    case DueChanged = 'due_changed';
+
     public function label(): string
     {
         return __("crm.documents.events.{$this->value}");

@@ -12,6 +12,7 @@ use App\Http\Controllers\Crm\PurchaseOrderDocumentController;
 use App\Http\Controllers\Crm\ServiceTicketDocumentController;
 use App\Http\Controllers\Crm\SupplierInvoiceFileController;
 use App\Http\Controllers\Crm\TelegramFileController;
+use App\Http\Controllers\Crm\TenderFileController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PublicOfferController;
 use App\Http\Controllers\Shop\SearchSuggestController;
@@ -497,6 +498,14 @@ Route::prefix('crm')->name('crm.')->group(function () {
         Route::get('investments/files/{attachment}', InvestmentFileController::class)
             ->whereNumber('attachment')
             ->name('investments.files.show');
+
+        /**
+         * S15 tender documents, private disk, always a download; the tender's view policy decides (404 out of scope or
+         * without tenders.view).
+         */
+        Route::get('tenders/{tender}/files/{attachment}', TenderFileController::class)
+            ->whereNumber(['tender', 'attachment'])
+            ->name('tenders.files.show');
 
         /**
          * Client invoices (S11 Part A): client-invoices.view opens them; which ones is ClientInvoice::visibleTo()

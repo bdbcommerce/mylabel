@@ -144,11 +144,12 @@ class CrmAccessTest extends TestCase
     {
         $operator = $this->staff('operator');
 
-        foreach (['orders', 'offers', 'deliveries', 'customers', 'products', 'categories'] as $section) {
+        // S15 (user 2026-11-27 T1/T4): tasks for every staff role; operators get no leads and no tenders.
+        foreach (['orders', 'offers', 'deliveries', 'customers', 'products', 'categories', 'tasks'] as $section) {
             $this->actingAs($operator)->get(route("crm.{$section}"))->assertOk();
         }
 
-        foreach (['users', 'settings', 'leads', 'tasks', 'price-agreements', 'telegram'] as $section) {
+        foreach (['users', 'settings', 'leads', 'tenders', 'price-agreements', 'telegram'] as $section) {
             $this->actingAs($operator)->get(route("crm.{$section}"))->assertForbidden();
         }
     }

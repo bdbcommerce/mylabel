@@ -68,7 +68,14 @@ class OfferPolicy
             return Response::deny(__('crm.offers.errors.expired_on', ['date' => OfferDocument::sentenceDate($offer->valid_until)]));
         }
 
-        return $this->manage($user, $offer, OfferStatus::Sent);
+        $response = $this->manage($user, $offer, OfferStatus::Sent);
+
+        // S15 Q-A: a tender's offer becomes an order only through the tender's Won (or the customer link).
+        if ($response->allowed() && $offer->isLinkedToTender()) {
+            return Response::deny(__('tenders.errors.offer_in_tender'));
+        }
+
+        return $response;
     }
 
     /**

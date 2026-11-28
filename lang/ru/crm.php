@@ -388,6 +388,13 @@ return [
             'returned_to_supplier' => 'Возвращено поставщику',
             'test_decided' => 'Решение по проверке',
             'manual_1c_done' => 'Выполнено в 1С вручную',
+            'offer_linked' => 'Предложение привязано',
+            'offer_unlinked' => 'Предложение отвязано',
+            'reassigned' => 'Ответственный изменён',
+            'deadline_changed' => 'Срок изменён',
+            'file_added' => 'Файл добавлен',
+            'file_deleted' => 'Файл удалён',
+            'due_changed' => 'Срок изменён',
         ],
         'panel' => [
             'label' => 'Реквизиты и действия',

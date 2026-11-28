@@ -66,6 +66,49 @@ return [
         // Service tickets (S14 Q4): these roles see every ticket; anyone else with service-tickets.view (sales managers)
         // sees the tickets of their own clients (manager_id = them) or opened by them.
         'service-tickets' => ['admin', 'operator', 'technical-service', 'finance'],
+        // Tenders (S15 Q2): admin sees all; a sales manager sees the tenders they manage or created.
+        'tenders' => ['admin'],
+    ],
+
+    /*
+    | Tenders (S15, review §1.5 / §1.7).
+    |  - files: documents on the private disk under tenders/{id}/; the MIME type is checked on the server, the
+    |    extension must match the list too; ZIPs are never unpacked.
+    |  - reminder_hours: Telegram to the manager this many hours before the deadline while preparing; only the
+    |    latest threshold that is due is sent (marker column per threshold).
+    |  - due_soon_hours: "Muddati yaqin" chip and the sidebar badge (deadline within this many hours, or passed).
+    */
+    'tenders' => [
+        'files' => [
+            'disk' => 'local',
+            'max_files' => 20,
+            'max_kb' => 20480,
+            'mimes' => [
+                'pdf' => ['application/pdf'],
+                'doc' => ['application/msword', 'application/vnd.ms-office', 'application/CDFV2'],
+                'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
+                'xls' => ['application/vnd.ms-excel', 'application/vnd.ms-office', 'application/CDFV2'],
+                'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip'],
+                'jpg' => ['image/jpeg'],
+                'jpeg' => ['image/jpeg'],
+                'png' => ['image/png'],
+                'zip' => ['application/zip', 'application/x-zip-compressed'],
+            ],
+        ],
+        'reminder_hours' => ['3d' => 72, '1d' => 24, '3h' => 3],
+        'due_soon_hours' => 72,
+    ],
+
+    /*
+    | Tasks (S15 T1–T3, review §3).
+    |  - default_time: the due time when only a date is given (Asia/Tashkent).
+    |  - remind_minutes: the Telegram reminder to the assignee this long before the due.
+    |  - overdue_notice_at: the daily time the overdue notice goes out (once per due).
+    */
+    'tasks' => [
+        'default_time' => '18:00',
+        'remind_minutes' => 60,
+        'overdue_notice_at' => '09:00',
     ],
 
     /*
