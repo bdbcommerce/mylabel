@@ -26,6 +26,7 @@ use App\Models\Company;
 use App\Models\Delivery;
 use App\Models\DeliveryItemSerial;
 use App\Models\DocumentSequence;
+use App\Models\DocumentStatusHistory;
 use App\Models\EDocument;
 use App\Models\Equipment;
 use App\Models\GoodsReceipt;
@@ -79,6 +80,19 @@ class SampleDataSeederTest extends TestCase
         $this->seed([RolePermissionSeeder::class, DevStaffSeeder::class]);
         User::factory()->create()->assignRole('admin');
         $this->seed(SampleDataSeeder::class);
+    }
+
+    /**
+     * QA 2026-11-29: a second db:seed adds no e-documents and no history rows.
+     */
+    public function test_the_e_document_seeder_runs_once(): void
+    {
+        $this->seed(EDocumentSeeder::class);
+        $counts = [EDocument::count(), DocumentStatusHistory::count()];
+
+        $this->seed(EDocumentSeeder::class);
+
+        $this->assertSame($counts, [EDocument::count(), DocumentStatusHistory::count()]);
     }
 
     public function test_the_e_document_demo_data_links_to_seeded_deliveries(): void

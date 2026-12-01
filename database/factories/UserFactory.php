@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\User;
+use Database\Seeders\SeedCredentials;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -28,7 +29,8 @@ class UserFactory extends Factory
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
+            // The seed password (SEED_PASSWORD; "password" in local / testing), as every seeded login (user 2026-11-29).
+            'password' => static::$password ??= Hash::make(SeedCredentials::password()),
             'remember_token' => Str::random(10),
         ];
     }

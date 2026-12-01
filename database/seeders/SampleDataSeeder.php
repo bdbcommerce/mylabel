@@ -1088,7 +1088,7 @@ class SampleDataSeeder extends Seeder
         foreach (self::EXTRA_SALES_MANAGERS as $key => [$email, $name]) {
             $this->salesManagers[$key] = User::firstOrCreate(
                 ['email' => $email],
-                ['name' => $name, 'password' => Hash::make('password'), 'email_verified_at' => now()],
+                ['name' => $name, 'password' => SeedCredentials::hash(), 'email_verified_at' => now()],
             )->syncRoles(['sales-manager']);
         }
 
@@ -1425,7 +1425,8 @@ class SampleDataSeeder extends Seeder
             $this->companyContacts[$key] = [];
         }
 
-        $password = Hash::make('password');
+        // SEED_PASSWORD outside local / testing (user 2026-11-29).
+        $password = SeedCredentials::hash();
 
         foreach (self::CONTACTS as $login => [$name, $role, $memberships]) {
             $user = User::create(['name' => $name, 'email' => "{$login}@example.com", 'password' => $password]);

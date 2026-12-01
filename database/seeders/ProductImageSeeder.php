@@ -10,7 +10,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 
 /**
- * Placeholder product photos for local demo data (2026-10-29; after SampleDataSeeder): two plain PNGs (grey and a
+ * Placeholder product photos for the demo data (2026-10-29; every environment since 2026-11-29; after SampleDataSeeder): two plain PNGs (grey and a
  * MyLabel orange block with a charcoal band) for the first 8 active products, stored through
  * ProductImages like a CRM upload. Needs GD; without it nothing is seeded. A no-op once any photo exists.
  */

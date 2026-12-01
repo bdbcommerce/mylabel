@@ -22,8 +22,16 @@ use Illuminate\Database\Seeder;
  */
 class EDocumentSeeder extends Seeder
 {
+    /** The marker row this seeder always writes last (an unknown buyer): present = already seeded. */
+    public const MARKER_BUYER = '"NOMAʼLUM XARIDOR" MChJ';
+
     public function run(): void
     {
+        // A re-run of db:seed is a no-op here (QA 2026-11-29: each run added documents and history rows).
+        if (EDocument::query()->where('buyer_name', self::MARKER_BUYER)->exists()) {
+            return;
+        }
+
         $history = app(StatusRecorder::class);
         $deliveries = Delivery::query()->with('company')->whereNotNull('external_1c_number')->latest('delivered_at')->limit(10)->get();
 
@@ -63,7 +71,7 @@ class EDocumentSeeder extends Seeder
             $this->seedHistory($history, EDocument::factory()->create(['buyer_tax_id' => $knownClient->tax_id, 'buyer_name' => $knownClient->legal_name, 'company_id' => $knownClient->id, 'number' => 'РТ-009901', 'number_key' => NumberKey::from('РТ-009901')]));
         }
 
-        $this->seedHistory($history, EDocument::factory()->create(['buyer_tax_id' => '309999001', 'buyer_name' => '"NOMAʼLUM XARIDOR" MChJ']));
+        $this->seedHistory($history, EDocument::factory()->create(['buyer_tax_id' => '309999001', 'buyer_name' => self::MARKER_BUYER]));
         $this->seedHistory($history, EDocument::factory()->cancelled()->create());
     }
 
