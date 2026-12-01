@@ -11,11 +11,13 @@
     @php($due = \App\Livewire\Crm\Tasks\Index::dueDisplay($sheet))
     @php($label = \App\Livewire\Crm\Tasks\Index::recordView($sheet, auth()->user()))
     <div class="fixed inset-0 z-[60]" wire:key="task-sheet-{{ $sheet->id }}" data-task-sheet
-         x-data="{ close() { const id = @js((string) $sheet->id); $wire.closeSheet().then(() => [...document.querySelectorAll(`[data-task-link='${id}']`)].find((link) => link.offsetParent !== null)?.focus({ preventScroll: true })); } }"
+         x-data="{ dialogOpen: !! document.querySelector('[data-task-dialog]'), close() { const id = @js((string) $sheet->id); $wire.closeSheet().then(() => [...document.querySelectorAll(`[data-task-link='${id}']`)].find((link) => link.offsetParent !== null)?.focus({ preventScroll: true })); } }"
          x-init="$nextTick(() => $refs.heading.focus({ preventScroll: true }))"
-         x-on:keydown.escape.window="if (! $store.confirm.open && ! document.querySelector('[data-task-dialog]')) { close() }">
+         {{-- QA Major: the edit dialog reports opening / closing (crm-task-dialog), so the trap is reactive and focus comes back here on save and on discard. Esc stops at the sheet (never closes the document drawer behind it). --}}
+         x-on:crm-task-dialog.window="dialogOpen = $event.detail.open; if (! $event.detail.open) { setTimeout(() => $refs.heading?.focus({ preventScroll: true }), 60); }"
+         x-on:keydown.escape.stop="if (! $store.confirm.open && ! dialogOpen) { close() }">
         <div class="absolute inset-0 bg-ink/40" x-on:click="close()" aria-hidden="true"></div>
-        <aside role="dialog" aria-modal="true" aria-labelledby="task-sheet-title" x-trap.inert.noscroll="! $store.confirm.open && ! document.querySelector('[data-task-dialog]')"
+        <aside role="dialog" aria-modal="true" aria-labelledby="task-sheet-title" x-trap.inert.noscroll="! $store.confirm.open && ! dialogOpen"
                class="absolute inset-y-0 right-0 flex w-full flex-col overflow-y-auto overscroll-contain bg-white pt-[env(safe-area-inset-top)] pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:w-[460px] sm:border-l sm:border-line">
             <div class="sticky top-0 z-10 flex items-start gap-2 border-b border-line bg-white px-4 py-3 sm:px-4.5">
                 <div class="min-w-0 flex-1">

@@ -17,7 +17,7 @@
             sr: {{ \Illuminate\Support\Js::from($labels['sr']) }},
             go() {
                 const mode = {{ \Illuminate\Support\Js::from($mode) }};
-                const focusSection = () => setTimeout(() => (document.querySelector('[aria-controls=doc-section-tasks]') ?? document.getElementById('record-tasks-heading'))?.focus(), 120);
+                const focusSection = () => setTimeout(() => (document.querySelector('section.doc-section h2 button[aria-controls=doc-section-tasks]') ?? document.getElementById('record-tasks-heading'))?.focus(), 120);
                 if (mode === 'panel') {
                     const page = document.querySelector('.doc-page');
                     if (page) { Alpine.$data(page).openPanel(); }

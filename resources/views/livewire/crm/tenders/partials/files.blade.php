@@ -33,6 +33,7 @@
              pick(list) {
                  const files = [...list];
                  if (! files.length || this.busy) { return; }
+                 this.clearErrors();
                  const left = Math.max(0, this.max - this.saved());
                  const queue = [];
                  files.forEach((file, index) => {
@@ -69,8 +70,11 @@
                  this.$refs.input && (this.$refs.input.value = '');
              },
              stop() { this.rows.forEach((item) => { if (item.uploading) { item.stopped = true; } }); $wire.$cancelUpload('newFile'); },
+             {{-- QA nit: old error rows go on the next upload or any tender command (tender-files-reset). --}}
+             clearErrors() { this.rows = this.rows.filter((item) => ! item.error); this.summary = ''; },
              dismiss(key) { this.rows = this.rows.filter((item) => item.key !== key); },
          }"
+         x-on:tender-files-reset.window="clearErrors()"
          data-count="{{ $this->files->count() }}">
     <div class="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3.5 sm:px-4.5">
         <h2 id="tender-files-title" class="text-[15px] font-bold">{{ __('tenders_ui.files.title') }}</h2>

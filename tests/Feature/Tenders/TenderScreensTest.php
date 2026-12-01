@@ -400,6 +400,38 @@ class TenderScreensTest extends TestCase
     }
 
     /**
+     * QA Minor: a "new" order made by Won opens in the editor, which shows the Tender row too (link only in scope).
+     */
+    public function test_order_editor_shows_the_tender_row(): void
+    {
+        [$tender] = $this->submittedTender();
+        $order = $this->tenders()->won($tender, $this->salesManager, '2611-0045712');
+
+        Livewire::actingAs($this->salesManager)->test(\App\Livewire\Crm\Orders\Form::class, ['order' => $order])
+            ->assertSee('data-tender-link', false)->assertSee(__('tenders_ui.offer_page.order_portal_ref', ['ref' => '2611-0045712']));
+        Livewire::actingAs($this->operator)->test(\App\Livewire\Crm\Orders\Form::class, ['order' => $order])
+            ->assertSee('data-tender-plain', false)->assertDontSee('data-tender-link', false)->assertDontSee($tender->title);
+    }
+
+    /**
+     * QA: the count chip focuses the section's own toggle (not itself); the task sheet's trap follows the dialog.
+     */
+    public function test_chip_targets_the_section_toggle_and_the_sheet_trap_is_reactive(): void
+    {
+        $chip = file_get_contents(resource_path('views/components/crm/tasks-count.blade.php'));
+        $this->assertStringContainsString('section.doc-section h2 button[aria-controls=doc-section-tasks]', $chip);
+
+        $sheet = file_get_contents(resource_path('views/livewire/crm/tasks/partials/task-sheet.blade.php'));
+        $this->assertStringContainsString('x-trap.inert.noscroll="! $store.confirm.open && ! dialogOpen"', $sheet);
+        $this->assertStringContainsString('x-on:crm-task-dialog.window', $sheet);
+        $this->assertStringContainsString('x-on:keydown.escape.stop', $sheet);
+        $this->assertStringNotContainsString('x-trap.inert.noscroll="! $store.confirm.open && ! document.querySelector', $sheet);
+
+        $dialog = file_get_contents(resource_path('views/livewire/crm/tasks/partials/task-dialog.blade.php'));
+        $this->assertStringContainsString("destroy() { window.dispatchEvent(new CustomEvent('crm-task-dialog', { detail: { open: false } })); }", $dialog);
+    }
+
+    /**
      * Design review M3: the quick view's open-task count is pluralised, never the raw ru plural string.
      */
     public function test_quick_view_task_count_is_pluralised_in_ru(): void

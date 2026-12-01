@@ -141,6 +141,8 @@
                     </div>
 
                     <dl class="grid grid-cols-[minmax(0,auto)_1fr] gap-x-4 gap-y-2 border-t border-line pt-3 text-sm sm:text-[13px]">
+                        {{-- S15 QA: a "new" order made by Won opens here, so the Tender row (and portal ref) is shown in the editor too. --}}
+                        @include('livewire.crm.tenders.partials.document-tender-row', ['info' => $order->offer_id === null ? null : \App\Services\Tenders\TenderView::forDocument($order->offer_id, auth()->user(), forOrder: true)])
                         <dt class="text-ink-soft">{{ __('orders.contract.label') }}</dt>
                         <dd class="break-words" data-detail="contract">{{ $contract?->printedLabel() ?? '—' }}@if ($contract) <span class="block text-[12.5px] text-ink-soft">{{ $contract->typeLabel() }}</span>@endif</dd>
                         <dt class="text-ink-soft">{{ __('crm.documents.manager') }}</dt>

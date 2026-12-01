@@ -57,6 +57,7 @@ class Show extends Component
 
     protected function afterTenderCommand(): void
     {
+        $this->dispatch('tender-files-reset');
         $this->tender = $this->tender->fresh() ?? $this->tender;
         unset($this->offer, $this->order, $this->files);
     }

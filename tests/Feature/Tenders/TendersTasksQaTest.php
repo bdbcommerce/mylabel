@@ -24,6 +24,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\Documents\CustomerAcceptance;
 use App\Services\Documents\OfferWorkflow;
+use App\Services\Documents\OrderWorkflow;
 use App\Services\Documents\TransitionNotAllowed;
 use App\Services\Tasks\TaskRecords;
 use App\Services\Tasks\TaskWorkflow;
@@ -241,7 +242,7 @@ class TendersTasksQaTest extends TestCase
 
         $order = $this->tenders()->won($tender->fresh(), $this->salesManager);
         // The row sits on the order page; a new order opens in its editor, which has no Tender row (reported to pm).
-        app(\App\Services\Documents\OrderWorkflow::class)->accept($order->fresh(), $this->salesManager);
+        app(OrderWorkflow::class)->accept($order->fresh(), $this->salesManager);
 
         foreach ([$this->operator, $this->finance] as $user) {
             $this->actingAs($user)->followingRedirects()->get(route('crm.orders.show', $order))->assertOk()

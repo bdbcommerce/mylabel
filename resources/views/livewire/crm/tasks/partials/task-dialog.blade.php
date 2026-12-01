@@ -20,6 +20,8 @@
     <div class="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4" data-task-dialog
          x-data="{
              typed: false,
+             init() { window.dispatchEvent(new CustomEvent('crm-task-dialog', { detail: { open: true } })); },
+             destroy() { window.dispatchEvent(new CustomEvent('crm-task-dialog', { detail: { open: false } })); },
              close() {
                  if (! this.typed && this.$root.dataset.dirty !== 'true') { $wire.closeTaskDialog(); return; }
                  $store.confirm.ask({ title: {{ \Illuminate\Support\Js::from(__('tasks_ui.dialog.discard_title')) }}, body: {{ \Illuminate\Support\Js::from(__('tasks_ui.dialog.discard_body')) }},
