@@ -53,6 +53,7 @@ return [
             'e-documents' => '{1} :count unmatched e-document|[2,*] :count unmatched e-documents',
             'tenders' => '{1} :count tender due soon or overdue|[2,*] :count tenders due soon or overdue',
             'tasks' => '{1} :count task due today or overdue|[2,*] :count tasks due today or overdue',
+            'kpi' => '{1} :count month to close|[2,*] :count months to close',
         ],
         'groups' => [
             'overview' => 'Overview',
@@ -87,6 +88,7 @@ return [
         'deliveries' => 'Deliveries',
         'tenders' => 'Tenders',
         'tasks' => 'Tasks',
+        'kpi' => 'KPI',
         'payments' => 'Payments',
         'invoices' => 'Client Invoicing',
         'refunds' => 'Refunds',

@@ -654,11 +654,11 @@ class KpiQaTest extends TestCase
         app(KpiMonthClose::class)->close('2026-11', $this->finance);
 
         $export = app(KpiExport::class);
-        $row = collect($export->summary('2026-11', $this->finance))->first(fn (array $row): bool => $row[0] === 'Aziza Karimova');
-        $this->assertSame(['6900000', '6523077', '105,8', '105,8', '1', '3', '33,3', '0,0'], array_map('strval', array_slice($row, 2, 8)));
-        $this->assertSame('89,5', (string) $row[14], '55 / 65 × 105,78 + 0.');
+        $row = collect($export->summary('2026-11', $this->finance))->first(fn (array $row): bool => $row[1] === 'Aziza Karimova');
+        $this->assertSame(['6900000', '6523077', '105,8', '105,8', '1', '3', '33,3', '0,0'], array_map('strval', array_slice($row, 3, 8)));
+        $this->assertSame('89,5', (string) $row[15], '55 / 65 × 105,78 + 0.');
         $company = collect($export->summary('2026-11', $this->finance))->last();
-        $this->assertSame(['6900000', '9000000', '76,7'], array_map('strval', array_slice($company, 2, 3)));
+        $this->assertSame(['6900000', '9000000', '76,7'], array_map('strval', array_slice($company, 16, 3)));
 
         $csv = $export->files('2026-11', $this->finance);
         $this->assertStringContainsString(';6900000;6523077;105,8;105,8;1;3;33,3;0,0;', $csv['summary']);
@@ -712,9 +712,10 @@ class KpiQaTest extends TestCase
 
         $this->travelTo(CarbonImmutable::parse('2026-12-03 10:00', config('app.timezone')));
         app(KpiMonthClose::class)->close('2026-11', $this->finance);
-        $row = collect(app(KpiExport::class)->summary('2026-11', $this->finance))->first(fn (array $row): bool => $row[0] === $this->technician->name);
-        // Columns: person, role, then fact / plan / achievement / score per code (sales, new clients, service).
-        $this->assertNull($row[13], 'The service revenue score cell stays empty.');
+        $row = collect(app(KpiExport::class)->summary('2026-11', $this->finance))->first(fn (array $row): bool => $row[1] === $this->technician->name);
+        // Columns: month, person, role, then fact / plan / achievement / score per code (sales, new clients, service).
+        $this->assertNull($row[14], 'The service revenue score cell stays empty.');
+        $this->assertSame(__('kpi.export.status_no_total'), $row[19]);
     }
 
     /**

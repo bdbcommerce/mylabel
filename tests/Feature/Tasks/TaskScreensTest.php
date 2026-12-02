@@ -48,7 +48,7 @@ class TaskScreensTest extends TestCase
             $this->actingAs($user)->get(route('crm.tasks'))->assertOk()->assertSee(__('tasks_ui.new'));
         }
 
-        $this->assertSame(['dashboard', 'tasks'], config('crm.groups.overview'));
+        $this->assertSame(['dashboard', 'tasks', 'kpi'], config('crm.groups.overview'));
         $this->assertNotContains('tasks', config('crm.groups.operations'));
         $this->actingAs($this->courier)->get(route('crm.tasks'))->assertSee('data-courier-tasks-nav', false);
 

@@ -90,6 +90,9 @@ return [
             'sales-manager' => ['sales_revenue' => 55, 'new_paying_clients' => 10],
         ],
         'start_month_setting' => 'kpi.start_month',
+        // Month close (design review m1): the 1C payments import (every 30 min) counts as stuck after this many hours
+        // without a successful run.
+        'import_stale_hours' => 3,
     ],
 
     /*
@@ -187,8 +190,8 @@ return [
     ],
 
     'groups' => [
-        // S15 D2: Tasks under the dashboard (personal work for every staff role).
-        'overview' => ['dashboard', 'tasks'],
+        // S15 D2: Tasks under the dashboard (personal work for every staff role). S15a K1: KPI third.
+        'overview' => ['dashboard', 'tasks', 'kpi'],
         'leads' => ['leads'],
         'catalog' => ['categories', 'products', 'brands', 'price-types'],
         'sales' => ['customers', 'registrations', 'price-agreements', 'offers', 'orders', 'deliveries', 'tenders'],
@@ -238,6 +241,9 @@ return [
         // App\Livewire\Crm\Tasks\{Index,RecordTasks} (every staff role; assignee or author, admin all).
         'tenders' => ['icon' => 'tenders', 'ability' => 'tenders.view'],
         'tasks' => ['icon' => 'tasks', 'ability' => 'tasks.view'],
+        // S15a Part B: App\Livewire\Crm\Kpi\{Mine,Team,Person,Plans,Close,Export} (every staff role reads its own; admin +
+        // finance everyone's; the sidebar link lands per K5, KpiScreens::landingRoute()).
+        'kpi' => ['icon' => 'kpi', 'ability' => 'kpi.view'],
         // S11 Part B: App\Livewire\Crm\Payments\{Index,Show} (admin, finance); from 1C only.
         'payments' => ['icon' => 'payments', 'ability' => 'payments.view'],
         // S11 Part A: App\Livewire\Crm\Invoices\{Index,Show}; creating / issuing / cancelling needs client-invoices.manage.

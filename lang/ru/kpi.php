@@ -58,6 +58,13 @@ return [
         'export_open_month' => 'Выгрузить можно только закрытый месяц (:period открыт).',
     ],
     'export' => [
+        'month' => 'Месяц',
+        'status' => 'Статус',
+        'status_scored' => 'Балл рассчитан',
+        'status_no_plan' => 'Нет плана',
+        'status_no_total' => 'Без итогового балла',
+        'status_info_only' => 'Только для информации',
+        'status_company_only' => 'Только итог компании',
         'person' => 'Сотрудник',
         'role' => 'Роль',
         'fact' => 'факт',

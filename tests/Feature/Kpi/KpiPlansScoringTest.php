@@ -230,13 +230,16 @@ class KpiPlansScoringTest extends TestCase
         app(KpiMonthClose::class)->close('2026-12', $this->finance);
 
         $summary = $export->summary('2026-12', $this->finance);
-        $this->assertSame(__('kpi.export.person'), $summary[0][0]);
-        $this->assertCount(15, $summary[0]);
-        $row = collect($summary)->first(fn (array $row): bool => $row[0] === 'Aziza Karimova');
-        $this->assertSame(['6900000', '6000000', '115,0', '115,0'], array_slice($row, 2, 4), 'Whole money, one decimal with a comma.');
-        $this->assertSame('112,7', $row[14]);
-        $this->assertSame(['1', '1', '100,0', '100,0'], array_slice($row, 6, 4));
-        $this->assertSame(__('crm.roles.sales-manager'), $row[1]);
+        $this->assertSame([__('kpi.export.month'), __('kpi.export.person')], array_slice($summary[0], 0, 2));
+        $this->assertCount(20, $summary[0]);
+        $this->assertSame(__('kpi.export.status'), $summary[0][19]);
+        $row = collect($summary)->first(fn (array $row): bool => $row[1] === 'Aziza Karimova');
+        $this->assertSame('2026-12', $row[0]);
+        $this->assertSame(['6900000', '6000000', '115,0', '115,0'], array_slice($row, 3, 4), 'Whole money, one decimal with a comma.');
+        $this->assertSame('112,7', $row[15]);
+        $this->assertSame(['1', '1', '100,0', '100,0'], array_slice($row, 7, 4));
+        $this->assertSame(__('crm.roles.sales-manager'), $row[2]);
+        $this->assertSame(__('kpi.export.status_scored'), $row[19]);
 
         $ledger = $export->ledger('2026-12', $this->finance);
         $this->assertCount(2, $ledger);
@@ -245,7 +248,7 @@ class KpiPlansScoringTest extends TestCase
         $this->assertNotNull($ledger[1][18], 'The paying invoice number.');
 
         $files = $export->files('2026-12', $this->admin);
-        $this->assertStringStartsWith("\u{FEFF}".__('kpi.export.person').';'.__('kpi.export.role').';', $files['summary'], 'Semicolon separated (K18).');
+        $this->assertStringStartsWith("\u{FEFF}".__('kpi.export.month').';'.__('kpi.export.person').';'.__('kpi.export.role').';', $files['summary'], 'Semicolon separated (K18).');
         $this->assertStringContainsString("\r\n", $files['ledger']);
         $this->assertStringContainsString('Aziza Karimova', $files['ledger']);
         $this->assertSame(['summary', 'ledger'], KpiExportLog::query()->orderBy('id')->pluck('file')->all());

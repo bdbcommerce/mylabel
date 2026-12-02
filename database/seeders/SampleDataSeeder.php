@@ -148,6 +148,7 @@ use Database\Factories\OfferTemplateFactory;
 use Database\Factories\RefundFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -2104,7 +2105,8 @@ class SampleDataSeeder extends Seeder
                 'scheduled_at' => $type === ServiceTicketType::OnSite ? now()->subDays(3)->setTime(10, 0) : null,
                 'site_address_id' => $siteAddress?->id,
                 'site_address_text' => $siteAddress?->address,
-                'completed_at' => $isClosed ? now()->subDays(1) : null,
+                // S15a QA nit: every ticket that reached ready has its completion time (a ready one too).
+                'completed_at' => in_array(ServiceTicketStatus::Ready, $statuses, true) ? now()->subDays(1) : null,
                 'handed_over_at' => $isClosed && $type === ServiceTicketType::Repair ? now()->subHours(20) : null,
                 'handed_over_to' => $isClosed && $type === ServiceTicketType::Repair ? $contact?->name : null,
                 'handed_over_by' => $isClosed && $type === ServiceTicketType::Repair ? $this->staff['operator']->id : null,
@@ -2151,10 +2153,10 @@ class SampleDataSeeder extends Seeder
 
             $this->recordHistory($ticket, $statuses, $technician, now()->subDays(5));
 
-            // S15a: the visit's "work done" row is the completion the KPI ticket mix counts, so it matches completed_at
-            // (and the close row closed_at); both stay after the earlier steps.
-            if ($key === 'on_site') {
-                foreach ([ServiceTicketStatus::Ready->value => $ticket->completed_at, ServiceTicketStatus::Closed->value => $ticket->closed_at] as $status => $at) {
+            // S15a: the "work done" row is the completion the KPI ticket mix counts, so it matches completed_at (and the
+            // close row closed_at) on every ticket that got there; both stay after the earlier steps (QA nit: SRV-…01 / 09).
+            foreach ([ServiceTicketStatus::Ready->value => $ticket->completed_at, ServiceTicketStatus::Closed->value => $ticket->closed_at] as $status => $at) {
+                if ($at !== null) {
                     $ticket->statusHistory()->where('to_status', $status)->update(['created_at' => $at]);
                 }
             }
@@ -2322,7 +2324,10 @@ class SampleDataSeeder extends Seeder
         app(KpiReconciler::class)->dirty();
 
         $plans = app(KpiPlans::class);
-        $reason = 'Demo reja (boshlangʻich)';
+        // QA 2026-12-02: plans are entered before either month starts (no reason needed, nothing shows as "changed
+        // after the month started"), the way an admin sets them ahead; the clock goes back to where it was after.
+        $reason = null;
+        $clock = Carbon::getTestNow();
         // This month: sm1 above plan, sm2 below 70 % (from the real facts), sm3 a round plan.
         $facts = collect(app(KpiScoring::class)->compute($current)['people'])->keyBy('user_id');
         $factOf = fn (User $manager): float => (float) ($facts->get($manager->id)['kpis']['sales_revenue']['fact'] ?? 0);
@@ -2332,18 +2337,24 @@ class SampleDataSeeder extends Seeder
             'sm3' => 40_000_000,
         ];
 
-        foreach ([$previous, $current] as $period) {
-            foreach ($this->salesManagers as $key => $manager) {
-                $target = $period === $current ? $targets[$key] : 50_000_000;
-                $plans->set($this->admin, $manager, KpiCode::SalesRevenue, $period, $target, $reason);
-                $plans->set($this->admin, $manager, KpiCode::NewPayingClients, $period, 2, $reason);
-            }
+        Carbon::setTestNow(KpiPeriods::start($previous)->subDay()->setTime(10, 0));
 
-            foreach (User::role('technical-service')->get() as $technician) {
-                $plans->set($this->admin, $technician, KpiCode::ServiceRevenue, $period, 5_000_000, $reason);
-            }
+        try {
+            foreach ([$previous, $current] as $period) {
+                foreach ($this->salesManagers as $key => $manager) {
+                    $target = $period === $current ? $targets[$key] : 50_000_000;
+                    $plans->set($this->admin, $manager, KpiCode::SalesRevenue, $period, $target, $reason);
+                    $plans->set($this->admin, $manager, KpiCode::NewPayingClients, $period, 2, $reason);
+                }
 
-            $plans->set($this->admin, null, KpiCode::CompanyRevenue, $period, 200_000_000, $reason);
+                foreach (User::role('technical-service')->get() as $technician) {
+                    $plans->set($this->admin, $technician, KpiCode::ServiceRevenue, $period, 5_000_000, $reason);
+                }
+
+                $plans->set($this->admin, null, KpiCode::CompanyRevenue, $period, 200_000_000, $reason);
+            }
+        } finally {
+            Carbon::setTestNow($clock);
         }
 
         app(KpiMonthClose::class)->close($previous, $this->staff['finance']);

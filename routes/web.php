@@ -5,6 +5,7 @@ use App\Http\Controllers\Crm\DeliveryPhotoController;
 use App\Http\Controllers\Crm\DevRoleSwitchController;
 use App\Http\Controllers\Crm\InvestmentFileController;
 use App\Http\Controllers\Crm\InvoiceDocumentController;
+use App\Http\Controllers\Crm\KpiExportController;
 use App\Http\Controllers\Crm\LogoutController;
 use App\Http\Controllers\Crm\OfferDocumentController;
 use App\Http\Controllers\Crm\OrderDocumentController;
@@ -41,6 +42,12 @@ use App\Livewire\Crm\Investments\Settlement as InvestmentSettlementPage;
 use App\Livewire\Crm\Investments\Show as InvestmentShow;
 use App\Livewire\Crm\Invoices\Index as InvoicesIndex;
 use App\Livewire\Crm\Invoices\Show as InvoiceShow;
+use App\Livewire\Crm\Kpi\Close as KpiClose;
+use App\Livewire\Crm\Kpi\Export as KpiExportPage;
+use App\Livewire\Crm\Kpi\Mine as KpiMine;
+use App\Livewire\Crm\Kpi\Person as KpiPerson;
+use App\Livewire\Crm\Kpi\Plans as KpiPlans;
+use App\Livewire\Crm\Kpi\Team as KpiTeam;
 use App\Livewire\Crm\Leads\Index as LeadsIndex;
 use App\Livewire\Crm\Leads\Show as LeadShow;
 use App\Livewire\Crm\Offers\Create as OfferCreate;
@@ -407,6 +414,22 @@ Route::prefix('crm')->name('crm.')->group(function () {
          * opens the detail sheet (404 for anyone else).
          */
         Route::livewire('tasks', TasksIndex::class)->middleware('can:tasks.view')->name('tasks');
+
+        /**
+         * Employee KPI (S15a Part B, spec §1–§2): My KPI for every staff role (kpi.view); Team, drill-down and Plans for
+         * admin + finance; Month close and Export for kpi.close. Each component re-checks its rule (403).
+         */
+        Route::middleware('can:kpi.view')->group(function () {
+            Route::livewire('kpi', KpiMine::class)->name('kpi');
+            Route::livewire('kpi/team', KpiTeam::class)->name('kpi.team');
+            Route::livewire('kpi/team/unassigned', KpiPerson::class)->name('kpi.unassigned');
+            Route::livewire('kpi/team/{user}', KpiPerson::class)->whereNumber('user')->name('kpi.person');
+            Route::livewire('kpi/plans', KpiPlans::class)->name('kpi.plans');
+            Route::livewire('kpi/close', KpiClose::class)->name('kpi.close');
+            Route::livewire('kpi/export', KpiExportPage::class)->name('kpi.export');
+            Route::get('kpi/export/{month}/{file}', KpiExportController::class)
+                ->where('month', '\d{4}-(0[1-9]|1[0-2])')->whereIn('file', ['summary', 'entries'])->name('kpi.export.download');
+        });
 
         /**
          * Telegram conversations, read-only (user, 2026-10-21): main account (Business) and assistant bot chats.

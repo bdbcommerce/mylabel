@@ -58,6 +58,13 @@ return [
         'export_open_month' => 'Only a closed month can be exported (:period is open).',
     ],
     'export' => [
+        'month' => 'Month',
+        'status' => 'Status',
+        'status_scored' => 'Scored',
+        'status_no_plan' => 'No plan',
+        'status_no_total' => 'No total score',
+        'status_info_only' => 'Information only',
+        'status_company_only' => 'Company total only',
         'person' => 'Employee',
         'role' => 'Role',
         'fact' => 'fact',

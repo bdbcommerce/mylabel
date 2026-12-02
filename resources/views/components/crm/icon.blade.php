@@ -211,6 +211,9 @@
         @case('warn')
             <path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>
             @break
+        @case('kpi')
+            <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l5-5M17 7h3M17 7V4"/>
+            @break
         @case('trend')
             <path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>
             @break

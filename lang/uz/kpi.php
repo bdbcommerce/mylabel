@@ -58,6 +58,13 @@ return [
         'export_open_month' => 'Faqat yopilgan oyni yuklab olish mumkin (:period ochiq).',
     ],
     'export' => [
+        'month' => 'Oy',
+        'status' => 'Holat',
+        'status_scored' => 'Ball hisoblangan',
+        'status_no_plan' => 'Reja yoʻq',
+        'status_no_total' => 'Umumiy ball yoʻq',
+        'status_info_only' => 'Faqat maʼlumot uchun',
+        'status_company_only' => 'Faqat kompaniya jami',
         'person' => 'Xodim',
         'role' => 'Rol',
         'fact' => 'fakt',

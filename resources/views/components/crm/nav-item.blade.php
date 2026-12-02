@@ -1,4 +1,4 @@
-@props(['section', 'definition', 'badge' => null, 'warn' => false, 'parts' => null])
+@props(['section', 'definition', 'badge' => null, 'warn' => false, 'parts' => null, 'href' => null])
 
 @php($isSoon = $definition['soon'] ?? false)
 @php($routeName = $definition['route'] ?? "crm.{$section}")
@@ -12,7 +12,7 @@
         <span class="ml-auto rounded-full bg-muted-bg px-1.5 py-px text-[10px] font-bold tracking-wide text-muted-fg uppercase">{{ __('crm.nav.soon') }}</span>
     </div>
 @else
-    <a href="{{ route($routeName) }}"
+    <a href="{{ $href ?? route($routeName) }}"
        @class([
            'flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 py-2 text-[15px] min-[901px]:min-h-0 min-[901px]:text-sm',
            'bg-primary-light font-semibold text-primary-dark' => $isActive,

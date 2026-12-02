@@ -53,6 +53,7 @@ return [
             'e-documents' => ':count ta bogʻlanmagan e-hujjat',
             'tenders' => ':count ta tender muddati yaqin yoki oʻtgan',
             'tasks' => ':count ta vazifa bugun yoki muddati oʻtgan',
+            'kpi' => ':count ta oy yopilishi kerak',
         ],
         'groups' => [
             'overview' => 'Umumiy',
@@ -87,6 +88,7 @@ return [
         'deliveries' => 'Yetkazib berish',
         'tenders' => 'Tenderlar',
         'tasks' => 'Vazifalar',
+        'kpi' => 'KPI',
         'payments' => 'Toʻlovlar',
         'invoices' => 'Mijozlarga hisob-fakturalar',
         'refunds' => 'Qaytarishlar',

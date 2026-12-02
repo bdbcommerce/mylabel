@@ -35,6 +35,7 @@ use App\Models\GoodsReceiptItem;
 use App\Models\KpiEntry;
 use App\Models\KpiMonth;
 use App\Models\KpiPlan;
+use App\Models\KpiPlanChange;
 use App\Models\KpiSource;
 use App\Models\Lead;
 use App\Models\Offer;
@@ -90,6 +91,27 @@ class SampleDataSeederTest extends TestCase
     }
 
     /**
+     * S15a QA nits: every demo ticket that reached ready has completed_at, and its → ready / → closed history rows are
+     * exactly completed_at / closed_at (never earlier).
+     */
+    public function test_demo_service_tickets_have_completion_times_matching_their_history(): void
+    {
+        $tickets = ServiceTicket::query()->whereIn('status', [ServiceTicketStatus::Ready, ServiceTicketStatus::Closed])->get();
+        $this->assertNotEmpty($tickets);
+
+        foreach ($tickets as $ticket) {
+            $this->assertNotNull($ticket->completed_at, $ticket->number);
+            $ready = $ticket->statusHistory()->where('to_status', ServiceTicketStatus::Ready->value)->latest('id')->first();
+            $this->assertTrue($ready->created_at->equalTo($ticket->completed_at), $ticket->number.' → ready');
+
+            if ($ticket->status === ServiceTicketStatus::Closed) {
+                $closed = $ticket->statusHistory()->where('to_status', ServiceTicketStatus::Closed->value)->latest('id')->first();
+                $this->assertTrue($closed->created_at->equalTo($ticket->closed_at), $ticket->number.' → closed');
+            }
+        }
+    }
+
+    /**
      * S15a: the demo KPI data comes from the real evaluator (backfill), with plans and last month closed; a second run
      * of the seeder (skipped) and of the backfill change nothing.
      */
@@ -99,6 +121,9 @@ class SampleDataSeederTest extends TestCase
         $entries = KpiEntry::count();
 
         $this->assertGreaterThan(0, $entries);
+        // QA 2026-12-02: demo plans are entered before their months start, so none shows as changed after the start.
+        $this->assertSame(0, KpiPlanChange::query()->where('after_start', true)->count());
+        $this->assertGreaterThan(0, KpiPlan::count());
         $this->assertSame($previous, KpiPeriods::startMonth());
         $this->assertTrue(KpiMonth::query()->where('period', $previous)->sole()->isClosed());
         $this->assertEquals(KpiSource::query()->sum('counted_amount'), KpiEntry::query()->sum('amount'), 'The ledger sums to what is counted.');

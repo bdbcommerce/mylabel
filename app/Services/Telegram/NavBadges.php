@@ -17,6 +17,7 @@ use App\Services\Documents\InvoiceBilling;
 use App\Services\Documents\PurchaseOrderWorkflow;
 use App\Services\Documents\SupplierInvoiceQueues;
 use App\Services\Investments\InvestmentQueues;
+use App\Services\Kpi\KpiMonthClose;
 use App\Services\Leads\LeadQuery;
 use App\Services\ServiceTickets\PartsWanted;
 use App\Services\ServiceTickets\ServiceQueues;
@@ -156,6 +157,13 @@ class NavBadges
                     'inactive' => TaskQueues::assigneeInactive(Task::query())->count(),
                 ]);
             }
+        }
+
+        // S15a K2: ended KPI months waiting for a close (kpi.close only); amber once one is past working day 5.
+        if ($user->can('kpi.close')) {
+            $months = app(KpiMonthClose::class)->pending($user);
+            $badges['kpi'] = $months['count'];
+            $badges['kpi:warn'] = (int) $months['late'];
         }
 
         return array_filter($badges);

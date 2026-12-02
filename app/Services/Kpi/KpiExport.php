@@ -30,6 +30,11 @@ class KpiExport
     public function __construct(private KpiScoring $scoring) {}
 
     /**
+     * One row per person (design review m2): Month, person, role, then fact / plan / achievement / score per KPI code
+     * (a score only where the KPI is scored: technicians and fact-only people leave it empty, K16), the total score,
+     * the company block (fact / plan / achievement, filled only on the "Menejersiz" and "Kompaniya" rows) and a Status
+     * column telling payroll how to read the row. Empty cells stay empty, never 0.
+     *
      * @return list<list<string|int|float|null>> header first
      *
      * @throws TransitionNotAllowed
@@ -38,7 +43,7 @@ class KpiExport
     {
         $month = $this->closedMonth($period, $viewer);
         $report = $this->scoring->report($month->period);
-        $header = [__('kpi.export.person'), __('kpi.export.role')];
+        $header = [__('kpi.export.month'), __('kpi.export.person'), __('kpi.export.role')];
 
         foreach (self::SUMMARY_CODES as $code) {
             foreach (['fact', 'plan', 'achievement', 'score'] as $column) {
@@ -47,23 +52,39 @@ class KpiExport
         }
 
         $header[] = __('kpi.export.total');
+
+        foreach (['fact', 'plan', 'achievement'] as $column) {
+            $header[] = __('kpi.code.company_revenue').' — '.__("kpi.export.{$column}");
+        }
+
+        $header[] = __('kpi.export.status');
         $rows = [$header];
+        $empty = fn (int $count): array => array_fill(0, $count, null);
+        $codeCells = count(self::SUMMARY_CODES) * 4;
 
         foreach ($report['people'] as $person) {
-            $row = [$person['name'], implode(', ', array_map(fn (string $role): string => __("crm.roles.{$role}"), $person['roles']))];
+            $row = [$month->period, $person['name'], implode(', ', array_map(fn (string $role): string => __("crm.roles.{$role}"), $person['roles']))];
+            $scored = false;
 
             foreach (self::SUMMARY_CODES as $code) {
                 $kpi = $person['kpis'][$code->value] ?? null;
-                array_push($row, self::whole($kpi['fact'] ?? null), self::whole($kpi['plan'] ?? null), self::percent($kpi['achievement'] ?? null), self::percent($kpi['score'] ?? null));
+                $isScored = ($kpi['mode'] ?? null) === 'scored';
+                $scored = $scored || $isScored;
+                array_push($row, self::whole($kpi['fact'] ?? null), self::whole($kpi['plan'] ?? null), self::percent($kpi['achievement'] ?? null), $isScored ? self::percent($kpi['score'] ?? null) : null);
             }
 
             $row[] = self::percent($person['total']);
-            $rows[] = $row;
+            $status = match (true) {
+                $scored && $person['total'] !== null => 'scored',
+                $scored => 'no_plan',
+                default => 'no_total',
+            };
+            $rows[] = [...$row, ...$empty(3), __("kpi.export.status_{$status}")];
         }
 
         $company = $report['company'];
-        $rows[] = [__('kpi.export.unassigned'), '', self::whole($company['unassigned']), ...array_fill(0, count(self::SUMMARY_CODES) * 4 - 1, null), null];
-        $rows[] = [__('kpi.code.company_revenue'), '', self::whole($company['fact']), self::whole($company['plan']), self::percent($company['achievement']), ...array_fill(0, count(self::SUMMARY_CODES) * 4 - 3, null), null];
+        $rows[] = [$month->period, __('kpi.export.unassigned'), '', ...$empty($codeCells + 1), self::whole($company['unassigned']), null, null, __('kpi.export.status_company_only')];
+        $rows[] = [$month->period, __('kpi.code.company_revenue'), '', ...$empty($codeCells + 1), self::whole($company['fact']), self::whole($company['plan']), self::percent($company['achievement']), __('kpi.export.status_info_only')];
 
         return $rows;
     }
@@ -150,6 +171,19 @@ class KpiExport
         }
 
         return $files;
+    }
+
+    /**
+     * One sheet (summary | entries) as CSV for a download, logged as one export row (spec §9, screen 7).
+     *
+     * @throws TransitionNotAllowed
+     */
+    public function download(string $period, string $file, User $viewer): string
+    {
+        $csv = self::csv($file === 'summary' ? $this->summary($period, $viewer) : $this->ledger($period, $viewer));
+        KpiExportLog::query()->create(['period' => $period, 'file' => $file === 'summary' ? 'summary' : 'ledger', 'format' => 'csv', 'user_id' => $viewer->id]);
+
+        return $csv;
     }
 
     /**

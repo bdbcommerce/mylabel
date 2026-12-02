@@ -194,7 +194,7 @@ class KpiMonthClose
                 ->values()->all(),
             'payments_import' => [
                 'last_success_at' => $lastImport !== null ? (string) $lastImport : null,
-                'stale' => $lastImport === null || now()->diffInHours($lastImport, true) > 24,
+                'stale' => $lastImport === null || now()->diffInHours($lastImport, true) > (float) config('crm.kpi.import_stale_hours', 3),
             ],
         ];
     }

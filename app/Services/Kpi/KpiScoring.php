@@ -202,6 +202,9 @@ class KpiScoring
                 'sales' => (float) collect($facts)->sum(fn (array $codes): float => (float) ($codes[KpiCode::SalesRevenue->value] ?? 0)),
                 'service' => (float) collect($facts)->sum(fn (array $codes): float => (float) ($codes[KpiCode::ServiceRevenue->value] ?? 0)),
                 'unassigned' => (float) collect($facts[0] ?? [])->sum(),
+                // The company split (spec screen 4): unassigned sales / service rows, so assigned = code total − these.
+                'unassigned_sales' => (float) ($facts[0][KpiCode::SalesRevenue->value] ?? 0),
+                'unassigned_service' => (float) ($facts[0][KpiCode::ServiceRevenue->value] ?? 0),
                 'plan' => $companyPlan,
                 'achievement' => self::achievement($companyFact, $companyPlan),
                 'mode' => 'info',

@@ -103,7 +103,7 @@
                         </button>
                         <div id="nav-group-{{ $group }}" x-show="open" x-collapse.duration.150ms>
                             @foreach ($visibleSections as $section)
-                                <x-crm.nav-item :section="$section" :definition="config('crm.sections.'.$section)" :badge="$navBadges[$section] ?? null" :warn="(bool) ($navBadges[$section.':warn'] ?? false)" :parts="$navBadges[$section.':parts'] ?? null" />
+                                <x-crm.nav-item :section="$section" :definition="config('crm.sections.'.$section)" :badge="$navBadges[$section] ?? null" :warn="(bool) ($navBadges[$section.':warn'] ?? false)" :parts="$navBadges[$section.':parts'] ?? null" :href="$section === 'kpi' ? \App\Services\Kpi\KpiScreens::landingUrl($staff) : null" />
                             @endforeach
                         </div>
                     </div>
