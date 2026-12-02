@@ -3,12 +3,14 @@
 namespace App\Services\Documents;
 
 use App\Enums\DeliveryStatus;
+use App\Enums\KpiTrigger;
 use App\Enums\OrderStatus;
 use App\Enums\ReservationStatus;
 use App\Enums\SyncState;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\StockReservation;
+use App\Services\Kpi\KpiDirty;
 
 /**
  * The automatic accepted → delivered step of an order (S10 F2), run at the end of the transaction that completes a
@@ -61,6 +63,8 @@ class OrderFulfilment
             'auto' => true,
             'released' => $released ?: null,
         ]));
+        // S15a (review §2.2 #9): Reduce / Close remaining may turn an order whose invoices are all paid delivered.
+        app(KpiDirty::class)->order($locked, null, KpiTrigger::OrderDelivered);
 
         return true;
     }

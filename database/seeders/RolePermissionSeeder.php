@@ -81,6 +81,9 @@ class RolePermissionSeeder extends Seeder
         // S13b (user 2026-11-22, review §3): e-documents read from Didox / Hippo / Soliq. view = the e-documents list
         // and the totals / amount note; manage = link / unlink by hand and "Check now". Admin and finance.
         'e-documents' => ['view', 'manage'],
+        // S15a (user 2026-12-02): employee KPI. view = every staff role (own figures; admin + finance see everyone,
+        // crm.document_visibility.kpi); manage = plans (admin); close = month close + export (finance, admin).
+        'kpi' => ['view', 'manage', 'close'],
     ];
 
     /**
@@ -126,6 +129,7 @@ class RolePermissionSeeder extends Seeder
             'tasks.view', 'tasks.manage',
             'registrations.view', 'registrations.approve',
             'telegram-conversations.view',
+            'kpi.view',
         ],
         'operator' => [
             'crm.access',
@@ -144,6 +148,7 @@ class RolePermissionSeeder extends Seeder
             'service-tickets.view', 'service-tickets.manage',
             'equipment.view',
             'tasks.view', 'tasks.manage',
+            'kpi.view',
         ],
         'finance' => [
             'crm.access',
@@ -162,11 +167,13 @@ class RolePermissionSeeder extends Seeder
             'investments.view', 'investments.manage',
             'e-documents.view', 'e-documents.manage',
             'tasks.view', 'tasks.manage',
+            'kpi.view', 'kpi.close',
         ],
         'delivery' => [
             'crm.access',
             'deliveries.view', 'deliveries.update-status',
             'tasks.view', 'tasks.manage',
+            'kpi.view',
         ],
         'technical-service' => [
             'crm.access',
@@ -180,6 +187,7 @@ class RolePermissionSeeder extends Seeder
             'service-tickets.view', 'service-tickets.manage', 'service-tickets.assign',
             'equipment.view', 'equipment.manage',
             'tasks.view', 'tasks.manage',
+            'kpi.view',
         ],
         'purchase-manager' => [
             'crm.access',
@@ -193,6 +201,7 @@ class RolePermissionSeeder extends Seeder
             // S14 review default 8: read-only on the equipment register (receipts create units via goods-receipts.manage).
             'equipment.view',
             'tasks.view', 'tasks.manage',
+            'kpi.view',
         ],
         'customer' => [],
         'supplier' => [],

@@ -27,6 +27,7 @@ use App\Enums\GoodsReceiptStatus;
 use App\Enums\IntegrationDirection;
 use App\Enums\IntegrationLogStatus;
 use App\Enums\IntegrationSystem;
+use App\Enums\KpiCode;
 use App\Enums\LabelMaterial;
 use App\Enums\LeadKind;
 use App\Enums\LeadSource;
@@ -116,14 +117,22 @@ use App\Models\Tender;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\Documents\ContractNumberFormat;
+use App\Services\Documents\DeliveryWorkflow;
 use App\Services\Documents\DocumentTotals;
 use App\Services\Documents\InvoiceBilling;
 use App\Services\Documents\InvoiceWorkflow;
 use App\Services\Documents\OfferPublicLink;
 use App\Services\Documents\OfferWorkflow;
+use App\Services\Documents\OrderWorkflow;
 use App\Services\Documents\ReceiptExpenseAllocator;
 use App\Services\Documents\SalesContracts;
 use App\Services\Documents\StatusRecorder;
+use App\Services\Documents\TransitionNotAllowed;
+use App\Services\Kpi\KpiMonthClose;
+use App\Services\Kpi\KpiPeriods;
+use App\Services\Kpi\KpiPlans;
+use App\Services\Kpi\KpiReconciler;
+use App\Services\Kpi\KpiScoring;
 use App\Services\Payments\CreditPosition;
 use App\Services\Payments\PaymentAllocations;
 use App\Services\Pricing\SaasCalculator;
@@ -1072,6 +1081,7 @@ class SampleDataSeeder extends Seeder
             $this->seedSalesContracts();
             // After numbering and contracts: invoices go through InvoiceWorkflow, which snapshots both.
             $this->seedInvoicesAndPayments();
+            $this->seedKpi();
             $this->seedTasks();
             $this->seedTelegram();
             $this->seedIntegration();
@@ -2020,7 +2030,7 @@ class SampleDataSeeder extends Seeder
                     ['ML-PR-ZD421', 1, null, ['kind' => ServiceItemKind::Part]],
                     ['SRV-LABOUR', 1, null, ['kind' => ServiceItemKind::Labour]],
                 ]],
-            'on_site' => [ServiceTicketType::OnSite, 'tos', null, ServiceBilling::Paid, [ServiceTicketStatus::New, ServiceTicketStatus::InProgress, ServiceTicketStatus::Closed], ServiceResolution::Repaired,
+            'on_site' => [ServiceTicketType::OnSite, 'tos', null, ServiceBilling::Paid, [ServiceTicketStatus::New, ServiceTicketStatus::InProgress, ServiceTicketStatus::Ready, ServiceTicketStatus::Closed], ServiceResolution::Repaired,
                 'Yangi etiketka printerlari va TSD ni tarmoqqa va 1C ga ulash', null, [
                     ['SRV-VISIT', 1, null, ['kind' => ServiceItemKind::Labour]],
                     ['SRV-LABOUR', 2, null, ['kind' => ServiceItemKind::Labour]],
@@ -2140,6 +2150,15 @@ class SampleDataSeeder extends Seeder
             }
 
             $this->recordHistory($ticket, $statuses, $technician, now()->subDays(5));
+
+            // S15a: the visit's "work done" row is the completion the KPI ticket mix counts, so it matches completed_at
+            // (and the close row closed_at); both stay after the earlier steps.
+            if ($key === 'on_site') {
+                foreach ([ServiceTicketStatus::Ready->value => $ticket->completed_at, ServiceTicketStatus::Closed->value => $ticket->closed_at] as $status => $at) {
+                    $ticket->statusHistory()->where('to_status', $status)->update(['created_at' => $at]);
+                }
+            }
+
             $this->serviceTickets[$key] = $ticket;
         }
 
@@ -2281,6 +2300,151 @@ class SampleDataSeeder extends Seeder
 
         $this->seedRefunds($this->companies['sam'], $overpaid);
         $this->seedCreditBlockStates();
+    }
+
+    /**
+     * S15a employee KPI, through the real code: the KPI start month = last month, the go-live backfill
+     * (KpiReconciler::all(), the same evaluator as live payments) over the paid orders and ticket invoices above,
+     * demo plans for last and this month (sales managers, technicians, the company row), and last month closed by
+     * finance (frozen snapshot). Runs only with the rest of this seeder (skipped once companies exist).
+     */
+    private function seedKpi(): void
+    {
+        if ($this->admin === null) {
+            return;
+        }
+
+        $previous = KpiPeriods::previous(KpiPeriods::current());
+        $current = KpiPeriods::current();
+        KpiPeriods::setStartMonth($previous, $this->admin);
+        app(KpiReconciler::class)->all();
+        $this->seedKpiDemoSales();
+        app(KpiReconciler::class)->dirty();
+
+        $plans = app(KpiPlans::class);
+        $reason = 'Demo reja (boshlangʻich)';
+        // This month: sm1 above plan, sm2 below 70 % (from the real facts), sm3 a round plan.
+        $facts = collect(app(KpiScoring::class)->compute($current)['people'])->keyBy('user_id');
+        $factOf = fn (User $manager): float => (float) ($facts->get($manager->id)['kpis']['sales_revenue']['fact'] ?? 0);
+        $targets = [
+            'sm1' => max(1_000_000, DocumentTotals::wholeSum($factOf($this->salesManagers['sm1']) * 0.8)),
+            'sm2' => max(1_000_000, DocumentTotals::wholeSum($factOf($this->salesManagers['sm2']) * 2)),
+            'sm3' => 40_000_000,
+        ];
+
+        foreach ([$previous, $current] as $period) {
+            foreach ($this->salesManagers as $key => $manager) {
+                $target = $period === $current ? $targets[$key] : 50_000_000;
+                $plans->set($this->admin, $manager, KpiCode::SalesRevenue, $period, $target, $reason);
+                $plans->set($this->admin, $manager, KpiCode::NewPayingClients, $period, 2, $reason);
+            }
+
+            foreach (User::role('technical-service')->get() as $technician) {
+                $plans->set($this->admin, $technician, KpiCode::ServiceRevenue, $period, 5_000_000, $reason);
+            }
+
+            $plans->set($this->admin, null, KpiCode::CompanyRevenue, $period, 200_000_000, $reason);
+        }
+
+        app(KpiMonthClose::class)->close($previous, $this->staff['finance']);
+    }
+
+    /**
+     * Demo sales for the KPI screens, through the real workflows (order → delivery → invoice → payment), all dated now:
+     *  - sm1: IT Akademiya (a new paying client) twice, the second paid in two parts, one part removed by finance and
+     *    paid again (a minus and a repaid row), plus Yunusobod Biznes Markazi (already a paying client);
+     *  - sm2: Chilonzor Klinikasi (a new paying client);
+     *  - an order of the unassigned Dori-Darmon Plus with no manager (company total only, U9);
+     *  - the on-site service ticket's invoice paid (the technician's service revenue row).
+     */
+    private function seedKpiDemoSales(): void
+    {
+        $sku = '99-065A101-00LF00';
+        $sm1 = $this->salesManagers['sm1'];
+        $sm2 = $this->salesManagers['sm2'];
+
+        $this->kpiPay($this->kpiDeliveredInvoice('ita', $sm1, $sku, 3));
+        $split = $this->kpiDeliveredInvoice('ita', $sm1, $sku, 2);
+        $half = DocumentTotals::wholeSum((float) $split->total / 2);
+        $this->kpiPay($split, $half);
+        $wrong = $this->kpiPay($split->fresh(), (float) $split->fresh()->total - $half);
+        app(KpiReconciler::class)->dirty();
+        foreach ($wrong->allocations()->active()->get() as $allocation) {
+            app(PaymentAllocations::class)->remove($allocation, $this->staff['finance'], 'Toʻlov boshqa hisob uchun edi, qayta taqsimlanadi.');
+        }
+        app(KpiReconciler::class)->dirty();
+        $this->kpiPay($split->fresh());
+
+        $this->kpiPay($this->kpiDeliveredInvoice('ybm', $sm1, $sku, 1));
+        $this->kpiPay($this->kpiDeliveredInvoice('ctk', $sm2, $sku, 2));
+        $this->kpiPay($this->kpiDeliveredInvoice('dpx', $this->staff['operator'], $sku, 1, unassigned: true));
+
+        $ticketInvoice = ClientInvoice::query()->whereNull('order_id')->whereNotNull('service_ticket_id')
+            ->where('status', ClientInvoiceStatus::Issued)->first();
+
+        if ($ticketInvoice !== null) {
+            $this->kpiPay($ticketInvoice);
+        }
+    }
+
+    /**
+     * A direct order of $qty × $sku for the client, accepted (finance accepts over the credit block if needed),
+     * delivered in full by pickup and invoiced: the issued invoice.
+     */
+    private function kpiDeliveredInvoice(string $companyKey, User $creator, string $sku, int $qty, bool $unassigned = false): ClientInvoice
+    {
+        $orders = app(OrderWorkflow::class);
+        $deliveries = app(DeliveryWorkflow::class);
+        $operator = $this->staff['operator'];
+        $finance = $this->staff['finance'];
+
+        $order = $orders->createDirect($creator, ['company_id' => $this->companies[$companyKey]->id]);
+        $order = $orders->update($order, $creator, ['contact_user_id' => $order->contact_user_id], [['product_id' => $this->products[$sku]->id, 'qty' => $qty]]);
+
+        if ($unassigned) {
+            // As an order a customer accepted on an unassigned client's website offer: no manager, no staff creator (U9).
+            $order->forceFill(['manager_id' => null, 'created_by' => null])->save();
+        }
+
+        try {
+            $order = $orders->accept($order->fresh(), $operator);
+        } catch (TransitionNotAllowed) {
+            $order = $orders->acceptOverCredit($order->fresh(), $finance, 'Demo: mijoz toʻlovni tasdiqladi.');
+        }
+
+        $line = $order->items()->firstOrFail();
+        $delivery = $deliveries->create($order->fresh(), $operator, ['lines' => [['order_item_id' => $line->id, 'qty' => $qty]], 'method' => 'pickup'])['delivery'];
+        $delivery = $deliveries->complete($delivery, $operator, ['recipient_name' => 'Demo qabul qiluvchi', 'accepted' => [$delivery->items->sole()->id => $qty]]);
+
+        $invoices = app(InvoiceWorkflow::class);
+
+        return $invoices->issue($invoices->createForDelivery($delivery->fresh(), $finance), $finance)->fresh();
+    }
+
+    /**
+     * A confirmed incoming 1C payment of the invoice's company, bank-dated now, allocated by finance.
+     */
+    private function kpiPay(ClientInvoice $invoice, ?float $amount = null): Payment
+    {
+        $amount ??= (float) $invoice->total - (float) $invoice->paid_total;
+        $payment = Payment::factory()->confirmed()->create([
+            'company_id' => $invoice->company_id,
+            'manager_id' => Company::query()->whereKey($invoice->company_id)->value('manager_id'),
+            'created_by' => null,
+            'amount' => $amount,
+            'unallocated_amount' => $amount,
+            'paid_at' => now(),
+            'document_date' => today()->toDateString(),
+            'purpose' => "Hisob {$invoice->number} boʻyicha toʻlov",
+            'auto_matched_at' => now(),
+            'sync_state' => SyncState::Synced,
+            'external_1c_id' => (string) Str::uuid(),
+            'external_1c_number' => 'ПП-'.fake()->unique()->numerify('000###'),
+        ]);
+
+        app(PaymentAllocations::class)->allocate($payment, $this->staff['finance'], [$invoice->id => $amount]);
+
+        return $payment->fresh();
     }
 
     /**

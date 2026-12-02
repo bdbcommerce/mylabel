@@ -5,6 +5,8 @@ namespace App\Services\Documents;
 use App\Enums\ClientInvoiceStatus;
 use App\Enums\CompanyStatus;
 use App\Enums\DocumentHistoryEvent;
+use App\Enums\KpiCause;
+use App\Enums\KpiTrigger;
 use App\Enums\OrderStatus;
 use App\Models\ClientInvoice;
 use App\Models\ClientInvoiceItem;
@@ -17,6 +19,7 @@ use App\Models\OrderItem;
 use App\Models\PaymentAllocation;
 use App\Models\ServiceTicket;
 use App\Models\User;
+use App\Services\Kpi\KpiDirty;
 use App\Services\OneC\InvoiceSync;
 use App\Services\Settings\CompanyDetails;
 use Carbon\Carbon;
@@ -360,6 +363,11 @@ class InvoiceWorkflow
             ]));
             $this->oneC->markIssued($row);
 
+            // S15a (review §2.2 #7): a zero total is paid at once, without passing through the allocations.
+            if ($zero) {
+                app(KpiDirty::class)->invoice($row, $actor, KpiTrigger::InvoiceIssued);
+            }
+
             return $row;
         });
     }
@@ -401,6 +409,8 @@ class InvoiceWorkflow
             $this->history->record($row, $from, ClientInvoiceStatus::Cancelled, $actor, mb_substr($reason, 0, 1000), null, array_filter([
                 'cancel_in_1c' => filled($row->external_1c_id) ?: null,
             ]));
+            // S15a (review §2.2 #8): a cancelled (zero-total paid) invoice may change what the KPI ledger counts.
+            app(KpiDirty::class)->invoice($row, $actor, KpiTrigger::InvoiceCancelled, KpiCause::InvoiceCancelled, $reason);
 
             return $row;
         });

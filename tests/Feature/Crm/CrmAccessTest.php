@@ -168,6 +168,19 @@ class CrmAccessTest extends TestCase
         $this->actingAs($courier)->get(route('crm.goods-receipts'))->assertForbidden();
     }
 
+    public function test_kpi_view_for_every_staff_role_keeps_the_courier_layout(): void
+    {
+        // S15a: every staff role reads its own KPI (no screen yet); a courier keeps the flat courier navigation.
+        foreach (config('crm.staff_roles') as $role) {
+            $this->assertTrue($this->staff($role)->can('kpi.view'), $role);
+        }
+
+        $this->actingAs($this->staff('delivery'))->get(route('crm.deliveries'))->assertOk()->assertSee('data-courier-nav', false);
+        $this->assertFalse($this->staff('sales-manager')->can('kpi.close'));
+        $this->assertTrue($this->staff('finance')->can('kpi.close'));
+        $this->assertFalse($this->staff('finance')->can('kpi.manage'));
+    }
+
     public function test_user_without_a_role_is_kept_out_of_the_crm(): void
     {
         $user = $this->staff(null);

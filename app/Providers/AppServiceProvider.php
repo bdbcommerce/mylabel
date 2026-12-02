@@ -173,6 +173,12 @@ class AppServiceProvider extends ServiceProvider
             'telegram_conversation' => Models\TelegramConversation::class,
             'telegram_message' => Models\TelegramMessage::class,
             'telegram_conversation_read' => Models\TelegramConversationRead::class,
+            'kpi_source' => Models\KpiSource::class,
+            'kpi_entry' => Models\KpiEntry::class,
+            'kpi_month' => Models\KpiMonth::class,
+            'kpi_plan' => Models\KpiPlan::class,
+            'kpi_plan_change' => Models\KpiPlanChange::class,
+            'kpi_export_log' => Models\KpiExportLog::class,
         ]);
 
         /**

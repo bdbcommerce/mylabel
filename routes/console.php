@@ -47,6 +47,12 @@ Schedule::command('tasks:remind')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('tasks:notify-overdue')->dailyAt((string) config('crm.tasks.overdue_notice_at', '09:00'))->withoutOverlapping();
 
 /**
+ * Employee KPI (S15a review §5.2): every source still marked dirty (a lost or failed evaluation job) is evaluated;
+ * the same run is forced before a month close.
+ */
+Schedule::command('kpi:reconcile')->everyFifteenMinutes()->withoutOverlapping();
+
+/**
  * Then old drafts: untouched for offers.draft_archive_days (30) → archived; archived and untouched for
  * offers.draft_delete_days (60) → soft-deleted. Sent and later offers are never touched.
  */

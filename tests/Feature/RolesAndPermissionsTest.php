@@ -112,6 +112,7 @@ class RolesAndPermissionsTest extends TestCase
             'customers.view',
             'equipment.manage',
             'equipment.view',
+            'kpi.view',
             'products.view',
             'purchase-orders.view',
             'service-tickets.assign',
@@ -135,6 +136,7 @@ class RolesAndPermissionsTest extends TestCase
             'equipment.view',
             'goods-receipts.manage',
             'goods-receipts.view',
+            'kpi.view',
             'products.view',
             'purchase-orders.manage',
             'purchase-orders.view',
@@ -187,9 +189,9 @@ class RolesAndPermissionsTest extends TestCase
     {
         $this->seed(RolePermissionSeeder::class);
 
-        $this->assertSame(65, Permission::count());
+        $this->assertSame(68, Permission::count());
         $this->assertSame(
-            ['admin' => 65, 'sales-manager' => 28, 'operator' => 25, 'finance' => 23, 'delivery' => 5, 'technical-service' => 16, 'purchase-manager' => 15],
+            ['admin' => 68, 'sales-manager' => 29, 'operator' => 26, 'finance' => 25, 'delivery' => 6, 'technical-service' => 17, 'purchase-manager' => 16],
             collect(config('crm.staff_roles'))->mapWithKeys(fn (string $role): array => [$role => Role::findByName($role)->permissions()->count()])->all(),
         );
     }
@@ -217,6 +219,16 @@ class RolesAndPermissionsTest extends TestCase
         foreach (['tenders.view', 'tenders.manage'] as $permission) {
             $this->assertEqualsCanonicalizing(['admin', 'sales-manager'], Role::permission($permission)->pluck('name')->all(), $permission);
         }
+    }
+
+    public function test_kpi_view_for_every_staff_role_plans_for_admin_and_month_close_for_admin_and_finance(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        $this->assertEqualsCanonicalizing(config('crm.staff_roles'), Role::permission('kpi.view')->pluck('name')->all());
+        $this->assertSame(['admin'], Role::permission('kpi.manage')->pluck('name')->all());
+        $this->assertEqualsCanonicalizing(['admin', 'finance'], Role::permission('kpi.close')->pluck('name')->all());
+        $this->assertFalse(Role::findByName('customer')->hasPermissionTo('kpi.view'));
     }
 
     public function test_user_with_no_role_is_denied_every_permission(): void

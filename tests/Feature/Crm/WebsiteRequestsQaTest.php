@@ -155,7 +155,7 @@ class WebsiteRequestsQaTest extends TestCase
         Livewire::actingAs($operator)->test(RegistrationsIndex::class)->call('recheckStir', $registration->id)->assertForbidden();
 
         $this->assertTrue($registration->refresh()->isPending());
-        $this->assertSame(25, $operator->getAllPermissions()->count());
+        $this->assertSame(26, $operator->getAllPermissions()->count());
     }
 
     public function test_a_mini_app_join_that_approves_a_pending_website_company_runs_the_draft_hooks(): void

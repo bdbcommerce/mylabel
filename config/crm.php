@@ -68,6 +68,28 @@ return [
         'service-tickets' => ['admin', 'operator', 'technical-service', 'finance'],
         // Tenders (S15 Q2): admin sees all; a sales manager sees the tenders they manage or created.
         'tenders' => ['admin'],
+        // Employee KPI (S15a U6): these roles read everyone's ledger rows, plans and scores; anyone else with kpi.view
+        // reads only their own (no ranking).
+        'kpi' => ['admin', 'finance'],
+    ],
+
+    /*
+    | Employee KPI (S15a, user 2026-12-02 U4 / U8, addendum §10.1).
+    |  - Score per KPI = fact ÷ plan, capped at cap_pct, 0 below threshold_pct; no plan = no score.
+    |  - Total score only for score_roles; weights per role over the KPIs built so far (S1 55, S3 10; S2, S4, S5 come
+    |    with Part C), scaled to 100 % over the KPIs that have a score that month.
+    |  - Technical service: service revenue fact / plan / achievement only, no total until Part C2 (pm 2026-12-02).
+    |  - start_month_setting: the Setting key holding the KPI start month (YYYY-MM, set at go-live); earlier bank
+    |    dates make opening rows that count nowhere.
+    */
+    'kpi' => [
+        'cap_pct' => 150,
+        'threshold_pct' => 70,
+        'score_roles' => ['sales-manager'],
+        'weights' => [
+            'sales-manager' => ['sales_revenue' => 55, 'new_paying_clients' => 10],
+        ],
+        'start_month_setting' => 'kpi.start_month',
     ],
 
     /*

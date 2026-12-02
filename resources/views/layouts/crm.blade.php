@@ -55,9 +55,10 @@
 
         <nav class="flex-1 overflow-y-auto px-3 py-3.5" aria-label="{{ __('crm.nav.label') }}">
             {{-- A courier (only deliveries, without deliveries.manage) gets no group headers (S10): "My deliveries" and,
-                 since S15 (screen 14), "Tasks" with its badge. Tasks (every staff role) don't count in the detection. --}}
+                 since S15 (screen 14), "Tasks" with its badge. Tasks and KPI (every staff role, S15a) don't count in the
+                 detection. --}}
             @php($courierNav = $staff->can('deliveries.update-status') && ! $staff->can('deliveries.manage')
-                && collect(config('crm.groups'))->flatten()->reject(fn (string $section) => in_array($section, ['dashboard', 'tasks'], true))
+                && collect(config('crm.groups'))->flatten()->reject(fn (string $section) => in_array($section, ['dashboard', 'tasks', 'kpi'], true))
                     ->filter(fn (string $section) => is_null(config("crm.sections.{$section}.ability")) || $staff->can(config("crm.sections.{$section}.ability")))
                     ->values()->all() === ['deliveries'])
             @if ($courierNav)

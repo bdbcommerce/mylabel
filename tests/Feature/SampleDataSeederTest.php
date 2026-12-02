@@ -32,6 +32,10 @@ use App\Models\Equipment;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptExpense;
 use App\Models\GoodsReceiptItem;
+use App\Models\KpiEntry;
+use App\Models\KpiMonth;
+use App\Models\KpiPlan;
+use App\Models\KpiSource;
 use App\Models\Lead;
 use App\Models\Offer;
 use App\Models\OfferItem;
@@ -57,6 +61,9 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\Documents\DocumentTotals;
 use App\Services\Documents\InvoiceBilling;
+use App\Services\Kpi\KpiPeriods;
+use App\Services\Kpi\KpiReconciler;
+use App\Services\Kpi\KpiScoring;
 use App\Services\Payments\CreditPosition;
 use App\Services\Pricing\SaasCalculator;
 use App\Services\ServiceTickets\ServiceSettings;
@@ -80,6 +87,38 @@ class SampleDataSeederTest extends TestCase
         $this->seed([RolePermissionSeeder::class, DevStaffSeeder::class]);
         User::factory()->create()->assignRole('admin');
         $this->seed(SampleDataSeeder::class);
+    }
+
+    /**
+     * S15a: the demo KPI data comes from the real evaluator (backfill), with plans and last month closed; a second run
+     * of the seeder (skipped) and of the backfill change nothing.
+     */
+    public function test_the_kpi_demo_data_is_built_by_the_evaluator_and_last_month_is_closed(): void
+    {
+        $previous = KpiPeriods::previous(KpiPeriods::current());
+        $entries = KpiEntry::count();
+
+        $this->assertGreaterThan(0, $entries);
+        $this->assertSame($previous, KpiPeriods::startMonth());
+        $this->assertTrue(KpiMonth::query()->where('period', $previous)->sole()->isClosed());
+        $this->assertEquals(KpiSource::query()->sum('counted_amount'), KpiEntry::query()->sum('amount'), 'The ledger sums to what is counted.');
+        $this->assertTrue(KpiPlan::query()->whereNull('user_id')->where('kpi_code', 'company_revenue')->exists());
+
+        // Demo content for the part 2 screens (this month, all through the real workflows).
+        $current = KpiPeriods::current();
+        $this->assertTrue(KpiEntry::where('period', $current)->where('kind', 'reversal')->exists(), 'No minus row.');
+        $this->assertTrue(KpiEntry::where('period', $current)->where('kind', 'repaid')->exists(), 'No repaid row.');
+        $this->assertTrue(KpiEntry::where('period', $current)->whereNull('user_id')->exists(), 'No unassigned row.');
+        $this->assertTrue(KpiEntry::where('period', $current)->where('kpi_code', 'service_revenue')->whereNotNull('user_id')->exists(), 'No technician row.');
+        $this->assertTrue(KpiEntry::where('period', $current)->where('new_client', true)->exists(), 'No new paying client.');
+        $people = collect(app(KpiScoring::class)->compute($current)['people'])->filter(fn (array $person): bool => in_array('sales-manager', $person['roles'], true));
+        $achievements = $people->map(fn (array $person): ?float => $person['kpis']['sales_revenue']['achievement'])->filter(fn (?float $value): bool => $value !== null && $value > 0);
+        $this->assertTrue($achievements->contains(fn (float $value): bool => $value > 100), 'Nobody above plan.');
+        $this->assertTrue($achievements->contains(fn (float $value): bool => $value < 70), 'Nobody below 70 %.');
+
+        $this->seed(SampleDataSeeder::class);
+        app(KpiReconciler::class)->all();
+        $this->assertSame($entries, KpiEntry::count());
     }
 
     /**

@@ -5,6 +5,8 @@ namespace App\Services\Payments;
 use App\Enums\AllocationSource;
 use App\Enums\ClientInvoiceStatus;
 use App\Enums\DocumentHistoryEvent;
+use App\Enums\KpiCause;
+use App\Enums\KpiTrigger;
 use App\Enums\PaymentDirection;
 use App\Enums\PaymentReviewFlag;
 use App\Enums\PaymentStatus;
@@ -20,6 +22,7 @@ use App\Services\Documents\OfferDocument;
 use App\Services\Documents\StatusRecorder;
 use App\Services\Documents\TransitionNotAllowed;
 use App\Services\Investments\RunOffDue;
+use App\Services\Kpi\KpiDirty;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -172,8 +175,16 @@ class PaymentAllocations
      */
     public function removeForOneC(Payment $payment, Collection $allocations, string $reason): void
     {
+        // S15a: which 1C change it was, for the KPI minus row (the importer passes one of these texts).
+        $cause = match ($reason) {
+            __('payments.removed.cancelled') => KpiCause::OneCCancelled,
+            __('payments.removed.amount_changed') => KpiCause::OneCLowered,
+            __('payments.removed.payer_changed') => KpiCause::PayerChanged,
+            default => KpiCause::OneCCancelled,
+        };
+
         foreach ($allocations as $allocation) {
-            $this->removeLocked($payment, $allocation, null, $reason);
+            $this->removeLocked($payment, $allocation, null, $reason, $cause);
         }
     }
 
@@ -215,7 +226,11 @@ class PaymentAllocations
     /**
      * paid_total from the active allocations of confirmed payments, and the status that follows (whole sums).
      */
-    public function rederive(ClientInvoice $invoice, ?User $actor, array $meta = []): void
+    /**
+     * @param  array<string, mixed>  $meta
+     * @param  array{cause?: ?KpiCause, text?: ?string, payment?: ?string}  $kpi  why money moved (S15a ledger row)
+     */
+    public function rederive(ClientInvoice $invoice, ?User $actor, array $meta = [], array $kpi = []): void
     {
         if (! in_array($invoice->status, [ClientInvoiceStatus::Issued, ClientInvoiceStatus::PartiallyPaid, ClientInvoiceStatus::Paid], true)) {
             return;
@@ -227,11 +242,18 @@ class PaymentAllocations
             ->sum('amount'));
         $status = self::statusFor($invoice, $paid);
         $from = $invoice->status;
+        $paidBefore = DocumentTotals::wholeSum((float) $invoice->paid_total);
 
         $invoice->forceFill(['paid_total' => $paid, 'status' => $status])->save();
 
         if ($from !== $status) {
             $this->history->record($invoice, $from, $status, $actor, null, $actor === null ? StatusChangeSource::OneC : null, $meta + ['paid_total' => $paid]);
+        }
+
+        // S15a (review §2.2 #1–#6, #16): the paid amount moved, so the order / ticket invoice may enter or leave the
+        // KPI ledger; only marked here, evaluated after commit.
+        if ($from !== $status || $paidBefore !== $paid) {
+            app(KpiDirty::class)->invoice($invoice, $actor, KpiTrigger::Payment, $kpi['cause'] ?? null, $kpi['text'] ?? null, $kpi['payment'] ?? null);
         }
 
         // S12b §8.4: a funded sale in run-off may just have become paid, making the final settlement due now.
@@ -340,13 +362,13 @@ class PaymentAllocations
             $this->history->event($payment, $payment->status, DocumentHistoryEvent::Allocated, $actor, null, $actor === null ? StatusChangeSource::OneC : null, [
                 'invoice' => $invoice->number, 'amount' => $amount, 'source' => $source->value,
             ]);
-            $this->rederive($invoice, $actor, ['payment' => $payment->number, 'amount' => $amount, 'source' => $source->value]);
+            $this->rederive($invoice, $actor, ['payment' => $payment->number, 'amount' => $amount, 'source' => $source->value], ['payment' => (string) $payment->id]);
         }
 
         self::recountPayment($payment);
     }
 
-    private function removeLocked(Payment $payment, PaymentAllocation $allocation, ?User $actor, string $reason): void
+    private function removeLocked(Payment $payment, PaymentAllocation $allocation, ?User $actor, string $reason, ?KpiCause $cause = null): void
     {
         $allocation->forceFill(['removed_at' => now(), 'removed_by' => $actor?->id, 'removed_reason' => $reason])->save();
 
@@ -365,7 +387,11 @@ class PaymentAllocations
 
         if ($invoice !== null) {
             $before = $invoice->status;
-            $this->rederive($invoice, $actor, ['payment' => $payment->number, 'removed' => (float) $allocation->amount]);
+            $this->rederive($invoice, $actor, ['payment' => $payment->number, 'removed' => (float) $allocation->amount], [
+                'cause' => $cause ?? KpiCause::AllocationRemoved,
+                'text' => $cause === null ? $reason : null,
+                'payment' => (string) $payment->id,
+            ]);
 
             if ($before === $invoice->status) {
                 $this->history->event($invoice, $invoice->status, DocumentHistoryEvent::AllocationRemoved, $actor, $reason, $actor === null ? StatusChangeSource::OneC : null, ['payment' => $payment->number, 'amount' => (float) $allocation->amount]);
