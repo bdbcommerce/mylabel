@@ -3,6 +3,7 @@
 namespace App\Services\Kpi;
 
 use App\Enums\KpiCode;
+use App\Enums\KpiMeasure;
 use App\Models\ClientInvoice;
 use App\Models\KpiEntry;
 use App\Models\KpiExportLog;
@@ -58,6 +59,15 @@ class KpiExport
         }
 
         $header[] = __('kpi.export.status');
+
+        // S15a-2 (spec §13.2): per measure its target (with ≥ / ≤), fact, score and status, after the v1 columns.
+        foreach (KpiMeasure::cases() as $measure) {
+            foreach (['target', 'fact', 'score', 'measure_status'] as $column) {
+                $header[] = $measure->label().' — '.__("kpi.export.{$column}");
+            }
+        }
+
+        $measureCells = count(KpiMeasure::cases()) * 4;
         $rows = [$header];
         $empty = fn (int $count): array => array_fill(0, $count, null);
         $codeCells = count(self::SUMMARY_CODES) * 4;
@@ -79,12 +89,12 @@ class KpiExport
                 $scored => 'no_plan',
                 default => 'no_total',
             };
-            $rows[] = [...$row, ...$empty(3), __("kpi.export.status_{$status}")];
+            $rows[] = [...$row, ...$empty(3), __("kpi.export.status_{$status}"), ...self::measureCells($person['measures'] ?? [])];
         }
 
         $company = $report['company'];
-        $rows[] = [$month->period, __('kpi.export.unassigned'), '', ...$empty($codeCells + 1), self::whole($company['unassigned']), null, null, __('kpi.export.status_company_only')];
-        $rows[] = [$month->period, __('kpi.code.company_revenue'), '', ...$empty($codeCells + 1), self::whole($company['fact']), self::whole($company['plan']), self::percent($company['achievement']), __('kpi.export.status_info_only')];
+        $rows[] = [$month->period, __('kpi.export.unassigned'), '', ...$empty($codeCells + 1), self::whole($company['unassigned']), null, null, __('kpi.export.status_company_only'), ...$empty($measureCells)];
+        $rows[] = [$month->period, __('kpi.code.company_revenue'), '', ...$empty($codeCells + 1), self::whole($company['fact']), self::whole($company['plan']), self::percent($company['achievement']), __('kpi.export.status_info_only'), ...$empty($measureCells)];
 
         return $rows;
     }
@@ -137,6 +147,43 @@ class KpiExport
         }
 
         return $rows;
+    }
+
+    /**
+     * A person's measure cells (target with ≥ / ≤, fact, score, status), in KpiMeasure order; a measure the person
+     * doesn't have stays empty. The score is filled only when it counts in the total.
+     *
+     * @param  array<string, array<string, mixed>>  $measures
+     * @return list<?string>
+     */
+    private static function measureCells(array $measures): array
+    {
+        $cells = [];
+
+        foreach (KpiMeasure::cases() as $measure) {
+            $result = $measures[$measure->value] ?? null;
+
+            if ($result === null) {
+                array_push($cells, null, null, null, null);
+
+                continue;
+            }
+
+            $target = match ($result['type']) {
+                'at_least' => '≥ '.self::percent($result['target']),
+                'not_more_than' => '≤ '.self::percent($result['target']),
+                default => null,
+            };
+            $status = match (true) {
+                $result['fact'] === null => 'no_items',
+                $result['info_only'] => 'info_only',
+                default => 'scored',
+            };
+
+            array_push($cells, $target, self::percent($result['fact']), $result['counts'] ? self::percent($result['score']) : null, __("kpi.export.measure_status_{$status}"));
+        }
+
+        return $cells;
     }
 
     /**

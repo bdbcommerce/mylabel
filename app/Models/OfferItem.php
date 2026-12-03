@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Offer line with price snapshot and the pricing rule that produced it.
  */
 #[Fillable([
-    'offer_id', 'line_no', 'product_id', 'sku', 'name', 'unit', 'qty', 'unit_price', 'discount_pct',
+    'offer_id', 'line_no', 'product_id', 'sku', 'name', 'unit', 'qty', 'unit_price', 'list_unit_price', 'discount_pct',
     'vat_rate', 'line_total', 'vat_amount', 'price_source',
 ])]
 class OfferItem extends Model
@@ -46,6 +46,7 @@ class OfferItem extends Model
         return [
             'qty' => 'decimal:3',
             'unit_price' => 'decimal:2',
+            'list_unit_price' => 'decimal:2',
             'discount_pct' => 'decimal:2',
             'vat_rate' => 'decimal:2',
             'line_total' => 'decimal:2',

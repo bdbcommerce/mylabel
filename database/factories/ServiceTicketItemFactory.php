@@ -31,6 +31,8 @@ class ServiceTicketItemFactory extends Factory
             'unit' => 'pcs',
             'qty' => 1,
             'unit_price' => fn (array $attributes): float => (float) (Product::find($attributes['product_id'])?->base_price ?? 250_000),
+            // Factory lines are priced automatically: the list price is the price (S15a-2).
+            'list_unit_price' => fn (array $attributes): float => (float) $attributes['unit_price'],
             'vat_rate' => 12,
             'line_total' => fn (array $attributes): float => DocumentTotals::line($attributes['qty'], $attributes['unit_price'], 0, $attributes['vat_rate'])['line_total'],
             'vat_amount' => fn (array $attributes): float => DocumentTotals::line($attributes['qty'], $attributes['unit_price'], 0, $attributes['vat_rate'])['vat_amount'],

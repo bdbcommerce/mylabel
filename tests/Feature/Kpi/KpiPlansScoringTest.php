@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Documents\TransitionNotAllowed;
 use App\Services\Kpi\KpiExport;
 use App\Services\Kpi\KpiMonthClose;
+use App\Services\Kpi\KpiPeriods;
 use App\Services\Kpi\KpiPlans;
 use App\Services\Kpi\KpiScoring;
 use App\Services\Kpi\KpiTicketMix;
@@ -162,19 +163,59 @@ class KpiPlansScoringTest extends TestCase
         $this->assertSame(3, KpiPlan::query()->where('period', '2027-01')->count());
     }
 
-    public function test_a_new_paying_client_stops_counting_when_its_streak_returns_to_zero_in_the_open_month(): void
+    public function test_a_new_paying_client_belongs_to_the_first_order_and_survives_an_unpost_and_re_post_in_an_open_month(): void
     {
         $order = $this->acceptedOrder($this->annualClient, [[$this->printer, 1]]);
         $payment = $this->pay($this->issuedInvoice($this->deliver($order, $this->printer, 1)));
         $scoring = app(KpiScoring::class);
         $this->assertSame([$this->salesManager->id => [$this->annualClient->id]], $scoring->newPayingClients('2026-12'));
 
+        // 1C unposts (here: finance removes) the only payment: the order has no counted money, the company stops counting.
         $this->removeAllocations($payment);
         $this->assertSame([], $scoring->newPayingClients('2026-12'));
 
-        // Paid again: a new streak, never "new" again.
+        // Re-posted: the same first order has counted money again, so the company counts once (note 2026-12-03).
         $this->pay($order->clientInvoices()->first());
-        $this->assertSame([], $scoring->newPayingClients('2026-12'));
+        $this->assertSame([$this->salesManager->id => [$this->annualClient->id]], $scoring->newPayingClients('2026-12'));
+        $this->assertFalse($this->ledger()->last()->new_client, 'The flag stays on the first row only.');
+
+        // A second order of the same client never makes it new again.
+        $this->pay($this->issuedInvoice($this->deliver($this->acceptedOrder($this->annualClient, [[$this->printer, 1]]), $this->printer, 1)));
+        $this->assertSame([$this->salesManager->id => [$this->annualClient->id]], $scoring->newPayingClients('2026-12'));
+    }
+
+    public function test_a_first_order_reversed_before_its_month_closed_counts_in_the_re_payment_month(): void
+    {
+        KpiPeriods::setStartMonth('2026-11');
+        $this->travelTo(CarbonImmutable::parse('2026-11-20 10:00', config('app.timezone')));
+        $order = $this->acceptedOrder($this->annualClient, [[$this->printer, 1]]);
+        $payment = $this->pay($this->issuedInvoice($this->deliver($order, $this->printer, 1)));
+        $this->removeAllocations($payment);
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-02 10:00', config('app.timezone')));
+        $november = app(KpiMonthClose::class)->close('2026-11', $this->finance);
+        $this->assertSame([], collect($november->snapshot['people'])->firstWhere('user_id', $this->salesManager->id)['new_client_ids']);
+
+        $this->pay($order->clientInvoices()->first());
+
+        $scoring = app(KpiScoring::class);
+        $this->assertSame([$this->salesManager->id => [$this->annualClient->id]], $scoring->newPayingClients('2026-12'));
+        $this->assertSame([], collect($scoring->report('2026-11')['people'])->firstWhere('user_id', $this->salesManager->id)['new_client_ids'], 'The closed month never changes.');
+    }
+
+    public function test_a_first_order_counted_in_a_closed_month_is_not_counted_again_after_a_re_payment(): void
+    {
+        KpiPeriods::setStartMonth('2026-11');
+        $this->travelTo(CarbonImmutable::parse('2026-11-20 10:00', config('app.timezone')));
+        $order = $this->acceptedOrder($this->annualClient, [[$this->printer, 1]]);
+        $payment = $this->pay($this->issuedInvoice($this->deliver($order, $this->printer, 1)));
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-02 10:00', config('app.timezone')));
+        app(KpiMonthClose::class)->close('2026-11', $this->finance);
+        $this->removeAllocations($payment);
+        $this->pay($order->clientInvoices()->first());
+
+        $this->assertSame([], app(KpiScoring::class)->newPayingClients('2026-12'));
     }
 
     public function test_each_role_reads_only_its_own_kpi_data_admin_and_finance_read_everything(): void
@@ -231,7 +272,7 @@ class KpiPlansScoringTest extends TestCase
 
         $summary = $export->summary('2026-12', $this->finance);
         $this->assertSame([__('kpi.export.month'), __('kpi.export.person')], array_slice($summary[0], 0, 2));
-        $this->assertCount(20, $summary[0]);
+        $this->assertCount(36, $summary[0], '20 v1 columns + 4 measures × 4 (S15a-2).');
         $this->assertSame(__('kpi.export.status'), $summary[0][19]);
         $row = collect($summary)->first(fn (array $row): bool => $row[1] === 'Aziza Karimova');
         $this->assertSame('2026-12', $row[0]);

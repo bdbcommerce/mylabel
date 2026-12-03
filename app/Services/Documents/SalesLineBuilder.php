@@ -32,14 +32,15 @@ class SalesLineBuilder
             ->get()
             ->keyBy('id');
 
-        // Automatic prices for every line in one batch (one price-type query), resolved before the loop.
+        // Automatic prices for every quotable line in one batch (one price-type query), resolved before the loop. A
+        // manual line is resolved too: its list price (what PriceResolver gives without the manual price) is
+        // snapshotted as list_unit_price (S15a-2, addendum §7).
         $requests = [];
 
         foreach (array_values($inputs) as $index => $input) {
             $product = isset($input['product_id']) ? $products->get($input['product_id']) : null;
-            $isManual = isset($input['unit_price']) && $input['unit_price'] !== '';
 
-            if (! $isManual && $product !== null && $product->isQuotable()) {
+            if ($product !== null && $product->isQuotable()) {
                 $requests[$index] = [$product, $input['qty']];
             }
         }
@@ -87,6 +88,10 @@ class SalesLineBuilder
             }
 
             $discountPct = (float) ($input['discount_pct'] ?? 0);
+            // The list price at this pricing; a line that can't be re-priced (archived product) keeps its snapshot.
+            $listUnitPrice = isset($resolvedPrices[$index])
+                ? $resolvedPrices[$index]->unitPrice
+                : ($existing !== null && $existing->list_unit_price !== null ? (float) $existing->list_unit_price : null);
 
             $lines[] = [
                 'line_no' => $index + 1,
@@ -94,6 +99,7 @@ class SalesLineBuilder
                 ...$snapshot,
                 'qty' => $qty,
                 'unit_price' => $unitPrice,
+                'list_unit_price' => $listUnitPrice,
                 'discount_pct' => $discountPct,
                 'price_source' => $source,
                 ...DocumentTotals::line($qty, $unitPrice, $discountPct, $snapshot['vat_rate']),

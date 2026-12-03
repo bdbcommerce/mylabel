@@ -141,6 +141,13 @@ class SampleDataSeederTest extends TestCase
         $this->assertTrue($achievements->contains(fn (float $value): bool => $value > 100), 'Nobody above plan.');
         $this->assertTrue($achievements->contains(fn (float $value): bool => $value < 70), 'Nobody below 70 %.');
 
+        // S15a-2: the measures have something to show, and the closed month's snapshot (items included) stays small.
+        $measures = $people->flatMap(fn (array $person): array => array_values($person['measures']));
+        $this->assertTrue($measures->contains(fn (array $measure): bool => $measure['code'] === 'price_discipline' && $measure['hits'] > 0), 'No line below list.');
+        $this->assertTrue($measures->contains(fn (array $measure): bool => $measure['code'] === 'offer_win_rate' && $measure['count'] > 0), 'No offer in the win rate.');
+        $this->assertTrue($measures->contains(fn (array $measure): bool => $measure['code'] === 'overdue_share' && $measure['count'] > 0), 'No open invoice.');
+        $this->assertLessThan(1_000_000, strlen((string) json_encode(KpiMonth::query()->where('period', $previous)->value('snapshot'))));
+
         $this->seed(SampleDataSeeder::class);
         app(KpiReconciler::class)->all();
         $this->assertSame($entries, KpiEntry::count());

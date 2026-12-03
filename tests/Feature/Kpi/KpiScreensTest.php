@@ -672,13 +672,13 @@ class KpiScreensTest extends TestCase
         $rows = app(KpiExport::class)->summary('2026-10', $this->finance);
         $header = $rows[0];
         $this->assertSame(__('kpi.export.month'), $header[0]);
-        $this->assertSame(__('kpi.export.status'), end($header));
+        $this->assertSame(__('kpi.export.status'), $header[19], 'The v1 Status column; S15a-2 measure columns follow it.');
         $byName = collect($rows)->slice(1)->keyBy(1);
         $this->assertSame('2026-10', $byName['Bobur Aliyev'][0]);
         $this->assertSame(__('kpi.export.status_scored'), $byName['Bobur Aliyev'][19]);
         $this->assertNull($byName['Sardor Toshmatov'][14], 'No technician score.');
         $this->assertSame(__('kpi.export.status_no_total'), $byName['Sardor Toshmatov'][19]);
-        $this->assertSame(['3000000', null, null, __('kpi.export.status_company_only')], array_slice($byName[__('kpi.export.unassigned')], 16));
+        $this->assertSame(['3000000', null, null, __('kpi.export.status_company_only')], array_slice($byName[__('kpi.export.unassigned')], 16, 4));
         $this->assertNull($byName[__('kpi.export.unassigned')][3], 'The unassigned amount is not in the paid-revenue columns.');
         $this->assertSame('17000000', $byName[__('kpi.code.company_revenue')][16]);
         $this->assertSame(__('kpi.export.status_info_only'), $byName[__('kpi.code.company_revenue')][19]);

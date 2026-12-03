@@ -107,6 +107,7 @@ class OrderWorkflow
                 'unit' => $item->unit,
                 'qty' => $item->qty,
                 'unit_price' => $item->unit_price,
+                'list_unit_price' => $item->list_unit_price,
                 'discount_pct' => $item->discount_pct,
                 'vat_rate' => $item->vat_rate,
                 'line_total' => $item->line_total,
@@ -903,6 +904,8 @@ class OrderWorkflow
         foreach ($copied as $index => ['item' => $item, 'manual' => $isManual]) {
             if (! $isManual) {
                 $built[$index]['price_source'] = self::offerPriceSource($item);
+                // S15a-2: the offer price keeps the offer's list snapshot too (also when restored after a manual edit).
+                $built[$index]['list_unit_price'] = self::offerListPrice($item);
             }
 
             $built[$index]['offer_item_id'] = $item->offer_item_id;
@@ -910,6 +913,17 @@ class OrderWorkflow
         }
 
         return $built;
+    }
+
+    /**
+     * The offer line's list-price snapshot (S15a-2), else the copied line's own.
+     */
+    private static function offerListPrice(OrderItem $item): ?float
+    {
+        $offerList = $item->offer_item_id === null ? null : OfferItem::query()->whereKey($item->offer_item_id)->value('list_unit_price');
+        $list = $offerList ?? $item->list_unit_price;
+
+        return $list !== null ? (float) $list : null;
     }
 
     /**

@@ -2387,7 +2387,8 @@ class SampleDataSeeder extends Seeder
         $this->kpiPay($split->fresh());
 
         $this->kpiPay($this->kpiDeliveredInvoice('ybm', $sm1, $sku, 1));
-        $this->kpiPay($this->kpiDeliveredInvoice('ctk', $sm2, $sku, 2));
+        // A discounted line: S5 price discipline (information form) has something below list (S15a-2).
+        $this->kpiPay($this->kpiDeliveredInvoice('ctk', $sm2, $sku, 2, discountPct: 8));
         $this->kpiPay($this->kpiDeliveredInvoice('dpx', $this->staff['operator'], $sku, 1, unassigned: true));
 
         $ticketInvoice = ClientInvoice::query()->whereNull('order_id')->whereNotNull('service_ticket_id')
@@ -2402,7 +2403,7 @@ class SampleDataSeeder extends Seeder
      * A direct order of $qty × $sku for the client, accepted (finance accepts over the credit block if needed),
      * delivered in full by pickup and invoiced: the issued invoice.
      */
-    private function kpiDeliveredInvoice(string $companyKey, User $creator, string $sku, int $qty, bool $unassigned = false): ClientInvoice
+    private function kpiDeliveredInvoice(string $companyKey, User $creator, string $sku, int $qty, bool $unassigned = false, float $discountPct = 0): ClientInvoice
     {
         $orders = app(OrderWorkflow::class);
         $deliveries = app(DeliveryWorkflow::class);
@@ -2410,7 +2411,7 @@ class SampleDataSeeder extends Seeder
         $finance = $this->staff['finance'];
 
         $order = $orders->createDirect($creator, ['company_id' => $this->companies[$companyKey]->id]);
-        $order = $orders->update($order, $creator, ['contact_user_id' => $order->contact_user_id], [['product_id' => $this->products[$sku]->id, 'qty' => $qty]]);
+        $order = $orders->update($order, $creator, ['contact_user_id' => $order->contact_user_id], [['product_id' => $this->products[$sku]->id, 'qty' => $qty, 'discount_pct' => $discountPct]]);
 
         if ($unassigned) {
             // As an order a customer accepted on an unassigned client's website offer: no manager, no staff creator (U9).
@@ -3161,7 +3162,7 @@ class SampleDataSeeder extends Seeder
         $this->addLines($order, 'items', $offer->items->map(fn ($item): array => [
             $item->sku, (float) $item->qty, (float) $item->unit_price,
             // Copied lines keep the accepted price on save (S15, user 2026-11-27): marked by offer_unit_price.
-            ['offer_item_id' => $item->id, 'offer_unit_price' => (float) $item->unit_price, 'price_source' => $item->price_source, 'discount_pct' => (float) $item->discount_pct],
+            ['offer_item_id' => $item->id, 'offer_unit_price' => (float) $item->unit_price, 'price_source' => $item->price_source, 'discount_pct' => (float) $item->discount_pct, 'list_unit_price' => $item->list_unit_price],
         ])->all());
         $this->writeHistory($order, $steps);
         $this->trackTimeline($order, $steps, $options['bulk'] ?? false);
@@ -3498,13 +3499,14 @@ class SampleDataSeeder extends Seeder
     {
         $extra = $line[3] ?? [];
 
-        if (isset($line[2])) {
-            return [$line[0], $line[1], (float) $line[2], $extra + ['price_source' => PriceSource::Manual]];
-        }
-
+        // S15a-2: every line carries its list price (what the precedence rules give), also behind a manual price.
         [$price, $source] = $this->resolvePrice($company, $line[0], $line[1], $at);
 
-        return [$line[0], $line[1], $price, $extra + ['price_source' => $source]];
+        if (isset($line[2])) {
+            return [$line[0], $line[1], (float) $line[2], $extra + ['price_source' => PriceSource::Manual, 'list_unit_price' => $price]];
+        }
+
+        return [$line[0], $line[1], $price, $extra + ['price_source' => $source, 'list_unit_price' => $price]];
     }
 
     /*

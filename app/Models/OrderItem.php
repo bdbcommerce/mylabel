@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * Order line. Delivered qty is derived from delivery_items; is_backorder marks a line accepted beyond available stock.
  */
 #[Fillable([
-    'order_id', 'line_no', 'product_id', 'sku', 'name', 'unit', 'qty', 'unit_price', 'discount_pct',
+    'order_id', 'line_no', 'product_id', 'sku', 'name', 'unit', 'qty', 'unit_price', 'list_unit_price', 'discount_pct',
     'vat_rate', 'line_total', 'vat_amount', 'price_source', 'offer_item_id', 'offer_unit_price', 'is_backorder',
 ])]
 class OrderItem extends Model
@@ -34,6 +34,7 @@ class OrderItem extends Model
         return [
             'qty' => 'decimal:3',
             'unit_price' => 'decimal:2',
+            'list_unit_price' => 'decimal:2',
             'discount_pct' => 'decimal:2',
             'vat_rate' => 'decimal:2',
             'line_total' => 'decimal:2',

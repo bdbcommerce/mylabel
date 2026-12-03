@@ -449,7 +449,7 @@ class KpiScreensQaTest extends TestCase
         $this->assertSame(__('kpi.export.status_no_total'), $status['Olga Operator']);
         $this->assertSame(__('kpi.export.status_company_only'), $status[__('kpi.export.unassigned')]);
         $this->assertSame(__('kpi.export.status_info_only'), $status[__('kpi.code.company_revenue')]);
-        $this->assertSame([20], array_values(array_unique(array_map('count', $summary))));
+        $this->assertSame([36], array_values(array_unique(array_map('count', $summary))), '20 v1 columns + 4 measures × 4 (S15a-2).');
         $operatorRow = collect($summary)->first(fn (array $row): bool => $row[1] === 'Olga Operator');
         $this->assertSame(['6900000', null, null, null], array_slice($operatorRow, 3, 4), 'Fact only: no plan, achievement or score.');
         $this->assertNull($operatorRow[15]);

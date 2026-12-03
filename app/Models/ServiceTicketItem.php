@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * internal lines never are).
  */
 #[Fillable([
-    'service_ticket_id', 'line_no', 'kind', 'product_id', 'sku', 'name', 'unit', 'qty', 'unit_price', 'discount_pct',
+    'service_ticket_id', 'line_no', 'kind', 'product_id', 'sku', 'name', 'unit', 'qty', 'unit_price', 'list_unit_price', 'discount_pct',
     'price_source', 'vat_rate', 'line_total', 'vat_amount', 'is_billable', 'non_billable_reason', 'equipment_id',
     'short_since', 'written_off_at',
 ])]
@@ -39,6 +39,7 @@ class ServiceTicketItem extends Model
         return [
             'qty' => 'decimal:3',
             'unit_price' => 'decimal:2',
+            'list_unit_price' => 'decimal:2',
             'discount_pct' => 'decimal:2',
             'vat_rate' => 'decimal:2',
             'line_total' => 'decimal:2',

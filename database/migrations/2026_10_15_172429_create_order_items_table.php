@@ -23,6 +23,9 @@ return new class extends Migration
             $table->decimal('qty', 12, 3);
             // VAT-inclusive (gross) unit price, as 1C prices are.
             $table->decimal('unit_price', 15, 2);
+            // S15a-2 (addendum §7): what PriceResolver gives without a manual price (agreement > price type > base) when the
+            // line was priced; null = not known (a line priced before the snapshot existed, or a product with no price).
+            $table->decimal('list_unit_price', 15, 2)->nullable();
             $table->decimal('discount_pct', 5, 2)->default(0);
             $table->decimal('vat_rate', 5, 2)->default(12);
             // Gross (VAT-inclusive): qty × unit_price × (1 − discount_pct / 100), rounded half up to whole sum.

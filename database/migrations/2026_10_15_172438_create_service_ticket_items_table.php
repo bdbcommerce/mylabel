@@ -22,6 +22,9 @@ return new class extends Migration
             $table->string('unit', 16)->default('pcs');
             $table->decimal('qty', 12, 3);
             $table->decimal('unit_price', 15, 2)->default(0);
+            // S15a-2 (addendum §7): what PriceResolver gives without a manual price (agreement > price type > base) when the
+            // line was priced; null = not known (a line priced before the snapshot existed, or a product with no price).
+            $table->decimal('list_unit_price', 15, 2)->nullable();
             $table->decimal('discount_pct', 5, 2)->default(0);
             // Which rule produced the price (manual > agreement > price type > base), as on order lines.
             $table->string('price_source', 16)->nullable();

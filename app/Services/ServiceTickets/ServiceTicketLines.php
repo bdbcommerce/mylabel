@@ -112,9 +112,13 @@ class ServiceTicketLines
                 }
 
                 $source = $line['source'] ?? PriceSource::Manual;
+                // S15a-2 (addendum §7): the list price behind a manual price, else the snapshot already on the line.
+                $listUnitPrice = $line['product']->isQuotable()
+                    ? $this->prices->resolveMany($ticket->company, [[$line['product'], $line['qty']]])[0]->unitPrice
+                    : ($line['current']?->list_unit_price !== null ? (float) $line['current']->list_unit_price : null);
 
                 if ($source === PriceSource::Manual && $line['product']->isQuotable()) {
-                    $reference = $this->prices->resolveMany($ticket->company, [[$line['product'], $line['qty']]])[0]->unitPrice;
+                    $reference = (float) $listUnitPrice;
 
                     if ($reference > 0 && $unitPrice < $reference * (100 - $warningPct) / 100) {
                         $warnings[] = __('service.warnings.manual_price_low', ['line' => $line['no'], 'pct' => (int) $warningPct]);
@@ -123,6 +127,7 @@ class ServiceTicketLines
             } else {
                 $unitPrice = $resolved[$index]->unitPrice;
                 $source = $resolved[$index]->source;
+                $listUnitPrice = $unitPrice;
             }
 
             $billable = $billsClient && (bool) ($input['is_billable'] ?? true);
@@ -152,6 +157,7 @@ class ServiceTicketLines
                     'unit' => $line['product']->unit,
                     'qty' => $line['qty'],
                     'unit_price' => $unitPrice,
+                    'list_unit_price' => $listUnitPrice,
                     'discount_pct' => $discount,
                     'price_source' => $source,
                     'vat_rate' => $vatRate,
@@ -276,6 +282,7 @@ class ServiceTicketLines
             'unit' => $product->unit,
             'qty' => $qty,
             'unit_price' => $price->unitPrice,
+            'list_unit_price' => $price->unitPrice,
             'price_source' => $price->source,
             'vat_rate' => (float) $product->vat_rate,
             'is_billable' => $ticket->billing->billsClient(),

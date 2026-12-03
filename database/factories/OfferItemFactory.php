@@ -30,6 +30,8 @@ class OfferItemFactory extends Factory
             'unit' => 'pcs',
             'qty' => fake()->numberBetween(1, 10),
             'unit_price' => fn (array $attributes): float => (float) (Product::find($attributes['product_id'])?->base_price ?? fake()->numberBetween(100, 5000) * 1000),
+            // Factory lines are priced automatically: the list price is the price (S15a-2).
+            'list_unit_price' => fn (array $attributes): float => (float) $attributes['unit_price'],
             'discount_pct' => 0,
             'vat_rate' => 12,
             'line_total' => fn (array $attributes): float => DocumentTotals::line($attributes['qty'], $attributes['unit_price'], $attributes['discount_pct'], $attributes['vat_rate'])['line_total'],

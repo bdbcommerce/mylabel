@@ -446,6 +446,8 @@ class QuoteRequest
                 'unit' => $product->unit,
                 'qty' => $line->qty,
                 'unit_price' => $line->unitPrice ?? 0,
+                // Shop lines are always priced automatically (Client price): the list price is the price itself.
+                'list_unit_price' => $line->unitPrice,
                 'discount_pct' => 0,
                 'vat_rate' => (float) $product->vat_rate,
                 'price_source' => $line->priceSource,

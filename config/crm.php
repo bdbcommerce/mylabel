@@ -86,9 +86,35 @@ return [
         'cap_pct' => 150,
         'threshold_pct' => 70,
         'score_roles' => ['sales-manager'],
+        // Addendum §10.1: S1 55 / S2 15 / S3 10 / S4 10 / S5 10. A measure counts in the total only while it is scored
+        // (not information-only, has items); the weights of what counts are scaled to 100 %.
         'weights' => [
-            'sales-manager' => ['sales_revenue' => 55, 'new_paying_clients' => 10],
+            'sales-manager' => ['sales_revenue' => 55, 'overdue_share' => 15, 'new_paying_clients' => 10, 'offer_win_rate' => 10, 'price_discipline' => 10],
         ],
+        /*
+        | Computed measures (S15a-2, App\Services\Kpi\KpiMeasures): never ledger rows, frozen in the month snapshot at
+        | close. Targets are fixed here (pm default 1, not editable on screen). target_type:
+        |  - at_least: score = fact ÷ target with the cap / threshold above;
+        |  - not_more_than: 100 % at or under the target, falling linearly to 0 at twice the target;
+        |  - info: never scored.
+        | info_months: information only for this many calendar months from the later of the KPI start month and
+        | first_month (the month the measure was built); always_info: information only until a later part says so.
+        */
+        'info_months' => 3,
+        'measures' => [
+            // S2: overdue share of own clients' open invoices at month end (ticket invoices excluded, addendum §2.4).
+            'overdue_share' => ['roles' => ['sales-manager'], 'target_type' => 'not_more_than', 'target' => 10, 'unit' => 'pct', 'first_month' => '2026-12'],
+            // S4: offer win rate by value, rolling 3 months by sent date; tender offers excluded (addendum §6).
+            'offer_win_rate' => ['roles' => ['sales-manager'], 'target_type' => 'at_least', 'target' => 35, 'unit' => 'pct', 'first_month' => '2026-12', 'rolling_months' => 3],
+            // S5 information form (addendum §7): share of paid revenue lines priced below list; scored from Part D.
+            'price_discipline' => ['roles' => ['sales-manager'], 'target_type' => 'not_more_than', 'target' => 5, 'unit' => 'pct', 'first_month' => '2026-12', 'always_info' => true],
+            // Tender win rate (N2): information only, never scored.
+            'tender_win_rate' => ['roles' => ['sales-manager'], 'target_type' => 'info', 'target' => null, 'unit' => 'pct', 'first_month' => '2026-12', 'always_info' => true],
+        ],
+        // Working hours for time-based measures (Asia/Tashkent): ISO weekdays, start and end; public holidays are a list
+        // of Y-m-d dates in the Setting below (empty until the user fills it, pm default 5).
+        'working_hours' => ['days' => [1, 2, 3, 4, 5], 'start' => '09:00', 'end' => '18:00'],
+        'holidays_setting' => 'kpi.holidays',
         'start_month_setting' => 'kpi.start_month',
         // Month close (design review m1): the 1C payments import (every 30 min) counts as stuck after this many hours
         // without a successful run.

@@ -151,7 +151,8 @@ abstract class DocumentPusher extends OutboundPusher
 
         $lineFields = (array) ($endpoint['line_fields'] ?? []);
         $lines = $record->getRelationValue('items')->map(function (Model $item) use ($lineFields): array {
-            $line = self::plainAttributes($item, ['id', 'created_at', 'updated_at']);
+            // list_unit_price is a CRM-only KPI snapshot (S15a-2, addendum §7): never sent to 1C.
+            $line = self::plainAttributes($item, ['id', 'created_at', 'updated_at', 'list_unit_price']);
             $line['product_external_id'] = $item->getRelationValue('product')?->external_1c_id;
 
             return self::mapOut($line, $lineFields);

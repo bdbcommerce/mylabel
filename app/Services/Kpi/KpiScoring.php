@@ -146,7 +146,10 @@ class KpiScoring
                 'reason' => $change->reason,
             ]));
 
-        $people = $users->map(function (User $user) use ($facts, $rows, $newClients, $planOf, $planChanges): array {
+        // S15a-2: the computed measures (reports, never ledger rows), per measure and credited user.
+        $measureRows = app(KpiMeasures::class)->compute($period);
+
+        $people = $users->map(function (User $user) use ($facts, $rows, $newClients, $planOf, $planChanges, $measureRows, $period): array {
             $roles = $user->roles->pluck('name')->values()->all();
             $codes = $this->codesFor($roles, $facts[$user->id] ?? [], $newClients[$user->id] ?? [], $planOf, $user->id);
             $kpis = [];
@@ -173,7 +176,17 @@ class KpiScoring
                 ];
             }
 
-            [$total, $weights] = $this->total($weighted, $kpis);
+            $measures = [];
+
+            foreach (KpiMeasures::forRoles($roles) as $measure) {
+                $measures[$measure->value] = KpiMeasures::result($measure, $period, $measureRows[$measure->value][$user->id] ?? null);
+            }
+
+            [$total, $weights] = $this->total($weighted, $kpis, $measures);
+
+            foreach ($measures as $code => $measure) {
+                $measures[$code]['weight'] = $weights[$code] ?? null;
+            }
 
             foreach ($kpis as $code => $kpi) {
                 $kpis[$code]['weight'] = $weights[$code] ?? null;
@@ -185,6 +198,7 @@ class KpiScoring
                 'name' => $user->name,
                 'roles' => $roles,
                 'kpis' => $kpis,
+                'measures' => $measures,
                 'total' => $total,
                 'new_client_ids' => $newClients[$user->id] ?? [],
             ];
@@ -215,29 +229,71 @@ class KpiScoring
     }
 
     /**
-     * S3 (spec §10 A5): the companies whose first-ever counted sales row (flag new_client) is a fully_paid row of this
-     * month credited to a person, while that streak is still counted (net > 0). A streak back at 0 stops counting in
-     * its month; a closed month keeps its frozen count; a later re-payment never makes the client new again.
+     * S3 (kpi-analyst note 2026-12-03): the flag sits on a company's first-ever counted sales row (KpiEvaluator); the
+     * count belongs to that row's source (the company's first order), not to its streak. The company counts once while
+     * that order has counted money: in the flagged row's month, or, when that month was closed without it (fully
+     * reversed before the close), in the month of the re-payment row (the first plus of the order's current streak).
+     * Credited to the flagged row's person; never for another order or another manager; closed months never change.
      *
      * @return array<int, list<int>> user id => company ids
      */
     public function newPayingClients(string $period): array
     {
-        $firsts = KpiEntry::query()->where('kpi_code', KpiCode::SalesRevenue)->where('period', $period)
+        $flagged = fn () => KpiEntry::query()->where('kpi_code', KpiCode::SalesRevenue)
             ->where('kind', KpiEntryKind::FullyPaid)->where('new_client', true)
-            ->whereNotNull('user_id')->whereNotNull('company_id')
-            ->get(['id', 'kpi_source_id', 'streak', 'company_id', 'user_id']);
+            ->whereNotNull('user_id')->whereNotNull('company_id')->whereNotNull('period');
+        $repaidHere = KpiEntry::query()->where('kpi_code', KpiCode::SalesRevenue)->where('period', $period)
+            ->where('kind', KpiEntryKind::FullyPaid)->select('kpi_source_id');
+        $firsts = $flagged()->where(fn ($query) => $query->where('period', $period)
+            ->orWhere(fn ($query) => $query->where('period', '<', $period)->whereIn('kpi_source_id', $repaidHere)))
+            ->get(['id', 'kpi_source_id', 'streak', 'company_id', 'user_id', 'period']);
         $result = [];
+        // One query for every candidate source's rows (the Team page must not grow by a query per person).
+        $bySource = KpiEntry::query()->whereIn('kpi_source_id', $firsts->pluck('kpi_source_id')->unique()->all())->orderBy('id')
+            ->get(['id', 'kpi_source_id', 'streak', 'amount', 'kind', 'period'])->groupBy('kpi_source_id');
+        $closed = [];
 
         foreach ($firsts as $first) {
-            $net = (float) KpiEntry::query()->where('kpi_source_id', $first->kpi_source_id)->where('streak', $first->streak)->sum('amount');
+            $rows = $bySource->get($first->kpi_source_id, collect());
 
-            if ($net > 0) {
+            if ((float) $rows->sum('amount') <= 0) {
+                continue;
+            }
+
+            $month = $first->period;
+
+            if ($month !== $period) {
+                // Moves only when the flagged month was closed without the company (reversed before that close).
+                $closed[$month] ??= KpiPeriods::isClosed($month);
+
+                if (! $closed[$month] || $this->countedInClosedMonth($month, (int) $first->user_id, (int) $first->company_id)) {
+                    continue;
+                }
+
+                $repayment = $rows->where('streak', $rows->max('streak'))->first(fn (KpiEntry $row): bool => (float) $row->amount > 0);
+                $month = $repayment?->period;
+            }
+
+            if ($month === $period) {
                 $result[(int) $first->user_id][] = (int) $first->company_id;
             }
         }
 
-        return $result;
+        return array_map(fn (array $ids): array => array_values(array_unique($ids)), $result);
+    }
+
+    /**
+     * @var array<string, mixed>
+     */
+    private array $snapshots = [];
+
+    private function countedInClosedMonth(string $period, int $userId, int $companyId): bool
+    {
+        $snapshot = $this->snapshots[$period] ??= KpiMonth::query()->where('period', $period)->value('snapshot');
+        $snapshot = is_string($snapshot) ? json_decode($snapshot, true) : $snapshot;
+        $person = collect($snapshot['people'] ?? [])->firstWhere('user_id', $userId);
+
+        return in_array($companyId, $person['new_client_ids'] ?? [], true);
     }
 
     /**
@@ -264,17 +320,20 @@ class KpiScoring
     }
 
     /**
-     * Total score for a score role (Q1, U4): the role's weights over the KPIs that exist in this version, scaled to
-     * 100 % (information-only ones excluded); every one of them must have a score (a plan), else there is no total.
-     * Unrounded: rounding is display only.
+     * Total score for a score role (Q1, U4, S15a-2): the role's weights over the plan KPIs that exist and the measures
+     * that count this month (scored, not information-only, with items), scaled to 100 %. A plan KPI without a plan has
+     * no score and cancels the total (Q1); a measure that doesn't count is left out and its weight spread over the
+     * others (designer default 1, 2026-12-03). Unrounded: rounding is display only.
      *
-     * @param  array<string, int|float>  $weighted  the score role's weights by KPI code (empty = not a score role)
+     * @param  array<string, int|float>  $weighted  the score role's weights by code (empty = not a score role)
      * @param  array<string, array<string, mixed>>  $kpis
+     * @param  array<string, array<string, mixed>>  $measures
      * @return array{0: ?float, 1: array<string, float>}
      */
-    private function total(array $weighted, array $kpis): array
+    private function total(array $weighted, array $kpis, array $measures = []): array
     {
-        $weights = collect($weighted)->filter(fn (int|float $weight, string $code): bool => array_key_exists($code, $kpis) && $weight > 0);
+        $weights = collect($weighted)->filter(fn (int|float $weight, string $code): bool => $weight > 0
+            && (array_key_exists($code, $kpis) || (($measures[$code]['counts'] ?? false) === true)));
 
         if ($weights->isEmpty()) {
             return [null, []];
@@ -282,11 +341,12 @@ class KpiScoring
 
         $sum = (float) $weights->sum();
         $scaled = $weights->map(fn (int|float $weight): float => $weight * 100 / $sum)->all();
+        $score = fn (string $code): ?float => $kpis[$code]['score'] ?? $measures[$code]['score'] ?? null;
 
-        if ($weights->keys()->contains(fn (string $code): bool => $kpis[$code]['score'] === null)) {
+        if ($weights->keys()->contains(fn (string $code): bool => $score($code) === null)) {
             return [null, $scaled];
         }
 
-        return [$weights->sum(fn (int|float $weight, string $code): float => $weight / $sum * (float) $kpis[$code]['score']), $scaled];
+        return [$weights->sum(fn (int|float $weight, string $code): float => $weight / $sum * (float) $score($code)), $scaled];
     }
 }
