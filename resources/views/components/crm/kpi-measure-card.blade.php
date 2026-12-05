@@ -29,7 +29,8 @@
     // Review minor 1: an "at least" measure above the cap gets the green cap flag, as plan cards do.
     $capped = ! $atMost && ! $info && $achievement !== null && $achievement > $cap;
     $gap = isset($measure['gap']) ? (float) $measure['gap'] : null;
-    $targetText = $target === null ? '—' : ($atMost ? '≤ ' : '≥ ').$fmt::percent($target);
+    $unit = (string) ($measure['unit'] ?? 'pct');
+    $targetText = $target === null ? '—' : ($atMost ? '≤ ' : '≥ ').$fmt::measureValue($target, $unit);
     $targetSr = $target === null ? '' : __($atMost ? 'kpi_ui.measure.at_most_sr' : 'kpi_ui.measure.at_least_sr', ['n' => $fmt::decimal($target)]);
     $infoUntil = $measure['info_until'] ?? null;
     $scoredFrom = $measure['scored_from'] ?? null;
@@ -54,7 +55,7 @@
     </div>
 
     <div>
-        <div class="text-[26px] leading-none font-extrabold tabular-nums" data-measure-fact>{{ $empty ? '—' : $fmt::percent($fact) }}</div>
+        <div class="text-[26px] leading-none font-extrabold tabular-nums" data-measure-fact>{{ $empty ? '—' : $fmt::measureValue($fact, $unit) }}</div>
         @unless ($empty)<p class="mt-1 text-[12.5px] text-ink-soft tabular-nums" data-measure-of>{{ \App\Services\Kpi\KpiPersonCards::basisLine($measure) }}</p>@endunless
     </div>
 
@@ -64,7 +65,7 @@
             <div class="relative mt-1 mb-6 h-2 rounded-full bg-[linear-gradient(to_right,var(--color-ok-bg)_50%,var(--color-bad-bg)_50%)]" aria-hidden="true">
                 <i @class(['absolute inset-y-0 left-0 rounded-full', 'bg-red-400' => $over, 'bg-green-500' => ! $over]) style="width: {{ number_format($fill, 2, '.', '') }}%"></i>
                 <span class="absolute -top-1 left-1/2 h-4 w-0.5 bg-ink"><span class="absolute top-4.5 -translate-x-1/2 text-[10px] whitespace-nowrap text-ink-soft">{{ __('kpi_ui.measure.limit_tick') }}</span></span>
-                <span class="absolute top-3.5 right-0 text-[10px] whitespace-nowrap text-ink-soft">{{ $fmt::percent(2 * $target) }}</span>
+                <span class="absolute top-3.5 right-0 text-[10px] whitespace-nowrap text-ink-soft">{{ $fmt::measureValue(2 * $target, $unit) }}</span>
             </div>
         @else
             @php $fill = max(0, min(100, ($achievement ?? 0) / $cap * 100)); @endphp
@@ -87,7 +88,7 @@
             <dd class="mt-0.5 font-semibold tabular-nums" data-measure-middle>
                 @if ($empty)—
                 @elseif ($atMost)
-                    @if ($gap === null)—@else<span aria-hidden="true">{{ $gap > 0 ? '+' : ($gap < 0 ? '−' : '') }}{{ $fmt::decimal(abs($gap)) }} {{ __('kpi_ui.measure.pp_short') }}</span><span class="sr-only">{{ ($gap > 0 ? __('kpi_ui.measure.plus_word').' ' : ($gap < 0 ? __('kpi_ui.ledger.minus_word').' ' : '')).$fmt::decimal(abs($gap)).' '.__('kpi_ui.measure.pp') }}</span>@endif
+                    @if ($gap === null)—@else<span aria-hidden="true">{{ $gap > 0 ? '+' : ($gap < 0 ? '−' : '') }}{{ $fmt::decimal(abs($gap)) }} {{ $fmt::gapUnit($unit) }}</span><span class="sr-only">{{ ($gap > 0 ? __('kpi_ui.measure.plus_word').' ' : ($gap < 0 ? __('kpi_ui.ledger.minus_word').' ' : '')).$fmt::decimal(abs($gap)).' '.__('kpi_ui.measure.pp') }}</span>@endif
                 @else{{ $fmt::percent($achievement) }}
                 @endif
             </dd>

@@ -9,11 +9,11 @@
     $infoLabel = __('kpi_ui.flags.info_short').(isset($measure['info_until']) ? ' · '.__('kpi_ui.measure.info_until', ['month' => $fmt::monthLabel($measure['info_until'])]) : '');
 @endphp
 <td class="px-3 py-2.5">{{ __('kpi_ui.names.'.$measure['code']) }}</td>
-<td class="px-3 py-2.5 text-right tabular-nums">{{ $fact === null ? '—' : $fmt::percent($fact) }}</td>
-<td class="px-3 py-2.5 text-right tabular-nums">{{ $target === null ? '—' : ($atMost ? '≤ ' : '≥ ').$fmt::percent($target) }}</td>
+<td class="px-3 py-2.5 text-right tabular-nums">{{ $fact === null ? '—' : $fmt::measureValue($fact, $measure['unit'] ?? 'pct') }}</td>
+<td class="px-3 py-2.5 text-right tabular-nums">{{ $target === null ? '—' : ($atMost ? '≤ ' : '≥ ').$fmt::measureValue($target, $measure['unit'] ?? 'pct') }}</td>
 <td class="px-3 py-2.5 text-right tabular-nums">
     @if ($fact === null || $target === null)—
-    @elseif ($atMost){{ ($fact - $target) > 0 ? '+' : (($fact - $target) < 0 ? '−' : '') }}{{ $fmt::decimal(abs($fact - $target)) }} {{ __('kpi_ui.measure.pp_short') }}
+    @elseif ($atMost){{ ($fact - $target) > 0 ? '+' : (($fact - $target) < 0 ? '−' : '') }}{{ $fmt::decimal(abs($fact - $target)) }} {{ $fmt::gapUnit($measure['unit'] ?? 'pct') }}
     @else{{ $fmt::percent($fact * 100 / $target) }}@endif
 </td>
 <td class="px-3 py-2.5 text-right tabular-nums">

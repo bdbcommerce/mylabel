@@ -30,7 +30,7 @@ class Team extends Component
     /**
      * Roles listed in the "measures come later" line, in this order.
      */
-    private const LATER_ROLES = ['operator', 'finance', 'purchase-manager', 'delivery', 'admin'];
+    private const LATER_ROLES = ['purchase-manager', 'admin'];
 
     public function mount(): void
     {
@@ -42,14 +42,19 @@ class Team extends Component
         abort_unless(KpiAccess::seesAll(auth()->user()), 403);
         $viewer = auth()->user();
         $report = app(KpiScoring::class)->report($this->month);
-        $groups = ['sales' => [], 'tech' => [], 'other' => []];
+        $groups = ['sales' => [], 'tech' => [], 'operator' => [], 'finance' => [], 'courier' => [], 'other' => []];
 
         foreach (collect($report['people'])->sortBy(fn (array $row): string => mb_strtolower((string) $row['name']))->values() as $row) {
             $cards = KpiPersonCards::build($row, $row['roles'] ?? []);
-            $group = match ($cards['kind']) {
-                'sales' => 'sales',
-                'tech' => 'tech',
-                'fact' => 'other',
+            $roles = $row['roles'] ?? [];
+            // S15a-2 part 2: operators, finance and couriers have measures of their own (and a total).
+            $group = match (true) {
+                $cards['kind'] === 'sales' => 'sales',
+                $cards['kind'] === 'tech' => 'tech',
+                in_array('operator', $roles, true) => 'operator',
+                in_array('finance', $roles, true) => 'finance',
+                in_array('delivery', $roles, true) => 'courier',
+                $cards['kind'] === 'fact' => 'other',
                 default => null,
             };
 

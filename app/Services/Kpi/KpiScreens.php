@@ -138,6 +138,37 @@ class KpiScreens
     }
 
     /**
+     * A measure's fact / target in its unit (S15a-2 part 2): pct = "12,5 %"; count = "3 ta"; hours / days = "6,5 ish
+     * soati" / "2,0 ish kuni".
+     */
+    public static function measureValue(int|float|string|null $value, ?string $unit): string
+    {
+        if ($value === null || $value === '') {
+            return '—';
+        }
+
+        return match ($unit ?? 'pct') {
+            'count' => self::whole($value)."\u{00A0}".__('kpi_ui.units.count_short'),
+            'hours' => self::decimal($value)."\u{00A0}".__('kpi_ui.units.hours'),
+            'days' => self::decimal($value)."\u{00A0}".__('kpi_ui.units.days'),
+            default => self::percent($value),
+        };
+    }
+
+    /**
+     * The short unit after a measure's gap: percentage points, or the measure's own unit.
+     */
+    public static function gapUnit(?string $unit): string
+    {
+        return match ($unit ?? 'pct') {
+            'count' => __('kpi_ui.units.count_short'),
+            'hours' => __('kpi_ui.units.hours'),
+            'days' => __('kpi_ui.units.days'),
+            default => __('kpi_ui.measure.pp_short'),
+        };
+    }
+
+    /**
      * Whole numbers (money without currency, counts) with non-breaking thousands spaces.
      */
     public static function whole(int|float|string|null $value): string

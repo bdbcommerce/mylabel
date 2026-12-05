@@ -235,10 +235,15 @@ class KpiScreensTest extends TestCase
 
     public function test_roles_without_measures_get_the_empty_state_without_a_month_picker_and_a_manager_operator_gets_fact_only(): void
     {
-        foreach ([$this->operator, $this->buyer, $this->courier, $this->finance] as $user) {
+        // S15a-2 part 2: operators, couriers and finance now have measures; the purchase manager still has none.
+        Livewire::withQueryParams([])->actingAs($this->buyer)->test(Mine::class)
+            ->assertSee(__('kpi_ui.later_empty.title'))
+            ->assertDontSee('data-month-picker', false);
+
+        foreach ([[$this->operator, 'order_processing'], [$this->courier, 'on_time_delivery'], [$this->finance, 'invoicing_speed']] as [$user, $code]) {
             Livewire::withQueryParams([])->actingAs($user)->test(Mine::class)
-                ->assertSee(__('kpi_ui.later_empty.title'))
-                ->assertDontSee('data-month-picker', false);
+                ->assertDontSee(__('kpi_ui.later_empty.title'))
+                ->assertSee(__("kpi_ui.names.{$code}"));
         }
 
         $this->entry($this->operator, 19_200_000);
@@ -338,7 +343,7 @@ class KpiScreensTest extends TestCase
         $html = Livewire::withQueryParams(['month' => '2026-11'])->actingAs($this->finance)->test(Team::class)
             ->assertSee(__('kpi_ui.team.sales'))
             ->assertSee(__('kpi_ui.team.tech'))
-            ->assertSee(__('kpi_ui.team.other'))
+            ->assertSee(__('kpi_ui.team.operator'))
             ->assertSee(__('kpi_ui.team.later_roles'))
             ->assertSee('data-unassigned-link', false)
             ->assertSee('189'."\u{00A0}".'050'."\u{00A0}".'000')
@@ -590,13 +595,16 @@ class KpiScreensTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/data-nav-badge-warn\s+data-nav-badge="kpi"/', $html);
     }
 
-    public function test_courier_layout_has_no_kpi_link_but_the_url_shows_the_empty_state(): void
+    public function test_courier_layout_has_a_kpi_link_and_the_page_shows_the_courier_measures(): void
     {
+        // S15a-2 K42 (replaces K4): the courier layout gets its KPI link under Tasks.
         $html = $this->actingAs($this->courier)->get(route('crm.deliveries'))->assertOk()->getContent();
         $this->assertStringContainsString('data-courier-nav', $html);
-        $this->assertStringNotContainsString('href="'.route('crm.kpi').'"', $html);
+        $this->assertStringContainsString('data-courier-kpi-nav', $html);
+        $this->assertStringContainsString('href="'.route('crm.kpi').'"', $html);
 
-        $this->actingAs($this->courier)->get(route('crm.kpi'))->assertOk()->assertSee(__('kpi_ui.later_empty.title'))->assertSee('data-courier-nav', false);
+        $this->actingAs($this->courier)->get(route('crm.kpi'))->assertOk()->assertDontSee(__('kpi_ui.later_empty.title'))
+            ->assertSee(__('kpi_ui.names.on_time_delivery'))->assertSee('data-courier-nav', false);
     }
 
     public function test_every_screen_renders_in_uz_ru_and_en_without_raw_translation_keys(): void

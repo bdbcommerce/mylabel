@@ -111,13 +111,15 @@ class KpiMeasureScreensQaTest extends TestCase
             $response = $this->actingAs($viewer)->get(route('crm.kpi', ['measure' => 'overdue_share']));
             [$hops, , $response] = $this->followed($viewer, route('crm.kpi', ['measure' => 'overdue_share']));
             $response->assertOk();
-            $this->assertSame([], self::hooks($response, 'data-kpi-measure'), $viewer->name);
+            // S15a-2 part 2: operators and couriers have their own measures now, never the sales ones.
+            $this->assertSame([], array_intersect(self::hooks($response, 'data-kpi-measure'), ['overdue_share', 'offer_win_rate', 'price_discipline']), $viewer->name);
             $this->assertSame([], self::hooks($response, 'data-item-row'), $viewer->name);
             $this->assertLessThanOrEqual(1, $hops, $viewer->name);
         }
 
         $this->actingAs($this->technician)->get(route('crm.kpi'))->assertOk()->assertSee('data-kpi-tech-total', false)->assertSee('data-kpi-card="service_revenue"', false);
-        $this->actingAs($this->operator)->get(route('crm.kpi'))->assertOk()->assertSee('data-kpi-later-empty', false);
+        $this->actingAs($this->purchaser)->get(route('crm.kpi'))->assertOk()->assertSee('data-kpi-later-empty', false);
+        $this->assertSame(['order_processing', 'dispatch_time', 'delivery_accuracy', 'website_requests'], array_values(array_unique(self::hooks($this->actingAs($this->operator)->get(route('crm.kpi'))->assertOk(), 'data-kpi-measure'))));
 
         // Admin and finance drill down; everyone else is refused.
         foreach ([$this->admin, $this->finance] as $viewer) {

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Kpi;
 
 use App\Enums\KpiCode;
+use App\Enums\KpiMeasure;
 use App\Livewire\Crm\Kpi\Close;
 use App\Livewire\Crm\Kpi\Export;
 use App\Livewire\Crm\Kpi\Mine;
@@ -394,7 +395,8 @@ class KpiScreensQaTest extends TestCase
         $plans->set($this->admin, null, KpiCode::CompanyRevenue, '2026-11', 30_000_000, 'Reja');
         $this->at('2026-12-02 10:00');
 
-        $people = [$this->salesManager->id, $this->otherManager->id, $this->technician->id, $this->otherTechnician->id, $this->operator->id];
+        // S15a-2 part 2: operators, finance and couriers have their own groups (after the technicians).
+        $people = [$this->salesManager->id, $this->otherManager->id, $this->technician->id, $this->otherTechnician->id, $this->operator->id, $this->finance->id, $this->courier->id];
         $companyFact = str_replace(' ', "\u{00A0}", number_format(20_700_000 + (float) $ticketInvoice->total, 0, ',', ' '));
         $screen = function (string $label) use ($people, $companyFact): string {
             $pages = [];
@@ -449,7 +451,7 @@ class KpiScreensQaTest extends TestCase
         $this->assertSame(__('kpi.export.status_no_total'), $status['Olga Operator']);
         $this->assertSame(__('kpi.export.status_company_only'), $status[__('kpi.export.unassigned')]);
         $this->assertSame(__('kpi.export.status_info_only'), $status[__('kpi.code.company_revenue')]);
-        $this->assertSame([36], array_values(array_unique(array_map('count', $summary))), '20 v1 columns + 4 measures × 4 (S15a-2).');
+        $this->assertSame([20 + count(KpiMeasure::cases()) * 4 + 4], array_values(array_unique(array_map('count', $summary))), '20 v1 columns + 4 per measure + the D2 plan columns (S15a-2).');
         $operatorRow = collect($summary)->first(fn (array $row): bool => $row[1] === 'Olga Operator');
         $this->assertSame(['6900000', null, null, null], array_slice($operatorRow, 3, 4), 'Fact only: no plan, achievement or score.');
         $this->assertNull($operatorRow[15]);

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Kpi;
 
 use App\Enums\KpiCode;
+use App\Enums\KpiMeasure;
 use App\Models\KpiEntry;
 use App\Models\KpiExportLog;
 use App\Models\KpiPlan;
@@ -272,7 +273,7 @@ class KpiPlansScoringTest extends TestCase
 
         $summary = $export->summary('2026-12', $this->finance);
         $this->assertSame([__('kpi.export.month'), __('kpi.export.person')], array_slice($summary[0], 0, 2));
-        $this->assertCount(36, $summary[0], '20 v1 columns + 4 measures × 4 (S15a-2).');
+        $this->assertCount(20 + count(KpiMeasure::cases()) * 4 + 4, $summary[0], '20 v1 columns + 4 per measure + the D2 plan columns (S15a-2).');
         $this->assertSame(__('kpi.export.status'), $summary[0][19]);
         $row = collect($summary)->first(fn (array $row): bool => $row[1] === 'Aziza Karimova');
         $this->assertSame('2026-12', $row[0]);

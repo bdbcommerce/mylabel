@@ -9,6 +9,7 @@ use App\Models\KpiMonth;
 use App\Models\KpiPlan;
 use App\Models\KpiPlanChange;
 use App\Models\User;
+use App\Services\Kpi\Measures\CourierDeliveries;
 use Illuminate\Support\Collection;
 
 /**
@@ -32,6 +33,7 @@ class KpiScoring
     private const ROLE_CODES = [
         'sales-manager' => [KpiCode::SalesRevenue, KpiCode::NewPayingClients],
         'technical-service' => [KpiCode::ServiceRevenue],
+        'delivery' => [KpiCode::CompletedDeliveries],
     ];
 
     /**
@@ -126,13 +128,20 @@ class KpiScoring
         }
 
         $newClients = $this->newPayingClients($period);
+        // D2 (S15a-2 part 2): a courier's completed deliveries, a plan KPI computed from deliveries (never in the
+        // company revenue figures).
+        $deliveryCounts = app(CourierDeliveries::class)->forPeriod($period)->countBy('assigned_user_id')->all();
+        foreach ($deliveryCounts as $courierId => $deliveryCount) {
+            $facts[(int) $courierId][KpiCode::CompletedDeliveries->value] = (float) $deliveryCount;
+            $rows[(int) $courierId][KpiCode::CompletedDeliveries->value] = (int) $deliveryCount;
+        }
         $plans = KpiPlan::query()->where('period', $period)->get();
         $planOf = fn (?int $userId, KpiCode $code): ?float => ($plan = $plans->first(fn (KpiPlan $plan): bool => $plan->user_id === $userId && $plan->kpi_code === $code)) !== null ? (float) $plan->target : null;
 
         $userIds = collect(array_keys($facts))->reject(fn (int $id): bool => $id === 0)
             ->merge(array_keys($newClients))
             ->merge($plans->pluck('user_id')->filter())
-            ->merge(User::query()->whereHas('roles', fn ($roles) => $roles->whereIn('name', array_keys(self::ROLE_CODES)))->pluck('id'))
+            ->merge(User::query()->whereHas('roles', fn ($roles) => $roles->whereIn('name', [...array_keys(self::ROLE_CODES), ...KpiMeasures::measureRoles()]))->pluck('id'))
             ->unique()->values();
         $users = User::query()->with('roles:id,name')->whereKey($userIds)->orderBy('name')->get();
 
@@ -184,6 +193,13 @@ class KpiScoring
 
             [$total, $weights] = $this->total($weighted, $kpis, $measures);
 
+            // S15a-2 part 2 (QA item 6): operator / finance / courier totals start only when the role's measures have left
+            // their information period; until then D2's fact / plan / achievement still show, without a total.
+            if (in_array($scoreRole, ['operator', 'finance', 'delivery'], true)
+                && collect($measures)->contains(fn (array $measure): bool => (bool) $measure['info_only'])) {
+                $total = null;
+            }
+
             foreach ($measures as $code => $measure) {
                 $measures[$code]['weight'] = $weights[$code] ?? null;
             }
@@ -204,7 +220,9 @@ class KpiScoring
             ];
         })->values()->all();
 
-        $companyFact = (float) collect($facts)->flatten()->sum();
+        // Money of the ledger codes only (D2 delivery counts live in the same map).
+        $ledger = array_flip(array_map(fn (KpiCode $code): string => $code->value, KpiCode::ledgerCodes()));
+        $companyFact = (float) collect($facts)->sum(fn (array $codes): float => (float) array_sum(array_intersect_key($codes, $ledger)));
         $companyPlan = $planOf(null, KpiCode::CompanyRevenue);
 
         return [
@@ -223,7 +241,7 @@ class KpiScoring
                 'achievement' => self::achievement($companyFact, $companyPlan),
                 'mode' => 'info',
                 'plan_changes' => $planChanges->get('0|'.KpiCode::CompanyRevenue->value, collect())->values()->all(),
-                'rows' => (int) collect($rows)->flatten()->sum(),
+                'rows' => (int) collect($rows)->sum(fn (array $codes): int => (int) array_sum(array_intersect_key($codes, $ledger))),
             ],
         ];
     }
@@ -307,7 +325,7 @@ class KpiScoring
     {
         $codes = collect($roles)->flatMap(fn (string $role): array => self::ROLE_CODES[$role] ?? []);
 
-        foreach ([KpiCode::SalesRevenue, KpiCode::NewPayingClients, KpiCode::ServiceRevenue] as $code) {
+        foreach ([KpiCode::SalesRevenue, KpiCode::NewPayingClients, KpiCode::ServiceRevenue, KpiCode::CompletedDeliveries] as $code) {
             $hasFact = $code === KpiCode::NewPayingClients ? $newClients !== [] : (float) ($facts[$code->value] ?? 0) !== 0.0;
 
             if ($hasFact || $planOf($userId, $code) !== null) {

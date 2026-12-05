@@ -77,6 +77,12 @@
                         <x-crm.nav-item section="tasks" :definition="config('crm.sections.tasks')" :badge="$navBadges['tasks'] ?? null" :warn="(bool) ($navBadges['tasks:warn'] ?? false)" />
                     </div>
                 @endcan
+                {{-- S15a-2 K42: the courier's own KPI, under Tasks, no badge. --}}
+                @can('kpi.view')
+                    <div class="mt-1" data-courier-kpi-nav>
+                        <x-crm.nav-item section="kpi" :definition="config('crm.sections.kpi')" />
+                    </div>
+                @endcan
             @endif
             @foreach ($courierNav ? [] : config('crm.groups') as $group => $sections)
                 @php($visibleSections = collect($sections)->filter(fn (string $section) => is_null(config("crm.sections.{$section}.ability")) || $staff->can(config("crm.sections.{$section}.ability"))))

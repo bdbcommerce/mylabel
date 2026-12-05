@@ -4,8 +4,12 @@ namespace App\Services\Kpi;
 
 use App\Enums\KpiMeasure;
 use App\Models\ClientInvoice;
+use App\Models\Delivery;
 use App\Models\Offer;
 use App\Models\Order;
+use App\Models\Payment;
+use App\Models\Refund;
+use App\Models\SupplierInvoice;
 use App\Models\Tender;
 use App\Models\User;
 use App\Services\Kpi\Measures\MeasureCalculator;
@@ -38,6 +42,19 @@ class KpiMeasures
         'offer_win_rate' => OfferWinRate::class,
         'price_discipline' => PriceDiscipline::class,
         'tender_win_rate' => TenderWinRate::class,
+        'order_processing' => Measures\OrderProcessing::class,
+        'dispatch_time' => Measures\DispatchTime::class,
+        'delivery_accuracy' => Measures\DeliveryAccuracy::class,
+        'website_requests' => Measures\WebsiteRequests::class,
+        'invoicing_speed' => Measures\InvoicingSpeed::class,
+        'payment_backlog' => Measures\PaymentBacklog::class,
+        'company_overdue' => Measures\CompanyOverdue::class,
+        'refund_turnaround' => Measures\RefundTurnaround::class,
+        'month_close' => Measures\MonthCloseOnTime::class,
+        'supplier_invoice_approval' => Measures\SupplierInvoiceApproval::class,
+        'on_time_delivery' => Measures\OnTimeDelivery::class,
+        'paperwork' => Measures\Paperwork::class,
+        'damage_rate' => Measures\DamageRate::class,
     ];
 
     /**
@@ -46,6 +63,17 @@ class KpiMeasures
     public static function definition(KpiMeasure $measure): array
     {
         return (array) config("crm.kpi.measures.{$measure->value}", []);
+    }
+
+    /**
+     * Every role that has at least one measure (the people listed on Team).
+     *
+     * @return list<string>
+     */
+    public static function measureRoles(): array
+    {
+        return collect(KpiMeasure::cases())->flatMap(fn (KpiMeasure $measure): array => (array) (self::definition($measure)['roles'] ?? []))
+            ->unique()->values()->all();
     }
 
     /**
@@ -133,8 +161,20 @@ class KpiMeasures
         $definition = self::definition($measure);
         $count = (int) ($row['count'] ?? 0);
         $denominator = (float) ($row['denominator'] ?? 0);
-        $fact = $count > 0 && $denominator > 0 ? (float) $row['numerator'] * 100 / $denominator : null;
+        $unit = (string) ($definition['unit'] ?? 'pct');
+        // pct = numerator ÷ denominator; count = the numerator (with zero_is_result, no items is a result of 0); hours /
+        // days = the median of the items (S15a-2 part 2).
+        $fact = match ($unit) {
+            'pct' => $count > 0 && $denominator > 0 ? (float) $row['numerator'] * 100 / $denominator : null,
+            'count' => $count > 0 || ($definition['zero_is_result'] ?? false) ? (float) ($row['numerator'] ?? 0) : null,
+            default => $count > 0 && isset($row['median']) ? (float) $row['median'] : null,
+        };
         $score = self::score($measure, $fact);
+
+        // F6 counterweight (addendum §3): too many approvals reopened in the month sets the score to 0.
+        if ($score !== null && ($row['force_zero'] ?? false)) {
+            $score = 0.0;
+        }
         $infoOnly = self::isInfoOnly($measure, $period);
         $scoredFrom = self::scoredFrom($measure);
         $target = isset($definition['target']) ? (float) $definition['target'] : null;
@@ -144,7 +184,7 @@ class KpiMeasures
             'short' => $measure->shortCode(),
             'type' => $definition['target_type'] ?? 'info',
             'target' => $target,
-            'unit' => $definition['unit'] ?? 'pct',
+            'unit' => $unit,
             // Design review major: amount = numerator / denominator are money (shown before the count).
             'basis' => $definition['basis'] ?? 'count',
             'fact' => $fact,
@@ -152,6 +192,8 @@ class KpiMeasures
             'denominator' => $denominator,
             'count' => $count,
             'hits' => (int) ($row['hits'] ?? 0),
+            'median' => isset($row['median']) ? (float) $row['median'] : null,
+            'team' => (bool) ($definition['team'] ?? false),
             'gap' => $fact !== null && $target !== null ? $fact - $target : null,
             'score' => $score,
             'info_only' => $infoOnly,
@@ -199,6 +241,10 @@ class KpiMeasures
             (new Order)->getMorphClass() => [Order::class, 'crm.orders.show'],
             (new ClientInvoice)->getMorphClass() => [ClientInvoice::class, 'crm.invoices.show'],
             (new Tender)->getMorphClass() => [Tender::class, 'crm.tenders.show'],
+            (new Delivery)->getMorphClass() => [Delivery::class, 'crm.deliveries.show'],
+            (new Payment)->getMorphClass() => [Payment::class, 'crm.payments.show'],
+            (new Refund)->getMorphClass() => [Refund::class, 'crm.refunds.show'],
+            (new SupplierInvoice)->getMorphClass() => [SupplierInvoice::class, 'crm.supplier-invoices.show'],
         ];
         $models = [];
 

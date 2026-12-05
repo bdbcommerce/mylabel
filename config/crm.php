@@ -85,11 +85,17 @@ return [
     'kpi' => [
         'cap_pct' => 150,
         'threshold_pct' => 70,
-        'score_roles' => ['sales-manager'],
+        // A person with several of these roles is scored by the first one listed.
+        'score_roles' => ['sales-manager', 'operator', 'finance', 'delivery'],
         // Addendum §10.1: S1 55 / S2 15 / S3 10 / S4 10 / S5 10. A measure counts in the total only while it is scored
         // (not information-only, has items); the weights of what counts are scaled to 100 %.
         'weights' => [
             'sales-manager' => ['sales_revenue' => 55, 'overdue_share' => 15, 'new_paying_clients' => 10, 'offer_win_rate' => 10, 'price_discipline' => 10],
+            // S15a-2 part 2 (addendum §10.1): operator O1 30 / O2 30 / O3 25 / O4 15; finance F1 25 / F2 20 / F3 20 /
+            // F4 10 / F5 10 / F6 15; courier D1 40 / D2 25 / D3 20 / D4 15 (D2 is a plan KPI, completed_deliveries).
+            'operator' => ['order_processing' => 30, 'dispatch_time' => 30, 'delivery_accuracy' => 25, 'website_requests' => 15],
+            'finance' => ['invoicing_speed' => 25, 'payment_backlog' => 20, 'company_overdue' => 20, 'refund_turnaround' => 10, 'month_close' => 10, 'supplier_invoice_approval' => 15],
+            'delivery' => ['on_time_delivery' => 40, 'completed_deliveries' => 25, 'paperwork' => 20, 'damage_rate' => 15],
         ],
         /*
         | Computed measures (S15a-2, App\Services\Kpi\KpiMeasures): never ledger rows, frozen in the month snapshot at
@@ -111,6 +117,39 @@ return [
             'price_discipline' => ['roles' => ['sales-manager'], 'basis' => 'amount', 'target_type' => 'not_more_than', 'target' => 5, 'unit' => 'pct', 'first_month' => '2026-12', 'always_info' => true],
             // Tender win rate (N2): information only, never scored.
             'tender_win_rate' => ['roles' => ['sales-manager'], 'basis' => 'count', 'target_type' => 'info', 'target' => null, 'unit' => 'pct', 'first_month' => '2026-12', 'always_info' => true],
+            /*
+            | S15a-2 part 2: operator (original review §2.2), finance (addendum §4), courier (original §2.4). sla_hours =
+            | working hours (kpi.working_hours, 9 a day); team = the figure is the role's team figure, credited to every
+            | user of that role; zero_is_result = no items is a result (0), not "no items"; unit pct / count / hours /
+            | days; a median measure (hours / days) is scored on its median against the target.
+            */
+            // O1: orders accepted within 4 working hours of creation (time waiting for a credit approval excluded).
+            'order_processing' => ['roles' => ['operator'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 90, 'unit' => 'pct', 'sla_hours' => 4, 'first_month' => '2026-12'],
+            // O2: first delivery created within 1 working day of accept (orders with a backorder line excluded).
+            'dispatch_time' => ['roles' => ['operator'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 90, 'unit' => 'pct', 'sla_hours' => 9, 'first_month' => '2026-12'],
+            // O3: completed deliveries I created without a wrong-item / missing short reason.
+            'delivery_accuracy' => ['roles' => ['operator'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 98, 'unit' => 'pct', 'first_month' => '2026-12'],
+            // O4: website draft offers sent within 1 working day of the request (operators take no leads, T4).
+            'website_requests' => ['roles' => ['operator'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 90, 'unit' => 'pct', 'sla_hours' => 9, 'first_month' => '2026-12'],
+            // F1: billable items (delivery, paid ticket, service-only order) invoiced within 1 working day.
+            'invoicing_speed' => ['roles' => ['finance'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 95, 'unit' => 'pct', 'sla_hours' => 9, 'first_month' => '2026-12'],
+            // F2: payments waiting (unallocated or flagged) more than 2 working days at month end: team, ≤ 3 items.
+            'payment_backlog' => ['roles' => ['finance'], 'basis' => 'count', 'target_type' => 'not_more_than', 'target' => 3, 'unit' => 'count', 'sla_hours' => 18, 'team' => true, 'zero_is_result' => true, 'first_month' => '2026-12'],
+            // F3: company overdue share at month end (ticket invoices included): team, ≤ 10 % (the S2 limit).
+            'company_overdue' => ['roles' => ['finance'], 'basis' => 'amount', 'target_type' => 'not_more_than', 'target' => 10, 'unit' => 'pct', 'team' => true, 'first_month' => '2026-12'],
+            // F4: median working days from refund request to its 1C payment, ≤ 3.
+            'refund_turnaround' => ['roles' => ['finance'], 'basis' => 'count', 'target_type' => 'not_more_than', 'target' => 3, 'unit' => 'days', 'sla_hours' => 27, 'first_month' => '2026-12'],
+            // F5: the previous KPI month closed by working day 5: team.
+            'month_close' => ['roles' => ['finance'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 100, 'unit' => 'pct', 'team' => true, 'first_month' => '2026-12'],
+            // F6: median working hours from a clean supplier invoice's match to its approval / send-back, ≤ 8; three or
+            // more reopened after approval in the month → score 0.
+            'supplier_invoice_approval' => ['roles' => ['finance'], 'basis' => 'count', 'target_type' => 'not_more_than', 'target' => 8, 'unit' => 'hours', 'sla_hours' => 8, 'reopen_limit' => 3, 'first_month' => '2026-12'],
+            // D1: my completed deliveries done on or before the planned day.
+            'on_time_delivery' => ['roles' => ['delivery'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 95, 'unit' => 'pct', 'first_month' => '2026-12'],
+            // D3: my completed deliveries with the recipient's name and at least one signed-note photo.
+            'paperwork' => ['roles' => ['delivery'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 98, 'unit' => 'pct', 'first_month' => '2026-12'],
+            // D4: my completed deliveries with a "damaged" short reason, ≤ 1 %.
+            'damage_rate' => ['roles' => ['delivery'], 'basis' => 'count', 'target_type' => 'not_more_than', 'target' => 1, 'unit' => 'pct', 'first_month' => '2026-12'],
         ],
         // Working hours for time-based measures (Asia/Tashkent): ISO weekdays, start and end; public holidays are a list
         // of Y-m-d dates in the Setting below (empty until the user fills it, pm default 5).

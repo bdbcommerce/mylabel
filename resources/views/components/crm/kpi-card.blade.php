@@ -8,7 +8,8 @@
 @props(['code', 'kpi', 'mode' => 'scored', 'id' => null])
 
 @php($id ??= 'kpi-card-'.$code.'-'.substr(md5(json_encode($kpi)), 0, 6))
-@php($isCount = $code === \App\Enums\KpiCode::NewPayingClients->value)
+@php($kpiCode = \App\Enums\KpiCode::tryFrom((string) $code))
+@php($isCount = (bool) $kpiCode?->isCount())
 @php($fact = (float) ($kpi['fact'] ?? 0))
 @php($plan = isset($kpi['plan']) ? (float) $kpi['plan'] : null)
 @php($achievement = isset($kpi['achievement']) ? (float) $kpi['achievement'] : null)
@@ -33,7 +34,7 @@
     </div>
 
     <div class="text-[26px] leading-none font-extrabold tabular-nums" data-kpi-fact>
-        {{ $fmt::whole($fact) }} <small class="text-[13px] font-semibold text-ink-soft">{{ $isCount ? __('kpi_ui.units.clients') : __('crm.documents.currency') }}</small>
+        {{ $fmt::whole($fact) }} <small class="text-[13px] font-semibold text-ink-soft">{{ $kpiCode?->unitLabel() ?? __('crm.documents.currency') }}</small>
     </div>
 
     @if ($mode !== 'fact' && $plan !== null)
@@ -52,7 +53,7 @@
         <dl @class(['grid gap-2 border-t border-line pt-3', 'grid-cols-3' => $mode === 'scored', 'grid-cols-2' => $mode !== 'scored'])>
             <div class="min-w-0">
                 <dt class="text-[11px] font-bold tracking-wide text-ink-soft uppercase">{{ __('kpi_ui.terms.plan') }}</dt>
-                <dd class="mt-0.5 font-semibold tabular-nums">@if ($plan === null)<span class="text-ink-soft">{{ __('kpi_ui.flags.not_set') }}</span>@else{{ $fmt::whole($plan) }}@endif</dd>
+                <dd class="mt-0.5 font-semibold break-words tabular-nums">@if ($plan === null)<span class="text-ink-soft">{{ __('kpi_ui.flags.not_set') }}</span>@else{{ $fmt::whole($plan) }}@endif</dd>
             </div>
             <div class="min-w-0">
                 <dt class="text-[11px] font-bold tracking-wide text-ink-soft uppercase">{{ __('kpi_ui.terms.achievement') }}</dt>
@@ -78,9 +79,11 @@
     @if ($low && $plan !== null)
         @php($needed = $plan * $threshold / 100)
         <p class="text-[12.5px] text-ink-soft" data-kpi-missing>
-            {{ $isCount
+            {{ $kpiCode === \App\Enums\KpiCode::NewPayingClients
                 ? __('kpi_ui.missing_count', ['need' => $fmt::whole(ceil($needed)), 'more' => $fmt::whole(max(0, ceil($needed) - $fact))])
-                : __('kpi_ui.missing', ['need' => $fmt::whole(ceil($needed)), 'more' => $fmt::whole(max(0, ceil($needed) - $fact))]) }}
+                : ($isCount
+                    ? __('kpi_ui.missing_items', ['need' => $fmt::whole(ceil($needed)), 'more' => $fmt::whole(max(0, ceil($needed) - $fact))])
+                    : __('kpi_ui.missing', ['need' => $fmt::whole(ceil($needed)), 'more' => $fmt::whole(max(0, ceil($needed) - $fact))])) }}
         </p>
     @endif
 

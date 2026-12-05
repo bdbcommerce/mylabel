@@ -18,7 +18,7 @@
 @endif
 
 <div class="@container mb-4">
-    @if ($person['kind'] === 'sales')
+    @if ($person['kind'] === 'sales' || ($person['kind'] === 'measures' && ! ($person['all_info'] ?? false)))
         <div class="mb-3 grid grid-cols-1 gap-3 @2xl:hidden">
             @include('livewire.crm.kpi.partials.total-card', ['suffix' => '-m'])
         </div>
@@ -34,9 +34,9 @@
                 @php
                     $isMeasure = $entry['kind'] === 'measure';
                     $item = $isMeasure ? $entry['measure'] : $entry['card']['kpi'];
-                    $fact = $isMeasure ? (isset($item['fact']) ? $fmt::percent($item['fact']) : '—') : $fmt::whole($item['fact'] ?? 0);
+                    $fact = $isMeasure ? (isset($item['fact']) ? $fmt::measureValue($item['fact'], $item['unit'] ?? 'pct') : '—') : $fmt::whole($item['fact'] ?? 0);
                     $goal = $isMeasure
-                        ? (isset($item['target']) ? (($item['type'] ?? '') === 'not_more_than' ? '≤ ' : '≥ ').$fmt::percent($item['target']) : '')
+                        ? (isset($item['target']) ? (($item['type'] ?? '') === 'not_more_than' ? '≤ ' : '≥ ').$fmt::measureValue($item['target'], $item['unit'] ?? 'pct') : '')
                         : (isset($item['plan']) ? $fmt::whole($item['plan']) : __('kpi_ui.flags.no_plan'));
                     $end = $isMeasure
                         ? (($item['info_only'] ?? false) ? __('kpi_ui.flags.info_short') : (isset($item['fact']) ? $fmt::decimal($item['score'] ?? 0) : __('kpi_ui.flags.no_items')))
@@ -74,7 +74,7 @@
     @endif
 
     <div @class(['grid grid-cols-1 gap-3 @2xl:grid-cols-2 @4xl:grid-cols-3', 'hidden @2xl:grid' => $collapse]) data-kpi-cards>
-        @if ($person['kind'] === 'sales')
+        @if ($person['kind'] === 'sales' || ($person['kind'] === 'measures' && ! ($person['all_info'] ?? false)))
             <div class="hidden @2xl:contents">@include('livewire.crm.kpi.partials.total-card', ['suffix' => ''])</div>
         @endif
 
@@ -107,7 +107,7 @@
                         </th>
                         <td class="px-4 py-2.5 text-right font-semibold tabular-nums">
                             @if ($row['kind'] === 'measure')
-                                @if (isset($row['measure']['fact'])){{ $fmt::percent($row['measure']['fact']) }}<span class="block text-xs font-normal text-ink-soft">{{ \App\Services\Kpi\KpiPersonCards::basisLine($row['measure']) }}</span>@if (isset($row['measure']['control']['amount_rate']))<span class="block text-xs font-normal text-ink-soft" data-control-by-amount>{{ __('kpi_ui.control.by_amount', ['n' => $fmt::percent($row['measure']['control']['amount_rate'])]) }}</span>@endif@else<span class="font-normal text-ink-soft">{{ __('kpi_ui.flags.no_items') }}</span>@endif
+                                @if (isset($row['measure']['fact'])){{ $fmt::measureValue($row['measure']['fact'], $row['measure']['unit'] ?? 'pct') }}<span class="block text-xs font-normal text-ink-soft">{{ \App\Services\Kpi\KpiPersonCards::basisLine($row['measure']) }}</span>@if (isset($row['measure']['control']['amount_rate']))<span class="block text-xs font-normal text-ink-soft" data-control-by-amount>{{ __('kpi_ui.control.by_amount', ['n' => $fmt::percent($row['measure']['control']['amount_rate'])]) }}</span>@endif@else<span class="font-normal text-ink-soft">{{ __('kpi_ui.flags.no_items') }}</span>@endif
                                 @if ((int) ($row['measure']['count'] ?? 0) > 0)
                                     <button type="button" wire:click="showMeasure('{{ $row['code'] }}')" class="mt-0.5 inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-primary-dark hover:underline sm:min-h-0" data-measure-items="{{ $row['code'] }}">{{ trans_choice('kpi_ui.measure.items_link', (int) $row['measure']['count'], ['n' => (int) $row['measure']['count']]) }}</button>
                                 @endif

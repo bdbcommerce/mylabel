@@ -148,6 +148,13 @@ class SampleDataSeederTest extends TestCase
         $this->assertTrue($measures->contains(fn (array $measure): bool => $measure['code'] === 'overdue_share' && $measure['count'] > 0), 'No open invoice.');
         $this->assertLessThan(1_000_000, strlen((string) json_encode(KpiMonth::query()->where('period', $previous)->value('snapshot'))));
 
+        // S15a-2 part 2: every operator / finance / courier measure has a figure for someone this month or last.
+        $all = collect([$current, $previous])->flatMap(fn (string $period): array => app(KpiScoring::class)->report($period)['people'])
+            ->flatMap(fn (array $person): array => array_values($person['measures'] ?? []));
+        $empty = collect(['order_processing', 'dispatch_time', 'delivery_accuracy', 'website_requests', 'invoicing_speed', 'payment_backlog', 'company_overdue', 'refund_turnaround', 'month_close', 'supplier_invoice_approval', 'on_time_delivery', 'paperwork', 'damage_rate'])
+            ->reject(fn (string $code): bool => $all->contains(fn (array $measure): bool => $measure['code'] === $code && $measure['fact'] !== null))->values()->all();
+        $this->assertSame([], $empty, 'Measures without demo data.');
+
         $this->seed(SampleDataSeeder::class);
         app(KpiReconciler::class)->all();
         $this->assertSame($entries, KpiEntry::count());

@@ -371,21 +371,23 @@ class Plans extends Component
         $rows = [['group' => 'company', 'user_id' => null, 'name' => __('kpi_ui.plans.company'), 'codes' => [KpiCode::CompanyRevenue->value]]];
         $planned = KpiPlan::query()->whereIn('period', $months)->whereNotNull('user_id')->get()->groupBy('user_id');
         $users = User::query()->with('roles:id,name')
-            ->where(fn ($query) => $query->whereHas('roles', fn ($roles) => $roles->whereIn('name', ['sales-manager', 'technical-service']))->orWhereKey($planned->keys()->all()))
+            ->where(fn ($query) => $query->whereHas('roles', fn ($roles) => $roles->whereIn('name', ['sales-manager', 'technical-service', 'delivery']))->orWhereKey($planned->keys()->all()))
             ->orderBy('name')->get();
-        $groups = ['sales' => [], 'tech' => [], 'other' => []];
+        $groups = ['sales' => [], 'tech' => [], 'courier' => [], 'other' => []];
 
         foreach ($users as $user) {
             $roles = $user->roles->pluck('name')->all();
             $codes = collect(in_array('sales-manager', $roles, true) ? [KpiCode::SalesRevenue->value, KpiCode::NewPayingClients->value] : [])
                 ->merge(in_array('technical-service', $roles, true) ? [KpiCode::ServiceRevenue->value] : [])
+                // S15a-2 part 2: D2, a courier's completed deliveries against a plan count.
+                ->merge(in_array('delivery', $roles, true) ? [KpiCode::CompletedDeliveries->value] : [])
                 ->merge($planned->get($user->id, collect())->map(fn (KpiPlan $plan): string => $plan->kpi_code->value))
                 ->unique()->sortBy(fn (string $code): int => (int) array_search(KpiCode::from($code), KpiCode::cases(), true))->values()->all();
-            $group = in_array('sales-manager', $roles, true) ? 'sales' : (in_array('technical-service', $roles, true) ? 'tech' : 'other');
+            $group = in_array('sales-manager', $roles, true) ? 'sales' : (in_array('technical-service', $roles, true) ? 'tech' : (in_array('delivery', $roles, true) ? 'courier' : 'other'));
             $groups[$group][] = ['group' => $group, 'user_id' => $user->id, 'name' => $user->name, 'codes' => $codes];
         }
 
-        return array_merge($rows, $groups['sales'], $groups['tech'], $groups['other']);
+        return array_merge($rows, $groups['sales'], $groups['tech'], $groups['courier'], $groups['other']);
     }
 
     private function loadCells(): void

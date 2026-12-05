@@ -6,9 +6,9 @@
 --}}
 @php $fmt = \App\Services\Kpi\KpiScreens::class; @endphp
 @php $js = fn ($value) => \Illuminate\Support\Js::from($value); @endphp
-@php $unit = fn (string $code) => $code === 'new_paying_clients' ? __('kpi_ui.units.count_short') : __('crm.documents.currency'); @endphp
+@php $unit = fn (string $code) => \App\Enums\KpiCode::tryFrom($code)?->unitShort() ?? __('crm.documents.currency'); @endphp
 @php $stateLabel = ['future' => __('kpi_ui.plans.state_future'), 'started' => __('kpi_ui.plans.state_started'), 'closed' => __('kpi_ui.plans.state_closed')]; @endphp
-@php $groupLabels = ['company' => __('kpi_ui.plans.company'), 'sales' => __('kpi_ui.team.sales'), 'tech' => __('kpi_ui.team.tech'), 'other' => __('kpi_ui.team.other')]; @endphp
+@php $groupLabels = ['company' => __('kpi_ui.plans.company'), 'sales' => __('kpi_ui.team.sales'), 'tech' => __('kpi_ui.team.tech'), 'courier' => __('kpi_ui.team.courier'), 'other' => __('kpi_ui.team.other')]; @endphp
 @php $errorCount = count($cellErrors); @endphp
 <div x-data="{
          month: 0,

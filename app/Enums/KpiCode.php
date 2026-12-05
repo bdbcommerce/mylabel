@@ -15,6 +15,8 @@ enum KpiCode: string
     case NewPayingClients = 'new_paying_clients';
     case ServiceRevenue = 'service_revenue';
     case CompanyRevenue = 'company_revenue';
+    // D2 (S15a-2 part 2): a courier's completed deliveries against a plan count; computed from deliveries, not the ledger.
+    case CompletedDeliveries = 'completed_deliveries';
 
     public function label(): string
     {
@@ -42,8 +44,28 @@ enum KpiCode: string
     /**
      * Money in whole UZS incl. VAT, or a count.
      */
+    /**
+     * The unit word after a fact ("ta mijoz", "ta yetkazish", "soʻm").
+     */
+    public function unitLabel(): string
+    {
+        return match ($this) {
+            self::NewPayingClients => __('kpi_ui.units.clients'),
+            self::CompletedDeliveries => __('kpi_ui.units.deliveries'),
+            default => __('crm.documents.currency'),
+        };
+    }
+
+    /**
+     * The short unit after a plan value ("ta" for a count, else the currency).
+     */
+    public function unitShort(): string
+    {
+        return $this->isCount() ? __('kpi_ui.units.count_short') : __('crm.documents.currency');
+    }
+
     public function isCount(): bool
     {
-        return $this === self::NewPayingClients;
+        return $this === self::NewPayingClients || $this === self::CompletedDeliveries;
     }
 }

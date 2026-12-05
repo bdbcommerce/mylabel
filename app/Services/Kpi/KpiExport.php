@@ -67,29 +67,34 @@ class KpiExport
             }
         }
 
-        $measureCells = count(KpiMeasure::cases()) * 4;
+        // S15a-2 part 2: D2, the couriers' plan KPI, after the measures (fact / plan / achievement / score).
+        foreach (['fact', 'plan', 'achievement', 'score'] as $column) {
+            $header[] = KpiCode::CompletedDeliveries->label().' — '.__("kpi.export.{$column}");
+        }
+
+        $measureCells = count(KpiMeasure::cases()) * 4 + 4;
         $rows = [$header];
         $empty = fn (int $count): array => array_fill(0, $count, null);
         $codeCells = count(self::SUMMARY_CODES) * 4;
 
         foreach ($report['people'] as $person) {
             $row = [$month->period, $person['name'], implode(', ', array_map(fn (string $role): string => __("crm.roles.{$role}"), $person['roles']))];
-            $scored = false;
 
             foreach (self::SUMMARY_CODES as $code) {
                 $kpi = $person['kpis'][$code->value] ?? null;
                 $isScored = ($kpi['mode'] ?? null) === 'scored';
-                $scored = $scored || $isScored;
                 array_push($row, self::whole($kpi['fact'] ?? null), self::whole($kpi['plan'] ?? null), self::percent($kpi['achievement'] ?? null), $isScored ? self::percent($kpi['score'] ?? null) : null);
             }
 
             $row[] = self::percent($person['total']);
+            // QA: from the row's own total, for every scored role (S15a-2: D2 and the measures count too).
+            $missingPlan = collect($person['kpis'] ?? [])->contains(fn (array $kpi): bool => ($kpi['mode'] ?? null) === 'scored' && ($kpi['plan'] ?? null) === null);
             $status = match (true) {
-                $scored && $person['total'] !== null => 'scored',
-                $scored => 'no_plan',
+                $person['total'] !== null => 'scored',
+                $missingPlan => 'no_plan',
                 default => 'no_total',
             };
-            $rows[] = [...$row, ...$empty(3), __("kpi.export.status_{$status}"), ...self::measureCells($person['measures'] ?? [])];
+            $rows[] = [...$row, ...$empty(3), __("kpi.export.status_{$status}"), ...self::measureCells($person['measures'] ?? []), ...self::planCells($person['kpis'][KpiCode::CompletedDeliveries->value] ?? null)];
         }
 
         $company = $report['company'];
@@ -156,6 +161,15 @@ class KpiExport
      * @param  array<string, array<string, mixed>>  $measures
      * @return list<?string>
      */
+    private static function planCells(?array $kpi): array
+    {
+        if ($kpi === null) {
+            return [null, null, null, null];
+        }
+
+        return [self::whole($kpi['fact'] ?? null), self::whole($kpi['plan'] ?? null), self::percent($kpi['achievement'] ?? null), ($kpi['mode'] ?? null) === 'scored' ? self::percent($kpi['score'] ?? null) : null];
+    }
+
     private static function measureCells(array $measures): array
     {
         $cells = [];
@@ -169,9 +183,11 @@ class KpiExport
                 continue;
             }
 
+            // A count is a whole number; a percentage, hours or days one decimal (S15a-2 part 2).
+            $number = fn (mixed $value): ?string => ($result['unit'] ?? 'pct') === 'count' ? self::whole($value) : self::percent($value);
             $target = match ($result['type']) {
-                'at_least' => '≥ '.self::percent($result['target']),
-                'not_more_than' => '≤ '.self::percent($result['target']),
+                'at_least' => '≥ '.$number($result['target']),
+                'not_more_than' => '≤ '.$number($result['target']),
                 default => null,
             };
             $status = match (true) {
@@ -180,7 +196,7 @@ class KpiExport
                 default => 'scored',
             };
 
-            array_push($cells, $target, self::percent($result['fact']), $result['counts'] ? self::percent($result['score']) : null, __("kpi.export.measure_status_{$status}"));
+            array_push($cells, $target, $number($result['fact']), $result['counts'] ? self::percent($result['score']) : null, __("kpi.export.measure_status_{$status}"));
         }
 
         return $cells;

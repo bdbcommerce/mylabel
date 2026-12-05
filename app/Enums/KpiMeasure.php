@@ -13,6 +13,21 @@ enum KpiMeasure: string
     case OfferWinRate = 'offer_win_rate';
     case PriceDiscipline = 'price_discipline';
     case TenderWinRate = 'tender_win_rate';
+    // Part 2: operator O1–O4, finance F1–F6 (except the F-plan), courier D1, D3, D4 (D2 is the plan code
+    // KpiCode::CompletedDeliveries).
+    case OrderProcessing = 'order_processing';
+    case DispatchTime = 'dispatch_time';
+    case DeliveryAccuracy = 'delivery_accuracy';
+    case WebsiteRequests = 'website_requests';
+    case InvoicingSpeed = 'invoicing_speed';
+    case PaymentBacklog = 'payment_backlog';
+    case CompanyOverdue = 'company_overdue';
+    case RefundTurnaround = 'refund_turnaround';
+    case MonthClose = 'month_close';
+    case SupplierInvoiceApproval = 'supplier_invoice_approval';
+    case OnTimeDelivery = 'on_time_delivery';
+    case Paperwork = 'paperwork';
+    case DamageRate = 'damage_rate';
 
     public function label(): string
     {
@@ -29,6 +44,19 @@ enum KpiMeasure: string
             self::OfferWinRate => 'S4',
             self::PriceDiscipline => 'S5',
             self::TenderWinRate => null,
+            self::OrderProcessing => 'O1',
+            self::DispatchTime => 'O2',
+            self::DeliveryAccuracy => 'O3',
+            self::WebsiteRequests => 'O4',
+            self::InvoicingSpeed => 'F1',
+            self::PaymentBacklog => 'F2',
+            self::CompanyOverdue => 'F3',
+            self::RefundTurnaround => 'F4',
+            self::MonthClose => 'F5',
+            self::SupplierInvoiceApproval => 'F6',
+            self::OnTimeDelivery => 'D1',
+            self::Paperwork => 'D3',
+            self::DamageRate => 'D4',
         };
     }
 }

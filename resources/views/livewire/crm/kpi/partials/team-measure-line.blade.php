@@ -9,8 +9,8 @@
     $infoLabel = __('kpi_ui.flags.info_short').(isset($measure['info_until']) ? ' · '.__('kpi_ui.measure.info_until', ['month' => $fmt::monthLabel($measure['info_until'])]) : '');
 @endphp
 <div @class(['mt-1', 'text-ink-soft' => $info]) data-team-measure-line="{{ $measure['code'] }}">
-    {{ __('kpi_ui.names.'.$measure['code']) }}: <b class="tabular-nums">{{ $fact === null ? '—' : $fmt::percent($fact) }}</b>
-    @if ($target !== null) · {{ ($atMost ? '≤ ' : '≥ ').$fmt::percent($target) }}@endif
+    {{ __('kpi_ui.names.'.$measure['code']) }}: <b class="tabular-nums">{{ $fact === null ? '—' : $fmt::measureValue($fact, $measure['unit'] ?? 'pct') }}</b>
+    @if ($target !== null) · {{ ($atMost ? '≤ ' : '≥ ').$fmt::measureValue($target, $measure['unit'] ?? 'pct') }}@endif
     @if ($info)<x-crm.badge>{{ $infoLabel }}</x-crm.badge>
     @elseif ($fact === null)<x-crm.badge>{{ __('kpi_ui.flags.no_items') }}</x-crm.badge>
     @elseif ($atMost && $target !== null && $fact >= 2 * $target)<x-crm.badge tone="bad">{{ __('kpi_ui.flags.twice') }}</x-crm.badge>

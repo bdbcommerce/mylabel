@@ -499,7 +499,7 @@ class KpiMeasuresQaTest extends TestCase
         // The owner after losing the scope (now a courier): own figures stay, links and client names go.
         $this->salesManager->syncRoles(['delivery']);
         $after = collect($measures->forPerson($this->salesManager->fresh(), '2026-12', $this->salesManager->id))->keyBy('code');
-        $this->assertSame([], $after->all(), 'A courier has no sales measures in an open month.');
+        $this->assertSame([], $after->only(['overdue_share', 'offer_win_rate', 'price_discipline', 'tender_win_rate'])->all(), 'A courier has no sales measures in an open month (S15a-2 part 2: only the courier ones).');
     }
 
     public function test_s4_through_the_real_workflows_and_a_replaced_tender_bid(): void
@@ -579,7 +579,7 @@ class KpiMeasuresQaTest extends TestCase
         app(KpiMonthClose::class)->close('2026-11', $this->finance);
 
         $summary = app(KpiExport::class)->summary('2026-11', $this->finance);
-        $this->assertSame([36], array_values(array_unique(array_map('count', $summary))));
+        $this->assertSame([20 + count(KpiMeasure::cases()) * 4 + 4], array_values(array_unique(array_map('count', $summary))));
         $row = collect($summary)->first(fn (array $row): bool => $row[1] === 'Aziza Karimova');
         // Columns 20..35: per measure target, fact, score, status (S2, S4, S5, tender).
         $this->assertSame(['≤ 10,0', '100,0', null, __('kpi.export.measure_status_info_only')], array_slice($row, 20, 4));

@@ -19,7 +19,9 @@
     };
     $share = fn (int $part, int $total) => $total > 0 ? $fmt::whole(round($part * 100 / $total)).' %' : '—';
     $mixRows = collect($mix)->map(fn ($row) => ['name' => $row['name'] ?? __('kpi_ui.team.no_name'), 'user_id' => $row['user_id']] + $mixRow($row))->values();
-    $groupLabels = ['sales' => __('kpi_ui.team.sales'), 'tech' => __('kpi_ui.team.tech'), 'other' => __('kpi_ui.team.other')];
+    $groupLabels = ['sales' => __('kpi_ui.team.sales'), 'tech' => __('kpi_ui.team.tech'), 'operator' => __('kpi_ui.team.operator'), 'finance' => __('kpi_ui.team.finance'), 'courier' => __('kpi_ui.team.courier'), 'other' => __('kpi_ui.team.other')];
+    // S15a-2 part 2: the roles with a total score.
+    $scoredGroups = ['sales', 'operator', 'finance', 'courier'];
     $threshold = (float) config('crm.kpi.threshold_pct', 70);
     $cap = (float) config('crm.kpi.cap_pct', 150);
     $actions = $canClose
@@ -55,7 +57,7 @@
                         <li wire:key="team-card-{{ $row['user_id'] }}" class="px-4 py-3 text-[13px]" data-team-card="{{ $row['user_id'] }}">
                             <div class="flex items-start justify-between gap-2">
                                 <a href="{{ route('crm.kpi.person', ['user' => $row['user_id'], 'month' => $month]) }}" class="flex min-h-11 items-center font-bold text-primary-dark hover:underline sm:min-h-0">{{ $row['name'] }}</a>
-                                @if ($group === 'sales')<b class="tabular-nums">{{ $entry['cards']['total_state'] === 'ok' ? $fmt::percent($entry['cards']['total']) : '—' }}</b>@endif
+                                @if (in_array($group, $scoredGroups, true))<b class="tabular-nums">{{ $entry['cards']['total_state'] === 'ok' ? $fmt::percent($entry['cards']['total']) : '—' }}</b>@endif
                             </div>
                             @if ($group === 'other')<div class="text-ink-soft">{{ collect($row['roles'] ?? [])->map(fn ($role) => __("crm.roles.{$role}"))->implode(', ') }}</div>@endif
                             @foreach ($entry['cards']['cards'] as $card)
@@ -134,8 +136,8 @@
                                     @endif
                                     @if ($index === 0)
                                         <td rowspan="{{ count($cards) }}" class="border-b border-line px-3 py-2.5 text-right">
-                                            @if ($group === 'sales' && $entry['cards']['total_state'] === 'ok')<b class="text-[15px] tabular-nums" data-team-total="{{ $row['user_id'] }}">{{ $fmt::percent($entry['cards']['total']) }}</b>
-                                            @else<span class="text-ink-soft">—</span>@if ($group === 'sales' && $entry['cards']['total_state'] === 'no_plan')<span class="block text-xs text-ink-soft">{{ __('kpi_ui.team.no_plan_total') }}</span>@elseif ($group === 'other')<span class="block text-xs text-ink-soft">{{ __('kpi_ui.team.fact_only') }}</span>@endif
+                                            @if (in_array($group, $scoredGroups, true) && $entry['cards']['total_state'] === 'ok')<b class="text-[15px] tabular-nums" data-team-total="{{ $row['user_id'] }}">{{ $fmt::percent($entry['cards']['total']) }}</b>
+                                            @else<span class="text-ink-soft">—</span>@if (in_array($group, $scoredGroups, true) && $entry['cards']['total_state'] === 'no_plan')<span class="block text-xs text-ink-soft">{{ __('kpi_ui.team.no_plan_total') }}</span>@elseif ($group === 'other')<span class="block text-xs text-ink-soft">{{ __('kpi_ui.team.fact_only') }}</span>@endif
                                             @endif
                                         </td>
                                     @endif
@@ -153,7 +155,7 @@
                 {{ $later->map(fn ($count, $role) => __("crm.roles.{$role}").' ('.$count.($role === 'admin' ? ', '.mb_strtolower(__('kpi_ui.badges.info_only')) : '').')')->implode(' · ') }}.
             </div>
         @endif
-        @if ($groups['sales'] === [] && $groups['tech'] === [] && $groups['other'] === [])
+        @if (collect($groups)->flatten(1)->isEmpty())
             <p class="px-4 py-8 text-center text-[13px] text-ink-soft">{{ __('kpi_ui.team.nobody') }}</p>
         @endif
     </section>

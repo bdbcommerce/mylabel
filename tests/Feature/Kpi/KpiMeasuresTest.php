@@ -341,11 +341,11 @@ class KpiMeasuresTest extends TestCase
 
         $summary = app(KpiExport::class)->summary('2026-11', $this->finance);
         $header = $summary[0];
-        $this->assertCount(20 + 16, $header);
+        $this->assertCount(20 + count(KpiMeasure::cases()) * 4 + 4, $header);
         $this->assertSame(KpiMeasure::OverdueShare->label().' — '.__('kpi.export.target'), $header[20]);
         $row = collect($summary)->first(fn (array $row): bool => $row[1] === 'Aziza Karimova');
         $this->assertSame(['≤ 10,0', '100,0', null, __('kpi.export.measure_status_info_only')], array_slice($row, 20, 4));
         $this->assertSame(['≥ 35,0', null, null, __('kpi.export.measure_status_no_items')], array_slice($row, 24, 4), 'No offers sent.');
-        $this->assertSame([36], array_values(array_unique(array_map('count', $summary))));
+        $this->assertSame([20 + count(KpiMeasure::cases()) * 4 + 4], array_values(array_unique(array_map('count', $summary))));
     }
 }

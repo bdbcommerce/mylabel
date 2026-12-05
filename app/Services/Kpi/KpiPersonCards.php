@@ -50,6 +50,8 @@ class KpiPersonCards
         $kind = match (true) {
             $isSales => 'sales',
             $isTech => 'tech',
+            // S15a-2 part 2: operator / finance / courier: their measures (a courier also has the D2 plan card).
+            array_intersect($roles, ['operator', 'finance', 'delivery']) !== [] => 'measures',
             $cards !== [] => 'fact',
             // Review minor 8: a role with measures only (no plan KPI) still gets its cards.
             (array) ($row['measures'] ?? []) !== [] => 'measures',

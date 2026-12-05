@@ -2391,6 +2391,15 @@ class SampleDataSeeder extends Seeder
         $this->kpiPay($this->kpiDeliveredInvoice('ctk', $sm2, $sku, 2, discountPct: 8));
         $this->kpiPay($this->kpiDeliveredInvoice('dpx', $this->staff['operator'], $sku, 1, unassigned: true));
 
+        // S15a-2 O4: a website request the operator sent within the working day (a draft until then).
+        $requestAt = now()->subHours(2);
+        $request = Offer::factory()->create([
+            'source' => OfferSource::Website, 'status' => OfferStatus::Sent, 'company_id' => $this->companies['ybm']->id,
+            'manager_id' => $this->companies['ybm']->manager_id, 'created_by' => null, 'created_at' => $requestAt, 'updated_at' => now()->subHour(),
+        ]);
+        $this->addLines($request, 'items', [['ML-TE-5840-700', 5]]);
+        $this->writeHistory($request, [[OfferStatus::Draft, $requestAt, null, StatusChangeSource::Storefront], [OfferStatus::Sent, now()->subHour(), $this->staff['operator']]]);
+
         $ticketInvoice = ClientInvoice::query()->whereNull('order_id')->whereNotNull('service_ticket_id')
             ->where('status', ClientInvoiceStatus::Issued)->first();
 
@@ -4105,6 +4114,12 @@ class SampleDataSeeder extends Seeder
         }, $lines));
 
         $this->recordHistory($invoice, $statuses, $purchaser, now()->subDays(7));
+
+        // S15a-2 F6: finance's approval of a matched invoice is its own history row (event approved, at approved_at).
+        if ($isApproved) {
+            $invoice->statusHistory()->where('from_status', SupplierInvoiceStatus::Matched->value)->where('to_status', SupplierInvoiceStatus::Approved->value)
+                ->update(['user_id' => $this->staff['finance']->id, 'event' => DocumentHistoryEvent::Approved->value, 'created_at' => $invoice->approved_at]);
+        }
 
         return $invoice;
     }
