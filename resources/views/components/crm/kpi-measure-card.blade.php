@@ -41,10 +41,11 @@
         <div class="min-w-0">
             <h2 id="{{ $id }}" class="text-[15px] leading-snug font-bold">{{ __("kpi_ui.names.{$code}") }}</h2>
             <p class="mt-0.5 text-[12.5px] text-ink-soft">{{ __("kpi_ui.defs.{$code}") }}</p>
+            @if (! empty($measure['base_month']))<p class="mt-0.5 text-[12.5px] text-ink-soft" data-measure-base>{{ __('kpi_ui.measure.base_month', ['month' => $fmt::monthInSentence($measure['base_month'])]) }}</p>@endif
         </div>
         <div class="flex flex-wrap gap-1.5">
             @if ($info)
-                <x-crm.badge data-flag="info">{{ $shortBadge || $infoUntil === null ? __('kpi_ui.flags.info_short') : __('kpi_ui.measure.info_badge').' · '.__('kpi_ui.measure.info_until', ['month' => $fmt::monthLabel($infoUntil)]) }}</x-crm.badge>
+                <x-crm.badge data-flag="info">{{ $shortBadge || $infoUntil === null ? __('kpi_ui.flags.info_short') : __('kpi_ui.measure.info_badge').' · '.__('kpi_ui.measure.info_until', ['month' => $fmt::monthInSentence($infoUntil)]) }}</x-crm.badge>
             @endif
             @if ($empty)<x-crm.badge data-flag="no-items">{{ __('kpi_ui.flags.no_items') }}</x-crm.badge>@endif
             @if ($twice)<x-crm.badge tone="bad" data-flag="twice">{{ __('kpi_ui.flags.twice') }}</x-crm.badge>
@@ -57,6 +58,10 @@
     <div>
         <div class="text-[26px] leading-none font-extrabold tabular-nums" data-measure-fact>{{ $empty ? '—' : $fmt::measureValue($fact, $unit) }}</div>
         @unless ($empty)<p class="mt-1 text-[12.5px] text-ink-soft tabular-nums" data-measure-of>{{ \App\Services\Kpi\KpiPersonCards::basisLine($measure) }}</p>@endunless
+        {{-- K44: a two-part measure (T4) shows both parts; the worse one is the figure above. --}}
+        @if (! $empty && ! empty($measure['parts']))
+            <p class="mt-0.5 text-[12.5px] text-ink-soft tabular-nums" data-measure-parts>{{ collect($measure['parts'])->map(fn ($value, $part) => __("kpi_ui.parts.{$part}").' '.($value === null ? '—' : $fmt::measureValue($value, 'pct')))->implode(' · ') }}</p>
+        @endif
     </div>
 
     @if (! $info && ! $empty && $target)
@@ -110,7 +115,7 @@
     </dl>
 
     @if ($info && $scoredFrom !== null && (float) ($weight ?? 0) > 0)
-        <p class="text-[12.5px] text-ink-soft" data-scored-from>{{ __('kpi_ui.measure.scored_from', ['month' => $fmt::monthLabel($scoredFrom), 'n' => $fmt::whole($weight ?? 0)]) }}</p>
+        <p class="text-[12.5px] text-ink-soft" data-scored-from>{{ __('kpi_ui.measure.scored_from', ['month' => $fmt::monthInSentence($scoredFrom), 'n' => $fmt::whole($weight ?? 0)]) }}</p>
     @elseif ($info)
         <p class="text-[12.5px] text-ink-soft">{{ __('kpi_ui.measure.not_in_total') }}</p>
     @endif

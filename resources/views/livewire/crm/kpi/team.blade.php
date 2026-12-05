@@ -22,6 +22,8 @@
     $groupLabels = ['sales' => __('kpi_ui.team.sales'), 'tech' => __('kpi_ui.team.tech'), 'operator' => __('kpi_ui.team.operator'), 'finance' => __('kpi_ui.team.finance'), 'courier' => __('kpi_ui.team.courier'), 'other' => __('kpi_ui.team.other')];
     // S15a-2 part 2: the roles with a total score.
     $scoredGroups = ['sales', 'operator', 'finance', 'courier'];
+    // S15a-2 part 3: technicians have a total once T1 and T2 are scored (KpiPersonCards show_total).
+    $hasTotal = fn (string $group, array $entry): bool => $group === 'tech' ? (bool) ($entry['cards']['show_total'] ?? false) : in_array($group, $scoredGroups, true);
     $threshold = (float) config('crm.kpi.threshold_pct', 70);
     $cap = (float) config('crm.kpi.cap_pct', 150);
     $actions = $canClose
@@ -57,7 +59,7 @@
                         <li wire:key="team-card-{{ $row['user_id'] }}" class="px-4 py-3 text-[13px]" data-team-card="{{ $row['user_id'] }}">
                             <div class="flex items-start justify-between gap-2">
                                 <a href="{{ route('crm.kpi.person', ['user' => $row['user_id'], 'month' => $month]) }}" class="flex min-h-11 items-center font-bold text-primary-dark hover:underline sm:min-h-0">{{ $row['name'] }}</a>
-                                @if (in_array($group, $scoredGroups, true))<b class="tabular-nums">{{ $entry['cards']['total_state'] === 'ok' ? $fmt::percent($entry['cards']['total']) : '—' }}</b>@endif
+                                @if ($hasTotal($group, $entry))<b class="tabular-nums">{{ $entry['cards']['total_state'] === 'ok' ? $fmt::percent($entry['cards']['total']) : '—' }}</b>@endif
                             </div>
                             @if ($group === 'other')<div class="text-ink-soft">{{ collect($row['roles'] ?? [])->map(fn ($role) => __("crm.roles.{$role}"))->implode(', ') }}</div>@endif
                             @foreach ($entry['cards']['cards'] as $card)
@@ -95,7 +97,7 @@
                 <tbody>
                     @foreach ($groups as $group => $people)
                         @continue($people === [])
-                        <tr><td colspan="7" class="border-b border-line bg-canvas px-3 py-2 text-[11px] font-bold tracking-wider text-ink-soft uppercase">{{ $groupLabels[$group] }}@if ($group === 'tech') <span class="font-semibold tracking-normal normal-case">· {{ __('kpi_ui.team.tech_note') }}</span>@elseif ($group === 'other') <span class="font-semibold tracking-normal normal-case">· {{ __('kpi_ui.team.other_note') }}</span>@endif</td></tr>
+                        <tr><td colspan="7" class="border-b border-line bg-canvas px-3 py-2 text-[11px] font-bold tracking-wider text-ink-soft uppercase">{{ $groupLabels[$group] }}@if ($group === 'tech' && ! collect($people)->contains(fn ($entry) => $hasTotal('tech', $entry))) <span class="font-semibold tracking-normal normal-case">· {{ __('kpi_ui.team.tech_note') }}</span>@elseif ($group === 'other') <span class="font-semibold tracking-normal normal-case">· {{ __('kpi_ui.team.other_note') }}</span>@endif</td></tr>
                         @foreach ($people as $entry)
                             @php
                                 $row = $entry['row'];
@@ -136,8 +138,8 @@
                                     @endif
                                     @if ($index === 0)
                                         <td rowspan="{{ count($cards) }}" class="border-b border-line px-3 py-2.5 text-right">
-                                            @if (in_array($group, $scoredGroups, true) && $entry['cards']['total_state'] === 'ok')<b class="text-[15px] tabular-nums" data-team-total="{{ $row['user_id'] }}">{{ $fmt::percent($entry['cards']['total']) }}</b>
-                                            @else<span class="text-ink-soft">—</span>@if (in_array($group, $scoredGroups, true) && $entry['cards']['total_state'] === 'no_plan')<span class="block text-xs text-ink-soft">{{ __('kpi_ui.team.no_plan_total') }}</span>@elseif ($group === 'other')<span class="block text-xs text-ink-soft">{{ __('kpi_ui.team.fact_only') }}</span>@endif
+                                            @if ($hasTotal($group, $entry) && $entry['cards']['total_state'] === 'ok')<b class="text-[15px] tabular-nums" data-team-total="{{ $row['user_id'] }}">{{ $fmt::percent($entry['cards']['total']) }}</b>
+                                            @else<span class="text-ink-soft">—</span>@if ($hasTotal($group, $entry) && $entry['cards']['total_state'] === 'no_plan')<span class="block text-xs text-ink-soft">{{ __('kpi_ui.team.no_plan_total') }}</span>@elseif ($group === 'other')<span class="block text-xs text-ink-soft">{{ __('kpi_ui.team.fact_only') }}</span>@endif
                                             @endif
                                         </td>
                                     @endif

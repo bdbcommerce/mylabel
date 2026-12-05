@@ -105,6 +105,17 @@ class KpiScreens
     }
 
     /**
+     * The month inside a sentence after a preposition or a colon: Russian keeps the nominative after a colon and is
+     * lower-case there ("начиная с месяца: март 2027"); uz / en as monthLabel().
+     */
+    public static function monthInSentence(string $period): string
+    {
+        $label = self::monthLabel($period);
+
+        return app()->getLocale() === 'ru' ? mb_strtolower($label) : $label;
+    }
+
+    /**
      * The month name alone ("Noyabr").
      */
     public static function monthName(string $period): string

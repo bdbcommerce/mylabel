@@ -4,6 +4,7 @@ namespace App\Services\Kpi;
 
 use App\Enums\KpiCode;
 use App\Enums\KpiEntryKind;
+use App\Enums\KpiMeasure;
 use App\Models\KpiEntry;
 use App\Models\KpiMonth;
 use App\Models\KpiPlan;
@@ -18,9 +19,9 @@ use Illuminate\Support\Collection;
  *    companies whose first sales plus (of a streak not fully taken back) lands in the month for that manager;
  *  - achievement = fact ÷ plan; score = achievement capped at crm.kpi.cap_pct, 0 below crm.kpi.threshold_pct; no plan
  *    = no score;
- *  - total score only for crm.kpi.score_roles (sales managers), weights scaled over the KPIs scored that month;
- *    technical service gets fact / plan / achievement for service revenue, no total; the company row (admin) is
- *    information only (U7).
+ *  - total score only for crm.kpi.score_roles, weights scaled over the KPIs scored that month; technical service gets a
+ *    total only from the month T1 and T2 are scored (S15a-2 part 3), until then fact / plan / achievement for service
+ *    revenue; the company row (admin) is information only (U7).
  * A closed month is read from its frozen snapshot.
  */
 class KpiScoring
@@ -165,6 +166,12 @@ class KpiScoring
             $scoreRole = collect(config('crm.kpi.score_roles', []))->first(fn (string $role): bool => in_array($role, $roles, true));
             $weighted = $scoreRole !== null ? (array) config("crm.kpi.weights.{$scoreRole}", []) : [];
 
+            // S15a-2 part 3 (pm default 4): technicians are scored only once T1 and T2 have left their information
+            // period; until then T3 stays fact / plan / achievement (no score, no weight, no total), as in the first version.
+            if ($scoreRole === 'technical-service' && (KpiMeasures::isInfoOnly(KpiMeasure::RepairTurnaround, $period) || KpiMeasures::isInfoOnly(KpiMeasure::FirstTimeFix, $period))) {
+                $weighted = [];
+            }
+
             foreach ($codes as $code) {
                 $fact = $code === KpiCode::NewPayingClients
                     ? (float) count($newClients[$user->id] ?? [])
@@ -195,7 +202,7 @@ class KpiScoring
 
             // S15a-2 part 2 (QA item 6): operator / finance / courier totals start only when the role's measures have left
             // their information period; until then D2's fact / plan / achievement still show, without a total.
-            if (in_array($scoreRole, ['operator', 'finance', 'delivery'], true)
+            if (in_array($scoreRole, ['technical-service', 'operator', 'finance', 'delivery'], true)
                 && collect($measures)->contains(fn (array $measure): bool => (bool) $measure['info_only'])) {
                 $total = null;
                 // QA retest: no total, so no weight on D2's card either.

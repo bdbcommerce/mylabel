@@ -191,6 +191,25 @@ class SampleDataSeederTest extends TestCase
         $this->assertEqualsCanonicalizing(ServiceTicketType::cases(), ServiceTicket::pluck('type')->unique()->values()->all());
     }
 
+    /**
+     * S15a-2 part 3: the seeded technician has a figure on every technician measure (T2 on its base month two back).
+     */
+    public function test_the_demo_technician_has_a_figure_on_every_technician_measure(): void
+    {
+        $technician = User::where('email', 'technical-service@example.com')->sole();
+        $period = KpiPeriods::of(now()->subDay());
+        $person = collect(app(KpiScoring::class)->report($period)['people'])->firstWhere('user_id', $technician->id);
+
+        foreach (['repair_turnaround', 'billing_overrides', 'pre_sale_turnaround', 'on_site_on_time'] as $code) {
+            $this->assertGreaterThan(0, $person['measures'][$code]['count'], $code);
+            $this->assertNotNull($person['measures'][$code]['fact'], $code);
+        }
+
+        $current = collect(app(KpiScoring::class)->report(KpiPeriods::of(now()))['people'])->firstWhere('user_id', $technician->id)['measures']['first_time_fix'];
+        $this->assertSame(3, $current['count']);
+        $this->assertSame(2, $current['hits'], 'One unit came back within 30 days.');
+    }
+
     public function test_it_covers_s14_service_states_for_the_demo(): void
     {
         $this->assertEqualsCanonicalizing(ServiceTicketStatus::cases(), ServiceTicket::pluck('status')->unique()->values()->all());

@@ -393,8 +393,8 @@ class KpiMeasuresPart2QaTest extends TestCase
         app(KpiMonthClose::class)->close('2026-12', $this->finance);
 
         $summary = app(KpiExport::class)->summary('2026-12', $this->finance);
-        $this->assertCount(17, KpiMeasure::cases());
-        $this->assertSame([20 + 4 + 17 * 4], array_values(array_unique(array_map('count', $summary))), 'Every row has the same 92 cells.');
+        $this->assertCount(22, KpiMeasure::cases());
+        $this->assertSame([20 + 4 + 22 * 4], array_values(array_unique(array_map('count', $summary))), 'Every row has the same 112 cells.');
         $this->assertSame(count($summary[0]), count(array_unique($summary[0])), 'Column headers are unique.');
         $names = array_column($summary, 1);
 
@@ -445,7 +445,7 @@ class KpiMeasuresPart2QaTest extends TestCase
 
         $this->assertNull($march[$this->otherCourier->name][15]);
         $this->assertSame(__('kpi.export.status_no_plan'), $march[$this->otherCourier->name][19], 'A courier without a D2 plan.');
-        $this->assertSame([92], array_values(array_unique(array_map('count', $march->all()))));
+        $this->assertSame([112], array_values(array_unique(array_map('count', $march->all()))));
     }
 
     public function test_team_groups_and_query_count_stay_flat_as_people_are_added(): void

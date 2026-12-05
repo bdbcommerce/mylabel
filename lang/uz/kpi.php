@@ -120,6 +120,11 @@ return [
         'on_time_delivery' => 'Oʻz vaqtida yetkazish',
         'paperwork' => 'Hujjatlar toʻliqligi',
         'damage_rate' => 'Shikastlanish ulushi',
+        'repair_turnaround' => 'Taʼmir muddati',
+        'first_time_fix' => 'Birinchi urinishda tuzatish',
+        'billing_overrides' => 'Toʻlov turidan voz kechish',
+        'pre_sale_turnaround' => 'Sotuvoldi test muddati',
+        'on_site_on_time' => 'Chiqishlar oʻz vaqtida',
     ],
     'measure_result' => [
         'overdue' => 'Muddati oʻtgan',
@@ -145,6 +150,11 @@ return [
         'damaged' => 'Shikastlangan',
         'unallocated' => 'Taqsimlanmagan',
         'flagged' => 'Koʻrib chiqish kerak',
+        'fixed' => 'Qayta kelmadi',
+        'came_back' => 'Qayta kelgan',
+        'billing_switched' => 'Pullikdan oʻzgartirilgan',
+        'non_billable' => 'Toʻlanmaydigan satr',
+        'other_day' => 'Boshqa kunda',
     ],
     'measure_excluded' => [
         'service_ticket_invoice' => ':count ta taʼmir hisobi hisobga olinmadi',
@@ -152,6 +162,8 @@ return [
         'won_tender_order' => ':count ta yutilgan tender buyurtmasi hisobga olinmadi',
         'backorder' => ':count ta buyurtmaga zaxirasiz satr bor: hisobga olinmadi',
         'no_planned_date' => ':count ta yetkazishning reja sanasi yoʻq: hisobga olinmadi',
+        'declined_by_client' => ':count ta ariza: mijoz rad etgan, hisobga olinmadi',
+        'no_scheduled_time' => ':count ta chiqishning vaqti belgilanmagan: hisobga olinmadi',
     ],
     'measure_control' => [
         'tender_revenue' => 'Tender sifatida chiqarilgan tushum',
@@ -167,5 +179,10 @@ return [
         'dso_days' => 'DSO (debitorlik kunlari)',
         'reopened' => 'Tasdiqdan keyin qayta ochilgan hisoblar',
         'not_invoiced' => 'Hisob chiqarilmagan (oy oxirida)',
+        'declined_diagnosis_hours' => 'Rad etilgan arizalar: diagnostika muddati (mediana, ish soati)',
+        'not_repairable_rate' => '«Tuzatib boʻlmaydi» ulushi (asos oyida)',
+        'manual_units' => 'Qoʻlda kiritilgan qurilmalar (mahsulotsiz)',
+        'sold_during_test' => 'Test paytida sotilganlar (kompaniya boʻyicha)',
+        'reschedules' => 'Chiqishlar koʻchirilgan',
     ],
 ];

@@ -28,6 +28,12 @@ enum KpiMeasure: string
     case OnTimeDelivery = 'on_time_delivery';
     case Paperwork = 'paperwork';
     case DamageRate = 'damage_rate';
+    // Part 3: technical service T1, T2, T4, T5, T6 (T3 is the plan code KpiCode::ServiceRevenue).
+    case RepairTurnaround = 'repair_turnaround';
+    case FirstTimeFix = 'first_time_fix';
+    case BillingOverrides = 'billing_overrides';
+    case PreSaleTurnaround = 'pre_sale_turnaround';
+    case OnSiteOnTime = 'on_site_on_time';
 
     public function label(): string
     {
@@ -57,6 +63,11 @@ enum KpiMeasure: string
             self::OnTimeDelivery => 'D1',
             self::Paperwork => 'D3',
             self::DamageRate => 'D4',
+            self::RepairTurnaround => 'T1',
+            self::FirstTimeFix => 'T2',
+            self::BillingOverrides => 'T4',
+            self::PreSaleTurnaround => 'T5',
+            self::OnSiteOnTime => 'T6',
         };
     }
 }

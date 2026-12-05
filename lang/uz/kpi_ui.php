@@ -42,6 +42,11 @@ return [
         'on_time_delivery' => 'Oʻz vaqtida yetkazish',
         'paperwork' => 'Hujjatlar toʻliqligi',
         'damage_rate' => 'Shikastlanish ulushi',
+        'repair_turnaround' => 'Taʼmir muddati',
+        'first_time_fix' => 'Birinchi urinishda tuzatish',
+        'billing_overrides' => 'Toʻlov turidan voz kechish',
+        'pre_sale_turnaround' => 'Sotuvoldi test muddati',
+        'on_site_on_time' => 'Chiqishlar oʻz vaqtida',
     ],
     'defs' => [
         'sales_revenue' => 'Toʻliq toʻlangan buyurtmalaringiz, QQS bilan',
@@ -66,6 +71,11 @@ return [
         'on_time_delivery' => 'Reja sanasi bor yetkazishlaringizdan oʻsha kun yoki undan oldin yakunlangani',
         'paperwork' => 'Yakunlangan yetkazishlaringizdan qabul qiluvchi ismi va imzolangan nakladnoy rasmi bilan yopilgani',
         'damage_rate' => 'Yakunlangan yetkazishlaringizdan «shikastlangan» sababli qisman qabul qilingani',
+        'repair_turnaround' => 'Siz yakunlagan ustaxona taʼmirlaridan diagnostika boshlanganidan 3 ish kunida tayyor boʻlgani. Vaqt diagnostika boshlanganidan hisoblanadi: qabul qilishdan diagnostikagacha boʻlgan vaqt bu yerda oʻlchanmaydi. Mijoz tasdigʻini va qismlarni kutish vaqti chiqarilgan; mijoz rad etgan arizalar hisobga olinmaydi.',
+        'first_time_fix' => 'Ikki oy oldin yopilgan arizalar boʻyicha (30 kun oʻtishi uchun): siz tuzatgan taʼmir va chiqishlardan 30 kun ichida shu qurilma boʻyicha yangi ariza ochilmagani. Qurilmasiz arizalar hisobga olinmaydi.',
+        'billing_overrides' => 'Siz yakunlagan arizalardan pullikdan kafolat yoki ichkiga oʻtkazilgani va pullik arizalardagi toʻlanmaydigan satrlar summasi; ikkalasidan yomonrogʻi olinadi. Pullikka oʻtkazish hisoblanmaydi.',
+        'pre_sale_turnaround' => 'Siz yakunlagan sotuvoldi testlaridan kirim tasdiqlanganidan 2 ish kunida tugagani. Qismlarni kutish vaqti chiqarilgan.',
+        'on_site_on_time' => 'Siz bajargan chiqishlardan belgilangan kunning oʻzida bajarilgani. Vaqti belgilanmagan chiqishlar hisobga olinmaydi; koʻchirishni kim soʻragani yozilmaydi.',
     ],
     'units' => [
         'clients' => 'ta mijoz',
@@ -117,6 +127,11 @@ return [
         'info_only' => 'Faqat maʼlumot uchun',
     ],
     'tech_total' => 'Umumiy ball muddat va sifat koʻrsatkichlari qoʻshilgach hisoblanadi. Hozircha faqat taʼmir tushumi koʻrsatiladi.',
+    'tech_total_from' => 'Umumiy ball taʼmir muddati va birinchi urinishda tuzatish ballga oʻtganda hisoblanadi: :month dan. Hozircha taʼmir tushumi reja bilan solishtiriladi.',
+    'parts' => [
+        'billing_switched' => 'Toʻlov turi oʻzgartirilgan',
+        'non_billable' => 'Toʻlanmaydigan satrlar',
+    ],
     'how' => [
         'title' => 'Ball qanday hisoblanadi?',
         'body' => 'Bajarilish = fakt ÷ reja. Ball = bajarilish, lekin 150 % dan oshmaydi va 70 % dan past boʻlsa 0. Umumiy ball = har bir ball × vazn. Hozir ikkita koʻrsatkich hisoblanadi, shuning uchun ularning vazni (55 va 10) 100 % ga keltirilgan: 84,6 % va 15,4 %. Buyurtma toʻliq yetkazilib (yoki qoldigʻi yopilib), barcha hisoblari toʻlangandagina hisobga olinadi. Toʻlov bekor qilinsa, minus yozuv paydo boʻladi.',
@@ -472,6 +487,7 @@ return [
         'target_tick' => 'maqsad',
         'limit_tick' => 'chegara',
         'all_info' => ':list — :month oxirigacha faqat maʼlumot uchun: ball koʻrsatiladi, lekin umumiy ballga kirmaydi.',
+        'base_month' => ':month da yopilgan arizalar boʻyicha',
     ],
     'items' => [
         'title' => 'Tarkibi',
@@ -560,6 +576,26 @@ return [
                 'miss' => 'Shikastlangan',
                 'hit' => 'Shikastlangan',
             ],
+            'repair_turnaround' => [
+                'miss' => 'Kechikkan',
+                'hit' => 'Muddatida',
+            ],
+            'first_time_fix' => [
+                'miss' => 'Qayta kelgan',
+                'hit' => 'Qayta kelmadi',
+            ],
+            'billing_overrides' => [
+                'miss' => 'Yoʻqotilgan toʻlov',
+                'hit' => 'Xatosiz',
+            ],
+            'pre_sale_turnaround' => [
+                'miss' => 'Kechikkan',
+                'hit' => 'Muddatida',
+            ],
+            'on_site_on_time' => [
+                'miss' => 'Boshqa kunda',
+                'hit' => 'Oʻz kunida',
+            ],
         ],
         'share' => 'Ulush',
         'date_label' => [
@@ -578,6 +614,11 @@ return [
             'on_time_delivery' => 'Reja sanasi',
             'paperwork' => 'Reja sanasi',
             'damage_rate' => 'Reja sanasi',
+            'repair_turnaround' => 'Diagnostika',
+            'first_time_fix' => 'Yopilgan',
+            'billing_overrides' => 'Ish bajarilgan',
+            'pre_sale_turnaround' => 'Ochilgan',
+            'on_site_on_time' => 'Belgilangan kun',
         ],
     ],
     'control' => [
@@ -595,6 +636,11 @@ return [
             'dso_days' => 'Ochiq qarz ÷ oxirgi 90 kunlik toʻlangan tushumning kunlik oʻrtachasi',
             'reopened' => 'Siz tasdiqlagan, shu oyda qayta ochilgan hisoblar; 3 ta va undan koʻp boʻlsa ball 0',
             'not_invoiced' => 'Shu oyda hisobga tayyor boʻlib, oy oxirigacha hisob chiqarilmagan hujjatlar (moliya jamoasi)',
+            'declined_diagnosis_hours' => 'Qabul qilingandan smeta yuborilguncha; faqat maʼlumot uchun',
+            'not_repairable_rate' => 'Asos oyida siz yakunlagan taʼmirlardan «tuzatib boʻlmaydi» deb yopilgani',
+            'manual_units' => 'Siz ochgan arizalarda mahsulotsiz qoʻlda kiritilgan seriyalar: takroriy taʼmir yangi seriya ostida yashirinishi mumkin',
+            'sold_during_test' => 'Test tugamasidan sotilgan qurilmalar; maqsad 0',
+            'reschedules' => 'Shu oyda bajarilgan chiqishlaringiz necha marta koʻchirilgani',
         ],
     ],
     'total_over' => 'Ball hisoblanadigan :n ta koʻrsatkich boʻyicha.',

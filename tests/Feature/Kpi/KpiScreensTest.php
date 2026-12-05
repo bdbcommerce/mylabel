@@ -228,7 +228,9 @@ class KpiScreensTest extends TestCase
             ->assertSee(__('kpi_ui.names.service_revenue'))
             ->assertSee('116,6'."\u{00A0}".'%')
             ->assertSee(__('kpi_ui.badges.not_yet'))
-            ->assertSee(__('kpi_ui.tech_total'))
+            // S15a-2 part 3: the "not yet" card names the month T1 and T2 are scored from.
+            ->assertSee('data-kpi-total-from', false)
+            ->assertSee('data-kpi-measure="repair_turnaround"', false)
             ->assertDontSee('data-kpi-score', false)
             ->assertDontSee(__('kpi_ui.how.title'));
     }

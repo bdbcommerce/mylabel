@@ -6,7 +6,7 @@
     $target = isset($measure['target']) ? (float) $measure['target'] : null;
     $info = (bool) ($measure['info_only'] ?? false);
     $low = ! $atMost && ! $info && $fact !== null && $target && $fact * 100 / $target < (float) config('crm.kpi.threshold_pct', 70);
-    $infoLabel = __('kpi_ui.flags.info_short').(isset($measure['info_until']) ? ' · '.__('kpi_ui.measure.info_until', ['month' => $fmt::monthLabel($measure['info_until'])]) : '');
+    $infoLabel = __('kpi_ui.flags.info_short').(isset($measure['info_until']) ? ' · '.__('kpi_ui.measure.info_until', ['month' => $fmt::monthInSentence($measure['info_until'])]) : '');
 @endphp
 <td class="px-3 py-2.5">{{ __('kpi_ui.names.'.$measure['code']) }}</td>
 <td class="px-3 py-2.5 text-right tabular-nums">{{ $fact === null ? '—' : $fmt::measureValue($fact, $measure['unit'] ?? 'pct') }}</td>

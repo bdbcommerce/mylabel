@@ -86,7 +86,7 @@ return [
         'cap_pct' => 150,
         'threshold_pct' => 70,
         // A person with several of these roles is scored by the first one listed.
-        'score_roles' => ['sales-manager', 'operator', 'finance', 'delivery'],
+        'score_roles' => ['sales-manager', 'technical-service', 'operator', 'finance', 'delivery'],
         // Addendum §10.1: S1 55 / S2 15 / S3 10 / S4 10 / S5 10. A measure counts in the total only while it is scored
         // (not information-only, has items); the weights of what counts are scaled to 100 %.
         'weights' => [
@@ -96,6 +96,9 @@ return [
             'operator' => ['order_processing' => 30, 'dispatch_time' => 30, 'delivery_accuracy' => 25, 'website_requests' => 15],
             'finance' => ['invoicing_speed' => 25, 'payment_backlog' => 20, 'company_overdue' => 20, 'refund_turnaround' => 10, 'month_close' => 10, 'supplier_invoice_approval' => 15],
             'delivery' => ['on_time_delivery' => 40, 'completed_deliveries' => 25, 'paperwork' => 20, 'damage_rate' => 15],
+            // S15a-2 part 3 (addendum §10.1): T1 30 / T2 25 / T3 15 / T4 10 / T5 10 / T6 10. The technicians' total starts
+            // only when T1 and T2 are scored (pm default 4); until then T3 shows fact / plan / achievement only.
+            'technical-service' => ['repair_turnaround' => 30, 'first_time_fix' => 25, 'service_revenue' => 15, 'billing_overrides' => 10, 'pre_sale_turnaround' => 10, 'on_site_on_time' => 10],
         ],
         /*
         | Computed measures (S15a-2, App\Services\Kpi\KpiMeasures): never ledger rows, frozen in the month snapshot at
@@ -150,6 +153,20 @@ return [
             'paperwork' => ['roles' => ['delivery'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 98, 'unit' => 'pct', 'first_month' => '2026-12'],
             // D4: my completed deliveries with a "damaged" short reason, ≤ 1 %.
             'damage_rate' => ['roles' => ['delivery'], 'basis' => 'count', 'target_type' => 'not_more_than', 'target' => 1, 'unit' => 'pct', 'first_month' => '2026-12'],
+            /*
+            | S15a-2 part 3: technical service (addendum §1). Every ticket is credited to the user of its last → ready row;
+            | waiting for the client (awaiting_approval) or for parts (awaiting_parts) is left out of the time measures.
+            */
+            // T1: workshop repairs done within 3 working days (from new → diagnosing), ≥ 85 %.
+            'repair_turnaround' => ['roles' => ['technical-service'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 85, 'unit' => 'pct', 'sla_hours' => 27, 'first_month' => '2026-12'],
+            // T2: repairs / visits closed base_months_back months ago with no new ticket on the unit within repeat_days, ≥ 95 %.
+            'first_time_fix' => ['roles' => ['technical-service'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 95, 'unit' => 'pct', 'base_months_back' => 2, 'repeat_days' => 30, 'first_month' => '2026-12'],
+            // T4: lost billing, the worse of (a) tickets switched away from paid and (b) non-billable line value on paid tickets, ≤ 5 %.
+            'billing_overrides' => ['roles' => ['technical-service'], 'basis' => 'count', 'target_type' => 'not_more_than', 'target' => 5, 'unit' => 'pct', 'first_month' => '2026-12'],
+            // T5: pre-sale tests finished within 2 working days of the receipt approval, ≥ 90 %.
+            'pre_sale_turnaround' => ['roles' => ['technical-service'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 90, 'unit' => 'pct', 'sla_hours' => 18, 'first_month' => '2026-12'],
+            // T6: on-site visits done on the scheduled day, ≥ 90 %.
+            'on_site_on_time' => ['roles' => ['technical-service'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 90, 'unit' => 'pct', 'first_month' => '2026-12'],
         ],
         // Working hours for time-based measures (Asia/Tashkent): ISO weekdays, start and end; public holidays are a list
         // of Y-m-d dates in the Setting below (empty until the user fills it, pm default 5).

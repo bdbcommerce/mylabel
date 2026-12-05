@@ -42,6 +42,11 @@ return [
         'on_time_delivery' => 'On-time delivery',
         'paperwork' => 'Paperwork complete',
         'damage_rate' => 'Damage rate',
+        'repair_turnaround' => 'Repair turnaround',
+        'first_time_fix' => 'First-time fix',
+        'billing_overrides' => 'Lost billing',
+        'pre_sale_turnaround' => 'Pre-sale test turnaround',
+        'on_site_on_time' => 'On-site visits on time',
     ],
     'defs' => [
         'sales_revenue' => 'Your fully paid orders, incl. VAT',
@@ -66,6 +71,11 @@ return [
         'on_time_delivery' => 'Your deliveries with a planned date, completed on or before that day',
         'paperwork' => 'Your completed deliveries with the recipient\'s name and a signed-note photo',
         'damage_rate' => 'Your completed deliveries partly accepted because of damage',
+        'repair_turnaround' => 'Your finished workshop repairs ready within 3 working days of the diagnosis start. The clock starts at the diagnosis: the time from intake to diagnosis is not measured here. Time waiting for the client’s approval or for parts is left out; tickets the client declined are not counted.',
+        'first_time_fix' => 'Measured on tickets closed two months back (so the 30 days have passed): your repairs and visits with no new ticket on the same unit within 30 days. Tickets without a unit are not counted.',
+        'billing_overrides' => 'Your finished tickets switched from paid to warranty or internal, and the value of non-billable lines on paid tickets; the worse of the two counts. A switch to paid is never counted.',
+        'pre_sale_turnaround' => 'Your pre-sale tests finished within 2 working days of the receipt approval. Time waiting for parts is left out.',
+        'on_site_on_time' => 'Your on-site visits done on the scheduled day. Visits without a scheduled time are not counted; who asked for a reschedule is not recorded.',
     ],
     'units' => [
         'clients' => 'clients',
@@ -117,6 +127,11 @@ return [
         'info_only' => 'Information only',
     ],
     'tech_total' => 'The total score starts once the time and quality measures are added. For now only repair revenue is shown.',
+    'tech_total_from' => 'The total score starts when repair turnaround and first-time fix are scored: from :month. Until then repair revenue is compared with the plan.',
+    'parts' => [
+        'billing_switched' => 'Billing switched',
+        'non_billable' => 'Non-billable lines',
+    ],
     'how' => [
         'title' => 'How is the score calculated?',
         'body' => 'Achievement = actual ÷ plan. Score = achievement, capped at 150% and 0 below 70%. Total score = sum of score × weight. Two measures are scored now, so their weights (55 and 10) are scaled to 100%: 84.6% and 15.4%. An order counts only once it is fully delivered (or its remainder closed) and all its invoices are paid. If a payment is cancelled, a minus entry appears.',
@@ -472,6 +487,7 @@ return [
         'target_tick' => 'target',
         'limit_tick' => 'limit',
         'all_info' => ':list — information only until the end of :month: the score is shown but not counted in the total.',
+        'base_month' => 'on tickets closed in :month',
     ],
     'items' => [
         'title' => 'Items',
@@ -560,6 +576,26 @@ return [
                 'miss' => 'Damaged',
                 'hit' => 'Damaged',
             ],
+            'repair_turnaround' => [
+                'miss' => 'Late',
+                'hit' => 'On time',
+            ],
+            'first_time_fix' => [
+                'miss' => 'Came back',
+                'hit' => 'Did not come back',
+            ],
+            'billing_overrides' => [
+                'miss' => 'Lost billing',
+                'hit' => 'Clean',
+            ],
+            'pre_sale_turnaround' => [
+                'miss' => 'Late',
+                'hit' => 'On time',
+            ],
+            'on_site_on_time' => [
+                'miss' => 'Another day',
+                'hit' => 'On the day',
+            ],
         ],
         'share' => 'Share',
         'date_label' => [
@@ -578,6 +614,11 @@ return [
             'on_time_delivery' => 'Planned',
             'paperwork' => 'Planned',
             'damage_rate' => 'Planned',
+            'repair_turnaround' => 'Diagnosis',
+            'first_time_fix' => 'Closed',
+            'billing_overrides' => 'Work done',
+            'pre_sale_turnaround' => 'Opened',
+            'on_site_on_time' => 'Scheduled day',
         ],
     ],
     'control' => [
@@ -595,6 +636,11 @@ return [
             'dso_days' => 'Open receivables ÷ the daily average paid revenue of the last 90 days',
             'reopened' => 'Invoices you approved that were reopened this month; 3 or more sets the score to 0',
             'not_invoiced' => 'Items billable this month with no invoice at month end (finance team)',
+            'declined_diagnosis_hours' => 'From intake to the estimate sent; information only',
+            'not_repairable_rate' => 'Your repairs of the base month closed as "not repairable"',
+            'manual_units' => 'Serials entered by hand without a product on tickets you opened: a repeat repair may hide under a new serial',
+            'sold_during_test' => 'Units sold before their test ended; target 0',
+            'reschedules' => 'How often the visits you did this month were rescheduled',
         ],
     ],
     'total_over' => '{1} Over :n scored measure.|[0,*] Over :n scored measures.',

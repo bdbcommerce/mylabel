@@ -407,7 +407,8 @@ class KpiMeasuresPart2Test extends TestCase
 
         $this->assertEqualsCanonicalizing(['order_processing', 'dispatch_time', 'delivery_accuracy', 'website_requests', 'invoicing_speed', 'payment_backlog',
             'company_overdue', 'refund_turnaround', 'month_close', 'supplier_invoice_approval', 'on_time_delivery', 'paperwork', 'damage_rate'],
-            array_values(array_diff($listed, ['overdue_share', 'offer_win_rate', 'price_discipline', 'tender_win_rate'])));
+            array_values(array_diff($listed, ['overdue_share', 'offer_win_rate', 'price_discipline', 'tender_win_rate',
+                'repair_turnaround', 'first_time_fix', 'billing_overrides', 'pre_sale_turnaround', 'on_site_on_time'])));
     }
 
     public function test_new_roles_get_no_total_until_their_measures_leave_the_information_period(): void

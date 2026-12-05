@@ -2,7 +2,7 @@
     The person's KPI cards (S15a spec screens 2, 3, 4-person, 8A–B, 9; §13.2, K36, K41, K43): $person =
     KpiPersonCards::build(). Order: total → plan KPIs and scored measures by weight → information-only measures →
     "Nazorat koʻrsatkichlari" (K37) → "Ball qanday hisoblanadi?" (K30) → "Keyinroq qoʻshiladi" (K9). Technicians keep
-    the "not yet" total card. Grid: 3 columns from 56rem, 2 from 42rem; below 42rem a person with more than three
+    the "not yet" total card (with its first month) until T1 and T2 are scored, then the total card (S15a-2 part 3). Grid: 3 columns from 56rem, 2 from 42rem; below 42rem a person with more than three
     cards gets one list of closed details rows (K41), three or fewer stay stacked cards. All measures still information
     only → one notice above the cards (K43), short badges on them.
 --}}
@@ -10,15 +10,17 @@
     $fmt = \App\Services\Kpi\KpiScreens::class;
     $entries = $person['entries'] ?? array_map(fn ($card) => ['kind' => 'plan', 'code' => $card['code'], 'card' => $card, 'info' => false], $person['cards']);
     $collapse = count($entries) > 3;
+    // Older person rows (closed snapshots read before part 3) carry no show_total: the first-version rule.
+    $showTotal = $person['show_total'] ?? ($person['kind'] === 'sales' || ($person['kind'] === 'measures' && ! ($person['all_info'] ?? false)));
 @endphp
 @if (($person['all_info'] ?? false) && $person['info_until'])
     <div class="mb-3 rounded-[11px] border border-blue-200 bg-info-bg px-4 py-3 text-[13px] text-info-fg" role="note" data-kpi-all-info>
-        {{ __('kpi_ui.measure.all_info', ['list' => collect($person['measures'])->map(fn ($measure) => __('kpi_ui.names.'.$measure['code']))->implode(', '), 'month' => $fmt::monthLabel($person['info_until'])]) }}
+        {{ __('kpi_ui.measure.all_info', ['list' => collect($person['measures'])->map(fn ($measure) => __('kpi_ui.names.'.$measure['code']))->implode(', '), 'month' => $fmt::monthInSentence($person['info_until'])]) }}
     </div>
 @endif
 
 <div class="@container mb-4">
-    @if ($person['kind'] === 'sales' || ($person['kind'] === 'measures' && ! ($person['all_info'] ?? false)))
+    @if ($showTotal)
         <div class="mb-3 grid grid-cols-1 gap-3 @2xl:hidden">
             @include('livewire.crm.kpi.partials.total-card', ['suffix' => '-m'])
         </div>
@@ -74,7 +76,7 @@
     @endif
 
     <div @class(['grid grid-cols-1 gap-3 @2xl:grid-cols-2 @4xl:grid-cols-3', 'hidden @2xl:grid' => $collapse]) data-kpi-cards>
-        @if ($person['kind'] === 'sales' || ($person['kind'] === 'measures' && ! ($person['all_info'] ?? false)))
+        @if ($showTotal)
             <div class="hidden @2xl:contents">@include('livewire.crm.kpi.partials.total-card', ['suffix' => ''])</div>
         @endif
 
@@ -82,7 +84,7 @@
             <div class="contents" wire:key="kpi-entry-{{ $entry['code'] }}">@include('livewire.crm.kpi.partials.entry', ['suffix' => '', 'entry' => $entry])</div>
         @endforeach
 
-        @if ($person['kind'] === 'tech')
+        @if ($person['kind'] === 'tech' && ! $showTotal)
             <div @class(['contents', 'hidden @2xl:contents' => $collapse])>@include('livewire.crm.kpi.partials.tech-total-card', ['suffix' => ''])</div>
         @endif
     </div>
@@ -131,6 +133,6 @@
     </details>
 @endif
 
-@if (in_array($person['kind'], ['sales', 'tech'], true))
+@if ($person['kind'] === 'sales' || ($person['kind'] === 'tech' && ($person['measures'] ?? []) === []))
     <p class="mb-4 text-[12.5px] text-ink-soft" data-kpi-later><b>{{ __('kpi_ui.later.label') }}</b> {{ __('kpi_ui.later.'.$person['kind']) }}</p>
 @endif

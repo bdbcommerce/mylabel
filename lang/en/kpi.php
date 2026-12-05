@@ -120,6 +120,11 @@ return [
         'on_time_delivery' => 'On-time delivery',
         'paperwork' => 'Paperwork complete',
         'damage_rate' => 'Damage rate',
+        'repair_turnaround' => 'Repair turnaround',
+        'first_time_fix' => 'First-time fix',
+        'billing_overrides' => 'Lost billing',
+        'pre_sale_turnaround' => 'Pre-sale test turnaround',
+        'on_site_on_time' => 'On-site visits on time',
     ],
     'measure_result' => [
         'overdue' => 'Overdue',
@@ -145,6 +150,11 @@ return [
         'damaged' => 'Damaged',
         'unallocated' => 'Unallocated',
         'flagged' => 'Needs review',
+        'fixed' => 'Did not come back',
+        'came_back' => 'Came back',
+        'billing_switched' => 'Switched from paid',
+        'non_billable' => 'Non-billable line',
+        'other_day' => 'Another day',
     ],
     'measure_excluded' => [
         'service_ticket_invoice' => '{1} :count repair invoice not counted|[2,*] :count repair invoices not counted',
@@ -152,6 +162,8 @@ return [
         'won_tender_order' => '{1} :count won-tender order not counted|[2,*] :count won-tender orders not counted',
         'backorder' => '{1} :count order with a backorder line not counted|[2,*] :count orders with a backorder line not counted',
         'no_planned_date' => '{1} :count delivery without a planned date not counted|[2,*] :count deliveries without a planned date not counted',
+        'declined_by_client' => '{1} :count ticket the client declined not counted|[2,*] :count tickets the client declined not counted',
+        'no_scheduled_time' => '{1} :count visit without a scheduled time not counted|[2,*] :count visits without a scheduled time not counted',
     ],
     'measure_control' => [
         'tender_revenue' => 'Revenue excluded as tender',
@@ -167,5 +179,10 @@ return [
         'dso_days' => 'DSO (days sales outstanding)',
         'reopened' => 'Invoices reopened after approval',
         'not_invoiced' => 'Not invoiced at month end',
+        'declined_diagnosis_hours' => 'Declined tickets: diagnosis time (median, working hours)',
+        'not_repairable_rate' => '"Not repairable" share (base month)',
+        'manual_units' => 'Units entered by hand (no product)',
+        'sold_during_test' => 'Sold during the test (company)',
+        'reschedules' => 'Visits rescheduled',
     ],
 ];

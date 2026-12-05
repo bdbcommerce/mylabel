@@ -9,6 +9,7 @@ use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Refund;
+use App\Models\ServiceTicket;
 use App\Models\SupplierInvoice;
 use App\Models\Tender;
 use App\Models\User;
@@ -55,6 +56,11 @@ class KpiMeasures
         'on_time_delivery' => Measures\OnTimeDelivery::class,
         'paperwork' => Measures\Paperwork::class,
         'damage_rate' => Measures\DamageRate::class,
+        'repair_turnaround' => Measures\RepairTurnaround::class,
+        'first_time_fix' => Measures\FirstTimeFix::class,
+        'billing_overrides' => Measures\BillingOverrides::class,
+        'pre_sale_turnaround' => Measures\PreSaleTurnaround::class,
+        'on_site_on_time' => Measures\OnSiteOnTime::class,
     ];
 
     /**
@@ -205,6 +211,9 @@ class KpiMeasures
             'weight' => null,
             'excluded' => (array) ($row['excluded'] ?? []),
             'control' => (array) ($row['control'] ?? []),
+            // Part 3: a two-part measure's parts (T4, the worse one is the fact) and an earlier base month (T2).
+            'parts' => (array) ($row['parts'] ?? []),
+            'base_month' => $row['base_month'] ?? null,
             'items' => array_values((array) ($row['items'] ?? [])),
         ];
     }
@@ -245,6 +254,7 @@ class KpiMeasures
             (new Payment)->getMorphClass() => [Payment::class, 'crm.payments.show'],
             (new Refund)->getMorphClass() => [Refund::class, 'crm.refunds.show'],
             (new SupplierInvoice)->getMorphClass() => [SupplierInvoice::class, 'crm.supplier-invoices.show'],
+            (new ServiceTicket)->getMorphClass() => [ServiceTicket::class, 'crm.service-tickets.show'],
         ];
         $models = [];
 

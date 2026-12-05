@@ -184,7 +184,7 @@ class KpiMeasuresQaTest extends TestCase
 
         // Measures are never ledger rows and other roles get none.
         $this->assertSame(['sales_revenue'], KpiEntry::query()->distinct()->pluck('kpi_code')->map(fn ($code) => $code->value)->all());
-        $this->assertSame([], $this->person('2027-03', $this->technician)['measures']);
+        $this->assertSame(['repair_turnaround', 'first_time_fix', 'billing_overrides', 'pre_sale_turnaround', 'on_site_on_time'], array_keys($this->person('2027-03', $this->technician)['measures']), 'Technicians got their own measures in S15a-2 part 3, never the sales ones.');
     }
 
     /**

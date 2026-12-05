@@ -6,7 +6,8 @@ use App\Enums\KpiCode;
 
 /**
  * What the KPI cards show for one person (S15a spec §3, §4.1, K16, review §4.1): sales manager = scored cards + total;
- * technician = plain service card (plan, achievement, no score) + a "not yet" total card; anyone else with a fact =
+ * technician = their measures + the service card (plain until T1 and T2 are scored, S15a-2 part 3) + a "not yet" total
+ * card until then, the total card after; anyone else with a fact =
  * fact-only card(s). Built from one person row of KpiScoring (live or snapshot); a person missing from the row set
  * gets the role's codes with no fact and no plan.
  */
@@ -90,7 +91,10 @@ class KpiPersonCards
         $scored = array_values(array_filter($cards, fn (array $card): bool => $card['mode'] === 'scored'));
         $total = isset($row['total']) ? (float) $row['total'] : null;
         $noPlan = array_values(array_map(fn (array $card): string => $card['code'], array_filter($scored, fn (array $card): bool => ($card['kpi']['plan'] ?? null) === null)));
-        $allZero = $scored !== [] && collect($scored)->every(fn (array $card): bool => (float) ($card['kpi']['fact'] ?? 0) === 0.0);
+        // Nothing earned yet (every plan KPI at 0) leaves the total empty, unless a measure counts in it (part 3: a
+        // technician with no paid repair this month still has a total from T1 / T2 / T4…).
+        $allZero = $scored !== [] && collect($scored)->every(fn (array $card): bool => (float) ($card['kpi']['fact'] ?? 0) === 0.0)
+            && ! collect($measures)->contains(fn (array $measure): bool => (bool) ($measure['counts'] ?? false));
         $formula = null;
 
         if ($total !== null) {
@@ -102,6 +106,19 @@ class KpiPersonCards
         }
 
         $scoredCount = count($scored) + collect($measures)->filter(fn (array $measure): bool => (bool) ($measure['counts'] ?? false))->count();
+
+        // S15a-2 part 3 (spec §13.1): technicians keep the "not yet" total card, with the month it starts, until T1 and
+        // T2 are scored; a month without the technician measures (closed before part 3) keeps the first-version card.
+        $techMeasures = collect($measures)->whereIn('code', ['repair_turnaround', 'first_time_fix']);
+        $totalFrom = $isTech && $techMeasures->contains(fn (array $measure): bool => (bool) ($measure['info_only'] ?? false))
+            ? $techMeasures->pluck('scored_from')->filter()->max()
+            : null;
+        $showTotal = match ($kind) {
+            'sales' => true,
+            'measures' => ! (count($infoMeasures) === count($measures) && $measures !== []),
+            'tech' => ! $isSales && $techMeasures->isNotEmpty() && $totalFrom === null,
+            default => false,
+        };
 
         return [
             'kind' => $kind,
@@ -122,6 +139,9 @@ class KpiPersonCards
             'all_info' => $measures !== [] && count($infoMeasures) === count($measures),
             'info_until' => $infoUntil,
             'weights' => $weights,
+            // The total-score card is shown (else technicians get the "not yet" card, total_from = its first month).
+            'show_total' => $showTotal,
+            'total_from' => $totalFrom,
         ];
     }
 

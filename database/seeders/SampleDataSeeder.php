@@ -1923,6 +1923,8 @@ class SampleDataSeeder extends Seeder
             $this->serviceTickets[$key] = $ticket;
         }
 
+        $this->seedFirstTimeFixDemo($technician, $manualUnit);
+
         // A serial conflict (review §2): a delivery to another client recorded the serial of a unit already sold to SQI.
         $conflictItem = DeliveryItem::query()->whereKey($soldPrinter->delivery_item_id)->with('delivery')->first();
 
@@ -1939,6 +1941,41 @@ class SampleDataSeeder extends Seeder
                 'source' => StatusChangeSource::System, 'comment' => $conflictItem->delivery?->number, 'meta' => ['kind' => 'other_owner'], 'created_at' => now()->subDays(2),
             ]);
         }
+    }
+
+    /**
+     * S15a-2 part 3 (T2 first-time fix): two warranty repairs closed in the month two back (T2's base month for the
+     * current month), one of whose units came back with a new ticket 12 days later; the other T-measures read the
+     * tickets above (finished this month). Times match completed_at / closed_at as on every demo ticket.
+     *
+     * @param  callable(string, string, string): Equipment  $manualUnit
+     */
+    private function seedFirstTimeFixDemo(User $technician, callable $manualUnit): void
+    {
+        $closedAt = KpiPeriods::start(KpiPeriods::previous(KpiPeriods::previous(KpiPeriods::of(now()))))->addDays(9)->setTime(11, 0);
+        $ticket = function (string $companyKey, Equipment $unit, CarbonInterface $closed, string $fault) use ($technician): ServiceTicket {
+            $company = $this->companies[$companyKey];
+            $statuses = [ServiceTicketStatus::New, ServiceTicketStatus::Diagnosing, ServiceTicketStatus::InProgress, ServiceTicketStatus::Ready, ServiceTicketStatus::Closed];
+            $contact = $company->contacts()->orderBy('users.id')->first();
+            $row = ServiceTicket::factory()->create([
+                'status' => ServiceTicketStatus::Closed, 'type' => ServiceTicketType::Repair, 'company_id' => $company->id, 'manager_id' => $company->manager_id,
+                'created_by' => $this->staff['operator']->id, 'equipment_id' => $unit->id, 'technician_id' => $technician->id, 'contact_id' => $contact?->id,
+                'language' => $contact?->preferredLocale() ?? 'uz', 'reported_fault' => $fault, 'diagnosis' => 'Datchik tozalandi va sozlandi',
+                'billing' => ServiceBilling::Warranty, 'billing_at_intake' => ServiceBilling::Warranty, 'resolution' => ServiceResolution::Repaired,
+                'created_at' => $closed->copy()->subDays(3), 'completed_at' => $closed->copy()->subDay(), 'closed_at' => $closed,
+                'handed_over_at' => $closed, 'handed_over_to' => $contact?->name, 'handed_over_by' => $this->staff['operator']->id,
+            ]);
+            $this->recordHistory($row, $statuses, $technician, $closed->copy()->subDays(3));
+            $row->statusHistory()->where('to_status', ServiceTicketStatus::Ready->value)->update(['created_at' => $row->completed_at]);
+            $row->statusHistory()->where('to_status', ServiceTicketStatus::Closed->value)->update(['created_at' => $row->closed_at]);
+
+            return $row;
+        };
+
+        $ticket('sam', $manualUnit('Godex EZ-1100', 'GDX-EZ1100-4410', 'sam'), $closedAt, 'Etiketkani oʻtkazib yuboradi');
+        $cameBack = $manualUnit('Zebra GK420t', 'GK420T-77310', 'mlg');
+        $ticket('mlg', $cameBack, $closedAt->copy()->addHour(), 'Etiketka chegarasini topmayapti');
+        $ticket('mlg', $cameBack, $closedAt->copy()->addDays(15), 'Yana etiketka chegarasini topmayapti');
     }
 
     /**

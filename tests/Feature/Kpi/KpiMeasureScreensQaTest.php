@@ -397,7 +397,7 @@ class KpiMeasureScreensQaTest extends TestCase
         $page = $this->actingAs($this->technician)->get(route('crm.kpi'))->assertOk();
         $html = $page->getContent();
         $page->assertSee('data-kpi-tech-total', false)->assertSee('data-kpi-card="service_revenue"', false)->assertDontSee('data-kpi-score', false);
-        $this->assertSame([], self::hooks($html, 'data-kpi-measure'));
+        $this->assertSame(['repair_turnaround', 'first_time_fix', 'billing_overrides', 'pre_sale_turnaround', 'on_site_on_time'], array_values(array_unique(self::hooks($html, 'data-kpi-measure'))), 'S15a-2 part 3: the technician page carries the T measure cards, still no score in an information month.');
         $this->assertStringNotContainsString('0 %', strip_tags(substr($html, (int) strpos($html, 'data-kpi-tech-total'), 1500)), 'Never "vazn 0 %".');
         $this->assertNotSame([], self::hooks($html, 'data-ledger-row'));
 
