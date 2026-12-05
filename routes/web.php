@@ -95,6 +95,7 @@ use App\Livewire\Crm\Settings\OfferTemplateEditor as SettingsOfferTemplateEditor
 use App\Livewire\Crm\Settings\OfferTemplates as SettingsOfferTemplates;
 use App\Livewire\Crm\Settings\Purchasing as SettingsPurchasing;
 use App\Livewire\Crm\Settings\Service as SettingsService;
+use App\Livewire\Crm\Settings\Stock as SettingsStock;
 use App\Livewire\Crm\Tasks\Index as TasksIndex;
 use App\Livewire\Crm\Telegram\Index as TelegramIndex;
 use App\Livewire\Crm\Telegram\Show as TelegramShow;
@@ -623,6 +624,7 @@ Route::prefix('crm')->name('crm.')->group(function () {
             Route::livewire('settings/drawings', SettingsDrawings::class)->name('settings.drawings');
             Route::livewire('settings/purchasing', SettingsPurchasing::class)->name('settings.purchasing');
             Route::livewire('settings/service', SettingsService::class)->name('settings.service');
+            Route::livewire('settings/stock', SettingsStock::class)->name('settings.stock');
         });
 
         /**

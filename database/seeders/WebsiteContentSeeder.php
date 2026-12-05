@@ -14,9 +14,10 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Local demo content for the CRM Website group (S6): 6 home slides (3 live, 1 scheduled, 1 off, 1 ended; one without a
- * phone image and one with Uzbek text only) with plain GD placeholder pictures, and 9 posts (news, articles, client
- * cases; drafts, one scheduled, ru/en partly translated). About and Delivery get published with Russian texts.
+ * Demo content for the CRM Website group (S6), seeded in every environment (user 2026-12-05 kept it in production):
+ * 6 home slides (3 live, 1 scheduled, 1 off, 1 ended; one without a phone image and one with Uzbek text only) with
+ * plain GD placeholder pictures (a 1×1 PNG when GD is missing), and 9 posts (news, articles, client cases; drafts, one
+ * scheduled, ru/en partly translated). About and Delivery get published with Russian texts. No Faker.
  * A no-op once any slide or post exists. Pictures get fixed names, so a reseed overwrites its own files (the public
  * disk is shared by every local database, nothing is deleted).
  */
@@ -40,7 +41,7 @@ class WebsiteContentSeeder extends Seeder
         $slides = [
             ['title' => ['uz' => 'Termoetiketkalar har qanday oʻlchamda', 'ru' => 'Термоэтикетки любого размера', 'en' => 'Thermal labels in any size'],
                 'text' => ['uz' => 'Ombordan 1 kunda yoki buyurtma asosida 5 kunda.', 'ru' => 'Со склада за 1 день или под заказ за 5 дней.', 'en' => 'From stock in 1 day or made to order in 5 days.'],
-                'button' => ['uz' => 'Katalogga', 'ru' => 'В каталог', 'en' => 'To the catalog'], 'link' => '/catalog/labels', 'phone' => true, 'colour' => [0xF2, 0x6B, 0x1D]],
+                'button' => ['uz' => 'Katalogga', 'ru' => 'В каталог', 'en' => 'To the catalog'], 'link' => '/catalog/labels-ribbons', 'phone' => true, 'colour' => [0xF2, 0x6B, 0x1D]],
             ['title' => ['uz' => 'Zebra ZD421 — yangi partiya', 'ru' => 'Zebra ZD421 — новая партия'],
                 'text' => ['uz' => 'Kafolat 24 oy, oʻrnatish bepul.', 'ru' => 'Гарантия 24 месяца, установка бесплатно.'],
                 'button' => ['uz' => 'Batafsil', 'ru' => 'Подробнее'], 'link' => '/catalog/label-printers', 'phone' => true, 'colour' => [0x23, 0x26, 0x2B]],
@@ -177,13 +178,21 @@ class WebsiteContentSeeder extends Seeder
     }
 
     /**
+     * A 1×1 background-coloured PNG, written when GD is missing (a production server may not have it): the slide and
+     * cover paths then point to a real file instead of a broken image, and the seed never stops half-way.
+     */
+    private const FALLBACK_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADElEQVQI12P49vUTAAXCAt4BguTzAAAAAElFTkSuQmCC';
+
+    /**
      * A plain placeholder picture (no text in it: the shop draws the title), stored on the public disk under $path.
      *
      * @param  array{int, int, int}  $colour
      */
     private function picture(string $path, int $width, int $height, array $colour, int $seed): string
     {
-        if (! extension_loaded('gd')) {
+        if (! self::hasGd()) {
+            Storage::disk('public')->put($path, (string) base64_decode(self::FALLBACK_PNG));
+
             return $path;
         }
 
@@ -201,5 +210,13 @@ class WebsiteContentSeeder extends Seeder
         Storage::disk('public')->put($path, $png);
 
         return $path;
+    }
+
+    /**
+     * Whether GD can draw the pictures (a seam for the test that simulates a server without it).
+     */
+    public static function hasGd(): bool
+    {
+        return extension_loaded('gd') && function_exists('imagecreatetruecolor') && ! app()->bound('seeding.without_gd');
     }
 }

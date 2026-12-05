@@ -7,10 +7,14 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 /**
- * Every environment seeds the same data (user 2026-11-29: "Demo data, new passwords"): roles, the admin, website
- * pages and the demo clients, products, documents and staff. Outside local / testing the credentials come from
- * SEED_PASSWORD and SEED_ADMIN_* (config/seeding.php) and are checked before anything is written; no seeded login is
- * left with "password". The dev auto-login (CRM_DEV_AUTOLOGIN) stays local-only and is not touched here.
+ * Production seeds base data only (user 2026-12-05, replaces the 2026-11-29 "same demo data everywhere" rule):
+ *  - every environment: roles and permissions, the admin (SEED_ADMIN_*), the shop pages, the base data
+ *    (BaseDataSeeder: categories, spec attributes, brands, number settings, the standard offer template) and the
+ *    website slides and posts (WebsiteContentSeeder, kept in production by the user's choice);
+ *  - local / testing only (SeedCredentials::allowsDefaults()): the demo staff, clients, products, documents and the
+ *    rest of the demo, built with factories (fakerphp/faker, a dev dependency).
+ * The production path uses no Faker and needs only SEED_ADMIN_*, checked before anything is written. The dev
+ * auto-login (CRM_DEV_AUTOLOGIN) stays local-only and is not touched here.
  */
 class DatabaseSeeder extends Seeder
 {
@@ -21,22 +25,32 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        SeedCredentials::assertReady();
+        $demo = SeedCredentials::seedsDemoData();
+
+        SeedCredentials::assertReady(staff: $demo);
         SeedCredentials::assertAdminEmailUsable();
-        SeedCredentials::assertFakerAvailable();
+
+        if ($demo) {
+            SeedCredentials::assertFakerAvailable();
+        }
+
         // The password sweep only touches users this run creates (QA 2026-11-29).
         $lastUserBefore = (int) User::query()->max('id');
 
         $this->call(RolePermissionSeeder::class);
         $this->call(AdminSeeder::class);
         $this->call(WebsitePageSeeder::class);
+        $this->call(BaseDataSeeder::class);
 
-        $this->call(DevStaffSeeder::class);
-        $this->call(SampleDataSeeder::class);
-        $this->call(InvestmentSeeder::class);
-        $this->call(EDocumentSeeder::class);
-        $this->call(WebsiteRequestSeeder::class);
-        $this->call(ProductImageSeeder::class);
+        if ($demo) {
+            $this->call(DevStaffSeeder::class);
+            $this->call(SampleDataSeeder::class);
+            $this->call(InvestmentSeeder::class);
+            $this->call(EDocumentSeeder::class);
+            $this->call(WebsiteRequestSeeder::class);
+            $this->call(ProductImageSeeder::class);
+        }
+
         $this->call(WebsiteContentSeeder::class);
 
         SeedCredentials::replaceDefaultPasswords($lastUserBefore);

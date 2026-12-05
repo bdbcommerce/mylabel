@@ -13,9 +13,10 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * User 2026-11-29 ("Demo data, new passwords"; "add admin credentials in env"): every environment seeds the same
- * data; outside local / testing SEED_PASSWORD and SEED_ADMIN_* (config/seeding.php) must be strong, are checked before
- * anything is written, and no seeded login keeps "password". Local / testing keep today's defaults.
+ * User 2026-11-29 ("add admin credentials in env") and 2026-12-05 (production seeds base data only): outside local /
+ * testing SEED_ADMIN_* (config/seeding.php) must be strong and is checked before anything is written; SEED_PASSWORD is
+ * needed only where demo logins are seeded (local / testing, where it may stay empty). ProductionSeedTest covers what
+ * production seeds.
  */
 class SeedingCredentialsTest extends TestCase
 {
@@ -52,7 +53,7 @@ class SeedingCredentialsTest extends TestCase
             $this->runSeeder(DatabaseSeeder::class);
             $this->fail('The seeder should refuse.');
         } catch (RuntimeException $exception) {
-            $this->assertStringContainsString('SEED_PASSWORD', $exception->getMessage());
+            $this->assertStringNotContainsString('SEED_PASSWORD ', $exception->getMessage(), 'No demo logins in production.');
             $this->assertStringContainsString('SEED_ADMIN_EMAIL', $exception->getMessage());
             $this->assertStringContainsString('SEED_ADMIN_PASSWORD', $exception->getMessage());
         }
@@ -64,21 +65,19 @@ class SeedingCredentialsTest extends TestCase
     public function test_weak_values_are_refused_and_never_echoed(): void
     {
         foreach (['password', 'PASSWORD', 'short-pass'] as $weak) {
-            $this->production(['password' => $weak] + $this->strongAdmin());
+            $this->production(['password' => self::STAFF_PASSWORD, 'admin' => ['email' => 'boss@mylabel.uz', 'password' => $weak]]);
 
             try {
                 $this->runSeeder(DatabaseSeeder::class);
                 $this->fail("'{$weak}' should be refused.");
             } catch (RuntimeException $exception) {
-                $this->assertStringContainsString('SEED_PASSWORD', $exception->getMessage());
+                $this->assertStringContainsString('SEED_ADMIN_PASSWORD', $exception->getMessage());
                 // The value itself is never put in the message.
                 $this->assertStringNotContainsString('short-pass', $exception->getMessage());
             }
         }
 
-        $this->production(['password' => self::STAFF_PASSWORD, 'admin' => ['email' => 'boss@mylabel.uz', 'password' => 'password']]);
-        $this->expectExceptionMessage('SEED_ADMIN_PASSWORD');
-        $this->runSeeder(DatabaseSeeder::class);
+        $this->assertSame(0, User::query()->count());
     }
 
     public function test_admin_seeder_runs_alone_idempotently_and_needs_the_roles_first(): void
@@ -105,10 +104,10 @@ class SeedingCredentialsTest extends TestCase
         $this->assertSame(0, User::query()->where('email', 'test@example.com')->count());
     }
 
-    public function test_production_seeds_the_demo_data_with_the_env_passwords_only(): void
+    public function test_production_seeds_no_demo_logins_and_leaves_existing_users_alone(): void
     {
         Storage::fake('public');
-        $this->production(['password' => self::STAFF_PASSWORD] + $this->strongAdmin());
+        $this->production(['password' => ''] + $this->strongAdmin());
         // QA 2026-11-29: a user who existed before the run is never touched by the password sweep.
         $existing = User::factory()->create(['email' => 'real.person@mylabel.uz', 'password' => Hash::make('password')]);
 
@@ -121,13 +120,9 @@ class SeedingCredentialsTest extends TestCase
         $this->assertTrue($admin->hasRole('admin'));
         $this->assertSame(0, User::query()->where('email', 'test@example.com')->count());
 
-        // The same demo staff as local, on the seed password.
-        foreach (['sales-manager@example.com', 'operator@example.com', 'sales-manager-2@example.com'] as $email) {
-            $this->assertTrue(Hash::check(self::STAFF_PASSWORD, User::query()->where('email', $email)->sole()->password), $email);
-        }
-
-        $this->assertGreaterThan(20, User::query()->count());
-        $this->assertSame([], User::query()->whereKeyNot($existing->id)->get()->filter(fn (User $user): bool => Hash::check('password', (string) $user->password))->pluck('email')->all());
+        // No demo staff (DevStaffSeeder, extra sales managers) outside local / testing.
+        $this->assertSame(0, User::query()->where('email', 'like', '%@example.com')->count());
+        $this->assertSame(2, User::query()->count());
     }
 
     public function test_local_and_testing_keep_the_defaults(): void

@@ -7,8 +7,8 @@ use Illuminate\Database\Seeder;
 
 /**
  * One staff user per non-admin staff role ({role}@example.com), so the dev role switcher in the CRM topbar has
- * someone to log in as and SampleDataSeeder has its staff. Password: SEED_PASSWORD ("password" in local / testing,
- * SeedCredentials). Every environment seeds them (user 2026-11-29). Safe to re-run.
+ * someone to log in as and SampleDataSeeder has its staff. Password: SEED_PASSWORD ("password" when empty,
+ * SeedCredentials). Demo data: DatabaseSeeder runs it in local / testing only (user 2026-12-05). Safe to re-run.
  */
 class DevStaffSeeder extends Seeder
 {

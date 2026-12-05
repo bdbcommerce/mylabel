@@ -194,7 +194,7 @@ return [
         'gone' => 'Bu buyurtma endi mavjud emas.',
         'no_lines' => 'Buyurtmada qatorlar yoʻq.',
         'line_without_product' => 'Tovar qatorida tovar yoʻq (u katalogdan oʻchirilgan). Qatorni oʻchiring yoki tovarni qayta qoʻshing.',
-        'no_warehouse' => 'Asosiy ombor belgilanmagan, zaxiralab boʻlmaydi. Administratordan uni belgilashni soʻrang.',
+        'no_warehouse' => 'Asosiy ombor belgilanmagan, zaxiralab boʻlmaydi. Uni administrator «Sozlamalar → Ombor» boʻlimida belgilaydi; ruxsatingiz boʻlmasa, unga murojaat qiling.',
         'reason_required' => 'Sababini kiriting.',
         'cancel_has_invoice' => ':number mijoz hisob-fakturasi mavjud. Avval uni bekor qiling.',
         'cancel_has_delivery' => ':number yetkazib berishda tovar mijozga topshirilgan, buyurtmani bekor qilib boʻlmaydi. «Qolganini yopish»dan foydalaning.',

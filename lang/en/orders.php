@@ -194,7 +194,7 @@ return [
         'gone' => 'This order no longer exists.',
         'no_lines' => 'The order has no lines.',
         'line_without_product' => 'A goods line has no product (it was removed from the catalog). Remove the line or add the product again.',
-        'no_warehouse' => 'No default warehouse is set, so stock can’t be reserved. Ask an administrator to set it.',
+        'no_warehouse' => 'No default warehouse is set, so stock can’t be reserved. An administrator sets it in Settings → Warehouse; ask one if you can’t.',
         'reason_required' => 'Enter the reason.',
         'cancel_has_invoice' => 'Client invoice :number exists. Cancel it first.',
         'cancel_has_delivery' => 'Goods were handed over on delivery :number, so the order can’t be cancelled. Use “Close remaining” instead.',

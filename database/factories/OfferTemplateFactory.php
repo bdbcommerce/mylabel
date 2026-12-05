@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\OfferTemplate;
+use Database\Seeders\BaseDataSeeder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -15,35 +16,7 @@ class OfferTemplateFactory extends Factory
      *
      * @var array<string, array<string, string>>
      */
-    public const STANDARD_TEXTS = [
-        'uz' => [
-            'title' => 'Tijorat taklifi',
-            'intro' => 'Hurmatli hamkor! Soʻrovingizga javoban quyidagi tovarlar va xizmatlarni yetkazib berishni taklif qilamiz. Narxlar QQS bilan koʻrsatilgan.',
-            'payment_terms' => '100% oldindan toʻlov, hisob-faktura sanasidan boshlab 5 bank kuni ichida.',
-            'delivery' => 'Toʻlovdan keyin 3–5 ish kuni. Toshkent shahri boʻylab yetkazib berish bepul.',
-            'warranty' => 'Skaner, TSD va printerlar uchun 12 oy; etiketka va ribbonlar uchun — sifat kafolati.',
-            'footer' => 'Hamkorligingiz uchun rahmat!',
-            'position' => 'Direktor',
-        ],
-        'ru' => [
-            'title' => 'Коммерческое предложение',
-            'intro' => 'Уважаемые партнёры! В ответ на ваш запрос предлагаем поставку следующих товаров и услуг. Цены указаны с учётом НДС.',
-            'payment_terms' => '100% предоплата в течение 5 банковских дней с даты счёта-фактуры.',
-            'delivery' => '3–5 рабочих дней после оплаты. Доставка по Ташкенту бесплатно.',
-            'warranty' => '12 месяцев на сканеры, ТСД и принтеры; на этикетки и риббоны — гарантия качества.',
-            'footer' => 'Благодарим за сотрудничество!',
-            'position' => 'Директор',
-        ],
-        'en' => [
-            'title' => 'Commercial offer',
-            'intro' => 'Dear partner, in response to your request we are pleased to offer the following goods and services. Prices include VAT.',
-            'payment_terms' => '100% prepayment within 5 banking days of the invoice date.',
-            'delivery' => '3–5 working days after payment. Free delivery within Tashkent.',
-            'warranty' => '12 months for scanners, mobile computers and printers; labels and ribbons carry a quality guarantee.',
-            'footer' => 'Thank you for your business!',
-            'position' => 'Director',
-        ],
-    ];
+    public const STANDARD_TEXTS = BaseDataSeeder::STANDARD_TEXTS;
 
     /**
      * Define the model's default state.

@@ -5,12 +5,15 @@ namespace Database\Seeders;
 use App\Models\User;
 use Faker\Factory;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * The passwords and the admin the seeders use (config/seeding.php, user 2026-11-29). Local and testing keep today's
- * defaults when the env values are empty; any other environment must give strong values, checked before the first
- * write (assertReady()). Values are never logged, printed or put in an exception message.
+ * The passwords and the admin the seeders use (config/seeding.php, user 2026-11-29), and which environments get the demo
+ * data (user 2026-12-05: local and testing only; elsewhere base data only, see DatabaseSeeder). Local and testing keep
+ * today's defaults when the env values are empty; any other environment must give a strong SEED_ADMIN_* (SEED_PASSWORD
+ * only matters where demo logins are seeded), checked before the first write (assertReady()). Values are never logged,
+ * printed or put in an exception message.
  */
 class SeedCredentials
 {
@@ -33,7 +36,16 @@ class SeedCredentials
     }
 
     /**
-     * The password of every seeded login except the admin.
+     * Local and testing get the demo data (staff, clients, products, documents); any other environment base data only.
+     * The same test as allowsDefaults(), kept as its own name for the readers of DatabaseSeeder.
+     */
+    public static function seedsDemoData(): bool
+    {
+        return self::allowsDefaults();
+    }
+
+    /**
+     * The password of every seeded demo login except the admin (local / testing only since 2026-12-05).
      */
     public static function password(): string
     {
@@ -109,8 +121,8 @@ class SeedCredentials
     }
 
     /**
-     * The demo data is built with factories, and factories need fakerphp/faker (a dev dependency): a server installed
-     * with `composer install --no-dev` can't run them.
+     * The demo data (local / testing) is built with factories, and factories need fakerphp/faker (a dev dependency).
+     * The production path (base data only) never calls this: it uses no Faker.
      *
      * @throws RuntimeException
      */
@@ -123,8 +135,9 @@ class SeedCredentials
 
     /**
      * Safety net outside local / testing: a login created by this seeding run (id above $afterId) that still opens with
-     * "password" (e.g. a user made by a model factory inside another factory) gets the seed password. A user that
-     * existed before the run is never touched (QA 2026-11-29). The admin is set by AdminSeeder.
+     * "password" gets the seed password, or a random one nobody knows when SEED_PASSWORD is empty (it is no longer
+     * required since production seeds no demo logins). A user that existed before the run is never touched
+     * (QA 2026-11-29). The admin is set by AdminSeeder.
      */
     public static function replaceDefaultPasswords(int $afterId): int
     {
@@ -136,7 +149,7 @@ class SeedCredentials
 
         User::query()->where('id', '>', $afterId)->whereNotNull('password')->orderBy('id')->each(function (User $user) use (&$replaced): void {
             if (Hash::check(self::DEFAULT_PASSWORD, (string) $user->password)) {
-                $user->forceFill(['password' => self::hash()])->saveQuietly();
+                $user->forceFill(['password' => self::password() !== '' ? self::hash() : Hash::make(Str::random(64))])->saveQuietly();
                 $replaced++;
             }
         });

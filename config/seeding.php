@@ -2,14 +2,15 @@
 
 /*
 |--------------------------------------------------------------------------
-| Seeding credentials (user 2026-11-29: "Demo data, new passwords"; "add admin credentials in env")
+| Seeding credentials (user 2026-11-29 "add admin credentials in env"; 2026-12-05 production seeds base data only)
 |--------------------------------------------------------------------------
-| Every environment seeds the same demo data (DatabaseSeeder). Outside local / testing the logins it creates never
-| keep "password":
-|  - password: every seeded staff / contact login (DevStaffSeeder, SampleDataSeeder, factory users they create).
-|  - admin.*: the one seeded admin (AdminSeeder), with its own password.
+| Local and testing seed the full demo data; any other environment only the base data (DatabaseSeeder): roles, the
+| admin, shop pages, categories, brands, settings, the standard offer template and the website slides / posts.
+|  - admin.*: the one seeded admin (AdminSeeder). Required outside local / testing.
+|  - password: every seeded demo staff / contact login (DevStaffSeeder, SampleDataSeeder and the factory users they
+|    create). Demo logins are seeded only in local / testing, so it is no longer required elsewhere.
 | Local and testing fall back to today's values when empty (Test User / test@example.com / "password"). Elsewhere an
-| empty, short (< min_length) or literal "password" value stops the seeder before it writes anything
+| empty, short (< min_length) or literal "password" admin value stops the seeder before it writes anything
 | (Database\Seeders\SeedCredentials). Read only through this file (config caching); never logged or printed.
 */
 
