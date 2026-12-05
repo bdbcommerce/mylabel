@@ -13,12 +13,17 @@
 
     @if ($subject)
         <div class="mb-4 rounded-[11px] border border-blue-200 bg-info-bg px-4 py-3 text-[13px] text-info-fg" role="note" data-viewing>{{ __('kpi_ui.viewing', ['name' => $subjectName]) }}</div>
-        @if ($person['cards'] !== [])
+        @if (($person['entries'] ?? $person['cards']) !== [])
             @include('livewire.crm.kpi.partials.cards')
         @endif
     @else
         <div class="mb-4 rounded-[11px] bg-muted-bg px-4 py-3 text-[13px] text-ink-soft" role="note" data-unassigned-note>{{ __('kpi_ui.team.unassigned_note') }}</div>
     @endif
 
-    @include('livewire.crm.kpi.partials.ledger')
+    @if ($person)@include('livewire.crm.kpi.partials.list-switch')@endif
+    @if ($items !== null)
+        @include('livewire.crm.kpi.partials.measure-items')
+    @else
+        @include('livewire.crm.kpi.partials.ledger')
+    @endif
 </div>

@@ -99,17 +99,18 @@ return [
         |  - info: never scored.
         | info_months: information only for this many calendar months from the later of the KPI start month and
         | first_month (the month the measure was built); always_info: information only until a later part says so.
+        | basis: amount = numerator / denominator are sums of money (the card prints them before the count); count = counts.
         */
         'info_months' => 3,
         'measures' => [
             // S2: overdue share of own clients' open invoices at month end (ticket invoices excluded, addendum §2.4).
-            'overdue_share' => ['roles' => ['sales-manager'], 'target_type' => 'not_more_than', 'target' => 10, 'unit' => 'pct', 'first_month' => '2026-12'],
+            'overdue_share' => ['roles' => ['sales-manager'], 'basis' => 'amount', 'target_type' => 'not_more_than', 'target' => 10, 'unit' => 'pct', 'first_month' => '2026-12'],
             // S4: offer win rate by value, rolling 3 months by sent date; tender offers excluded (addendum §6).
-            'offer_win_rate' => ['roles' => ['sales-manager'], 'target_type' => 'at_least', 'target' => 35, 'unit' => 'pct', 'first_month' => '2026-12', 'rolling_months' => 3],
+            'offer_win_rate' => ['roles' => ['sales-manager'], 'basis' => 'amount', 'target_type' => 'at_least', 'target' => 35, 'unit' => 'pct', 'first_month' => '2026-12', 'rolling_months' => 3],
             // S5 information form (addendum §7): share of paid revenue lines priced below list; scored from Part D.
-            'price_discipline' => ['roles' => ['sales-manager'], 'target_type' => 'not_more_than', 'target' => 5, 'unit' => 'pct', 'first_month' => '2026-12', 'always_info' => true],
+            'price_discipline' => ['roles' => ['sales-manager'], 'basis' => 'amount', 'target_type' => 'not_more_than', 'target' => 5, 'unit' => 'pct', 'first_month' => '2026-12', 'always_info' => true],
             // Tender win rate (N2): information only, never scored.
-            'tender_win_rate' => ['roles' => ['sales-manager'], 'target_type' => 'info', 'target' => null, 'unit' => 'pct', 'first_month' => '2026-12', 'always_info' => true],
+            'tender_win_rate' => ['roles' => ['sales-manager'], 'basis' => 'count', 'target_type' => 'info', 'target' => null, 'unit' => 'pct', 'first_month' => '2026-12', 'always_info' => true],
         ],
         // Working hours for time-based measures (Asia/Tashkent): ISO weekdays, start and end; public holidays are a list
         // of Y-m-d dates in the Setting below (empty until the user fills it, pm default 5).

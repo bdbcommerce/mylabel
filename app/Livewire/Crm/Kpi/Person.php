@@ -4,8 +4,10 @@ namespace App\Livewire\Crm\Kpi;
 
 use App\Livewire\Crm\Kpi\Concerns\PicksMonth;
 use App\Livewire\Crm\Kpi\Concerns\ShowsLedger;
+use App\Livewire\Crm\Kpi\Concerns\ShowsMeasureItems;
 use App\Models\User;
 use App\Services\Kpi\KpiAccess;
+use App\Services\Kpi\KpiPeriods;
 use App\Services\Kpi\KpiPersonCards;
 use App\Services\Kpi\KpiScoring;
 use App\Services\Kpi\KpiScreens;
@@ -24,6 +26,7 @@ class Person extends Component
 {
     use PicksMonth;
     use ShowsLedger;
+    use ShowsMeasureItems;
 
     #[Locked]
     public ?int $subjectId = null;
@@ -32,6 +35,7 @@ class Person extends Component
     {
         abort_unless(KpiAccess::seesAll(auth()->user()), 403);
         $this->subjectId = $user?->exists ? $user->id : null;
+        $this->checkMeasureParameter($user?->exists ? $user->getRoleNames()->all() : []);
     }
 
     public function render(): View
@@ -55,6 +59,8 @@ class Person extends Component
             'roles' => $roles,
             'person' => $person,
             'ledger' => $this->ledgerFor($this->subjectId),
+            'items' => $this->measureList((array) ($row['measures'] ?? []), auth()->user()),
+            'closed' => KpiPeriods::isClosed($this->month),
             'state' => KpiScreens::monthState($this->month, auth()->user()),
             'options' => KpiScreens::monthOptions(auth()->user()),
         ])->title($row['name'] ?? $subject?->name ?? __('kpi_ui.team.unassigned_title'));

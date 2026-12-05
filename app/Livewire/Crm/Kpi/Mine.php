@@ -4,8 +4,10 @@ namespace App\Livewire\Crm\Kpi;
 
 use App\Livewire\Crm\Kpi\Concerns\PicksMonth;
 use App\Livewire\Crm\Kpi\Concerns\ShowsLedger;
+use App\Livewire\Crm\Kpi\Concerns\ShowsMeasureItems;
 use App\Models\KpiEntry;
 use App\Services\Kpi\KpiAccess;
+use App\Services\Kpi\KpiMeasures;
 use App\Services\Kpi\KpiPersonCards;
 use App\Services\Kpi\KpiScoring;
 use App\Services\Kpi\KpiScreens;
@@ -24,10 +26,12 @@ class Mine extends Component
 {
     use PicksMonth;
     use ShowsLedger;
+    use ShowsMeasureItems;
 
     public function mount(): void
     {
         abort_unless(auth()->user()->can('kpi.view'), 403);
+        $this->checkMeasureParameter(auth()->user()->getRoleNames()->all());
     }
 
     public function render(): View
@@ -36,7 +40,8 @@ class Mine extends Component
         $roles = $viewer->getRoleNames()->all();
         $isAdminView = KpiAccess::seesAll($viewer) && in_array('admin', $roles, true);
         $hasRows = KpiEntry::query()->counted()->where('user_id', $viewer->id)->exists();
-        $hasMeasure = in_array('sales-manager', $roles, true) || in_array('technical-service', $roles, true);
+        // A role with a plan KPI or a computed measure (S15a-2: later parts add measure-only roles).
+        $hasMeasure = in_array('sales-manager', $roles, true) || in_array('technical-service', $roles, true) || KpiMeasures::forRoles($roles) !== [];
         $report = app(KpiScoring::class)->reportFor($viewer, $this->month);
         $row = collect($report['people'])->firstWhere('user_id', $viewer->id);
         $person = KpiPersonCards::build($row, $roles);
@@ -54,6 +59,9 @@ class Mine extends Component
             'company' => $isAdminView ? $report['company'] : null,
             'showOwnLedger' => $hasMeasure || $hasRows,
             'ledger' => $layout !== 'none' && ($hasMeasure || $hasRows) ? $this->ledgerFor($viewer->id) : null,
+            // S15a-2 K38: one measure's items in place of the ledger (?measure=).
+            'items' => $layout !== 'none' ? $this->measureList((array) ($row['measures'] ?? []), $viewer) : null,
+            'closed' => (bool) ($report['closed'] ?? false),
             'state' => KpiScreens::monthState($this->month, $viewer),
             'options' => KpiScreens::monthOptions($viewer),
         ])->title(__('kpi_ui.sections.mine'));

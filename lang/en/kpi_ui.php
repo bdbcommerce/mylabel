@@ -1,7 +1,7 @@
 <?php
 
 /*
-| Employee KPI screens (S15a Part B, spec .claude/crm/kpi.html §7). Domain labels stay in kpi.php.
+| Employee KPI screens (S15a Part B + S15a-2 measures, spec .claude/crm/kpi.html §7, §13.5). Domain labels stay in kpi.php.
 */
 
 return [
@@ -24,12 +24,20 @@ return [
         'new_paying_clients' => 'New paying clients',
         'service_revenue' => 'Paid repair revenue',
         'company_revenue' => 'Company paid revenue',
+        'overdue_share' => 'My clients\' overdue debt',
+        'offer_win_rate' => 'Offer win rate',
+        'price_discipline' => 'Price discipline',
+        'tender_win_rate' => 'Tender win rate',
     ],
     'defs' => [
         'sales_revenue' => 'Your fully paid orders, incl. VAT',
         'new_paying_clients' => 'Clients whose first fully paid order falls in this month',
         'service_revenue' => 'Paid repairs you completed whose invoice is fully paid, incl. VAT',
         'company_revenue' => 'All fully paid orders and repairs, incl. VAT',
+        'overdue_share' => 'Share of your clients\' open invoices overdue at month end, by amount',
+        'offer_win_rate' => 'Share by value of offers sent in the last 3 months that were accepted (no tenders)',
+        'price_discipline' => 'Share of paid order lines sold below the list price, by amount',
+        'tender_win_rate' => 'Share of tenders decided this month that were won',
     ],
     'units' => [
         'clients' => 'clients',
@@ -43,8 +51,11 @@ return [
         'weight_short' => 'weight :n',
         'total' => 'Total score',
         'target' => 'Target',
+        'plan_target' => 'Plan / target',
     ],
-    'bar' => ['plan' => 'plan'],
+    'bar' => [
+        'plan' => 'plan',
+    ],
     'total_def' => 'The measures’ scores added up by weight.',
     'flags' => [
         'low' => 'Below 70% · score 0',
@@ -57,6 +68,10 @@ return [
         'new_client' => 'New client',
         'minus' => 'Minus',
         'self' => 'Self-allocated',
+        'no_items' => 'No items',
+        'over' => 'Over the limit',
+        'twice' => 'Twice the limit · score 0',
+        'info_short' => 'Info',
     ],
     'missing' => '70% of plan = UZS :need. The score starts counting once another UZS :more is fully paid.',
     'missing_count' => '70% of plan = :need clients. The score starts counting with :more more new paying clients.',
@@ -73,10 +88,11 @@ return [
     'how' => [
         'title' => 'How is the score calculated?',
         'body' => 'Achievement = actual ÷ plan. Score = achievement, capped at 150% and 0 below 70%. Total score = sum of score × weight. Two measures are scored now, so their weights (55 and 10) are scaled to 100%: 84.6% and 15.4%. An order counts only once it is fully delivered (or its remainder closed) and all its invoices are paid. If a payment is cancelled, a minus entry appears.',
+        'measures' => '"At least" measures work like a plan: achievement = actual ÷ target. For "not more than" measures the score is 100 at or under the limit, 0 at twice the limit, linear in between. A new measure is information only for its first 3 months.',
     ],
     'later' => [
         'label' => 'Coming later:',
-        'sales' => 'overdue receivables · offer win rate · price discipline. Information only for the first 3 months.',
+        'sales' => 'price discipline — scored later.',
         'tech' => 'repair time · first-time fix · billing changes · pre-sale test time · on-time visits. Information only for the first 3 months.',
         'admin' => 'approval time · registration review time. They will be information only too.',
     ],
@@ -120,7 +136,11 @@ return [
         'title' => 'Entries',
         'count' => '{1} :n entry|[0,*] :n entries',
         'kind' => 'Entry type',
-        'chips' => ['all' => 'All', 'plus' => 'Plus', 'minus' => 'Minus'],
+        'chips' => [
+            'all' => 'All',
+            'plus' => 'Plus',
+            'minus' => 'Minus',
+        ],
         'empty_title' => 'No entries this month',
         'empty_hint' => 'A plus appears here when an order is fully delivered and all its invoices are paid.',
         'caption' => 'KPI entries for :month',
@@ -204,6 +224,7 @@ return [
         'breadcrumb' => 'Breadcrumb',
         'unassigned_title' => 'Orders without a manager',
         'unassigned_note' => 'Orders without a manager (e.g. from the website) and repairs without a technician. They count in the company total only, never in anyone’s personal KPI.',
+        'below_target' => '{1} :n measure below target|[0,*] :n measures below target',
     ],
     'mix' => [
         'title' => 'Service ticket mix',
@@ -395,4 +416,82 @@ return [
         'file_summary' => 'summary',
         'file_entries' => 'entries',
     ],
+    'measure' => [
+        'target' => 'Target',
+        'limit' => 'Limit',
+        'gap' => 'Gap',
+        'pp' => 'percentage points',
+        'pp_short' => 'pp',
+        'plus_word' => 'plus',
+        'at_least_sr' => 'at least :n percent',
+        'at_most_sr' => 'not more than :n percent',
+        'not_scored' => 'Not scored',
+        'would_be' => 'if scored: :n',
+        'info_badge' => 'Information only',
+        'info_until' => 'until the end of :month',
+        'scored_from' => 'Scored from :month (weight :n %). Not in the total score yet.',
+        'not_in_total' => 'Not in the total score.',
+        'empty' => 'Nothing to measure this month. The measure is left out of the total score; its weight is spread over the others.',
+        'of' => ':hits of :count|:hits of :count',
+        'items_link' => 'Items · :n|Items · :n',
+        'target_tick' => 'target',
+        'limit_tick' => 'limit',
+        'all_info' => ':list — information only until the end of :month: the score is shown but not counted in the total.',
+    ],
+    'items' => [
+        'title' => 'Items',
+        'list_label' => 'List shown',
+        'count' => '{1} :n item|[0,*] :n items',
+        'back' => 'Back to entries',
+        'filter' => 'List filter',
+        'empty' => 'No items for this filter.',
+        'caption' => ':measure items, :month',
+        'as_closed' => 'As at closing',
+        'days_overdue' => '{1} :n day overdue|[0,*] :n days overdue',
+        'columns' => [
+            'record' => 'Document',
+            'client' => 'Client',
+            'date' => 'Date',
+            'result' => 'Result',
+            'value' => 'Amount, UZS',
+        ],
+        'chips' => [
+            'overdue_share' => [
+                'miss' => 'Overdue',
+                'hit' => 'Not due',
+            ],
+            'offer_win_rate' => [
+                'miss' => 'Not accepted',
+                'hit' => 'Accepted',
+            ],
+            'price_discipline' => [
+                'miss' => 'Below list',
+                'hit' => 'At list',
+            ],
+            'tender_win_rate' => [
+                'miss' => 'Lost',
+                'hit' => 'Won',
+            ],
+        ],
+        'share' => 'Share',
+        'date_label' => [
+            'overdue_share' => 'Due date',
+            'offer_win_rate' => 'Sent',
+            'tender_win_rate' => 'Decided',
+        ],
+    ],
+    'control' => [
+        'title' => 'Control figures',
+        'not_scored' => 'Not scored',
+        'caption' => 'Control figures, not scored',
+        'name' => 'Figure',
+        'value' => 'Value',
+        'by_amount' => 'by amount :n',
+        'basis' => [
+            'tender_revenue' => 'Paid revenue of won-tender orders; not part of price discipline',
+            'below_offer_lines' => 'Paid order lines sold below the offer price',
+            'remainder_closed_orders' => 'Paid orders whose remainder was closed',
+        ],
+    ],
+    'total_over' => '{1} Over :n scored measure.|[0,*] Over :n scored measures.',
 ];

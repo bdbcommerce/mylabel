@@ -145,6 +145,8 @@ class KpiMeasures
             'type' => $definition['target_type'] ?? 'info',
             'target' => $target,
             'unit' => $definition['unit'] ?? 'pct',
+            // Design review major: amount = numerator / denominator are money (shown before the count).
+            'basis' => $definition['basis'] ?? 'count',
             'fact' => $fact,
             'numerator' => (float) ($row['numerator'] ?? 0),
             'denominator' => $denominator,

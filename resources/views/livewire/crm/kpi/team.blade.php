@@ -68,6 +68,9 @@
                                     @endif
                                 </div>
                             @endforeach
+                            @foreach ($entry['cards']['measures'] ?? [] as $measure)
+                                @include('livewire.crm.kpi.partials.team-measure-line', ['measure' => $measure])
+                            @endforeach
                         </li>
                     @endforeach
                 </ul>
@@ -82,7 +85,7 @@
                     <tr class="text-left text-xs font-semibold tracking-wide text-ink-soft uppercase">
                         <th scope="col" class="border-b border-line px-3 py-2.5">{{ __('kpi_ui.team.person') }}</th>
                         <th scope="col" class="border-b border-line px-3 py-2.5">{{ __('kpi_ui.team.kpi') }}</th>
-                        @foreach (['actual', 'plan', 'achievement', 'score', 'total'] as $column)
+                        @foreach (['actual', 'plan_target', 'achievement', 'score', 'total'] as $column)
                             <th scope="col" class="border-b border-line px-3 py-2.5 text-right">{{ __("kpi_ui.terms.{$column}") }}</th>
                         @endforeach
                     </tr>
@@ -94,7 +97,12 @@
                         @foreach ($people as $entry)
                             @php
                                 $row = $entry['row'];
-                                $cards = $entry['cards']['cards'];
+                                // S15a-2 K39: plan rows, then measure rows (information-only last, muted).
+                                $measureLines = collect($entry['cards']['measures'] ?? [])->sortBy(fn ($measure) => (int) (bool) ($measure['info_only'] ?? false))
+                                    ->map(fn ($measure) => ['code' => $measure['code'], 'measure' => $measure, 'mode' => 'measure', 'kpi' => []])->values()->all();
+                                $cards = array_merge($entry['cards']['cards'], $measureLines);
+                                $below = collect($measureLines)->filter(fn ($line) => ! ($line['measure']['info_only'] ?? false) && isset($line['measure']['fact'], $line['measure']['target'])
+                                    && (($line['measure']['type'] ?? '') === 'not_more_than' ? (float) $line['measure']['fact'] > (float) $line['measure']['target'] : (float) $line['measure']['fact'] < (float) $line['measure']['target']))->count();
                             @endphp
                             @foreach ($cards as $index => $card)
                                 @php
@@ -102,14 +110,18 @@
                                     $low = $card['mode'] === 'scored' && isset($kpi['achievement']) && (float) $kpi['achievement'] < $threshold;
                                     $capped = $card['mode'] === 'scored' && isset($kpi['achievement']) && (float) $kpi['achievement'] > $cap;
                                 @endphp
-                                <tr wire:key="team-row-{{ $row['user_id'] }}-{{ $card['code'] }}" @class(['align-top', 'border-b border-line' => $index === count($cards) - 1]) data-team-row="{{ $row['user_id'] }}">
+                                <tr wire:key="team-row-{{ $row['user_id'] }}-{{ $card['code'] }}" @class(['align-top', 'border-b border-line' => $index === count($cards) - 1, 'text-ink-soft' => $card['mode'] === 'measure' && ($card['measure']['info_only'] ?? false)]) data-team-row="{{ $row['user_id'] }}" @if ($card['mode'] === 'measure') data-team-measure="{{ $card['code'] }}" @endif>
                                     @if ($index === 0)
                                         <th scope="{{ count($cards) > 1 ? 'rowgroup' : 'row' }}" rowspan="{{ count($cards) }}" class="border-b border-line px-3 py-2.5 text-left font-normal">
                                             <a href="{{ route('crm.kpi.person', ['user' => $row['user_id'], 'month' => $month]) }}" class="font-bold text-primary-dark hover:underline" data-person-link="{{ $row['user_id'] }}">{{ $row['name'] }}</a>
                                             @if ($group === 'other')<span class="block text-xs text-ink-soft">{{ collect($row['roles'] ?? [])->map(fn ($role) => __("crm.roles.{$role}"))->implode(', ') }}</span>@endif
+                                            @if ($below > 0)<span class="block text-xs text-ink-soft" data-team-below>{{ trans_choice('kpi_ui.team.below_target', $below, ['n' => $below]) }}</span>@endif
                                             @if (($minusCounts[$row['user_id']] ?? 0) > 0)<span class="block text-xs text-ink-soft">{{ trans_choice('kpi_ui.company.minus_rows', $minusCounts[$row['user_id']], ['n' => $minusCounts[$row['user_id']]]) }}</span>@endif
                                         </th>
                                     @endif
+                                    @if ($card['mode'] === 'measure')
+                                        @include('livewire.crm.kpi.partials.team-measure-cells', ['measure' => $card['measure']])
+                                    @else
                                     <td class="px-3 py-2.5">{{ __("kpi_ui.names.{$card['code']}") }}</td>
                                     <td class="px-3 py-2.5 text-right tabular-nums">{{ $fmt::whole($kpi['fact'] ?? 0) }}</td>
                                     <td class="px-3 py-2.5 text-right tabular-nums">@if ($card['mode'] === 'fact')<span class="text-ink-soft">—</span>@elseif (($kpi['plan'] ?? null) === null)<x-crm.badge tone="warn">{{ __('kpi_ui.flags.no_plan') }}</x-crm.badge>@else{{ $fmt::whole($kpi['plan']) }}@endif</td>
@@ -119,6 +131,7 @@
                                         @else{{ $low ? '0' : $fmt::decimal($kpi['score']) }}@if ($low)<span class="block text-xs text-bad-fg">{{ __('kpi_ui.flags.low_short') }}</span>@elseif ($capped)<span class="block text-xs text-ok-fg">{{ __('kpi_ui.flags.cap_word') }}</span>@endif
                                         @endif
                                     </td>
+                                    @endif
                                     @if ($index === 0)
                                         <td rowspan="{{ count($cards) }}" class="border-b border-line px-3 py-2.5 text-right">
                                             @if ($group === 'sales' && $entry['cards']['total_state'] === 'ok')<b class="text-[15px] tabular-nums" data-team-total="{{ $row['user_id'] }}">{{ $fmt::percent($entry['cards']['total']) }}</b>

@@ -13,7 +13,7 @@
 @php($link = fn (?string $url, string $text, string $size = '') => $url !== null ? '<a href="'.e($url).'" class="font-mono font-semibold text-primary-dark hover:underline '.$size.'">'.e($text).'</a>' : '<span class="font-mono text-ink" data-plain-number>'.e($text).'</span>')
 <section class="@container overflow-hidden rounded-[14px] border border-line bg-white" aria-labelledby="kpi-ledger-heading" data-kpi-ledger>
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line px-3 py-3 sm:px-4.5">
-        <h2 id="kpi-ledger-heading" class="text-[16px] font-bold">{{ __('kpi_ui.ledger.title') }}</h2>
+        <h2 id="kpi-ledger-heading" tabindex="-1" class="text-[16px] font-bold outline-none">{{ __('kpi_ui.ledger.title') }}</h2>
         <span class="text-[12.5px] text-ink-soft">{{ $fmt::monthLabel($month) }} · {{ trans_choice('kpi_ui.ledger.count', $totals['count'], ['n' => $totals['count']]) }}</span>
     </div>
 
@@ -51,13 +51,13 @@
                         <span class="min-w-0 break-words">{!! $link($row['source']['url'], $row['source']['number'], 'inline-flex min-h-11 items-center') !!} <span class="text-ink-soft">· {{ $row['source']['label'] }}</span></span>
                         {!! $amount($row['amount']) !!}
                     </div>
-                    @if ($row['source']['invoice'])<div class="text-ink-soft">{{ __('kpi_ui.source.invoice') }} {!! $link($row['source']['invoice']['url'], (string) $row['source']['invoice']['number'], 'inline-block py-2') !!}</div>@endif
+                    @if ($row['source']['invoice'])<div class="text-ink-soft">{{ __('kpi_ui.source.invoice') }} {!! $link($row['source']['invoice']['url'], (string) $row['source']['invoice']['number'], 'inline-flex min-h-11 items-center') !!}</div>@endif
                     @if ($row['company'])<div class="min-w-0 break-words">@if ($row['company']['url'])<a href="{{ $row['company']['url'] }}" class="inline-flex min-h-11 items-center font-semibold text-primary-dark hover:underline">{{ $row['company']['name'] }}</a>@else{{ $row['company']['name'] }}@endif @if ($row['new_client'])<x-crm.badge tone="ok">{{ __('kpi_ui.flags.new_client') }}</x-crm.badge>@endif</div>@endif
                     <div>@if ($row['minus'])<x-crm.badge tone="bad">{{ __('kpi_ui.flags.minus') }}</x-crm.badge> @endif{{ $row['reason'] }}</div>
                     @foreach ($row['subs'] as $sub)<div class="text-[12.5px] text-ink-soft">{{ $sub }}</div>@endforeach
                     <div class="text-[12.5px] text-ink-soft">{{ $row['recorded_at']->timezone(config('app.timezone'))->format('d.m.Y H:i') }} · {{ $row['month'] }} ({{ $row['why'] }})@if ($row['bank_date']) · {{ __('kpi_ui.ledger.bank_date') }} {{ $row['bank_date']->format('d.m.Y') }}@endif</div>
                     @if ($row['payment'] || $row['actor'] || $row['self'])
-                        <div class="text-[12.5px] text-ink-soft">@if ($row['payment']){{ __('kpi_ui.ledger.payment') }} {!! $link($row['payment']['url'], $row['payment']['number'], 'inline-block py-2') !!}@endif @if ($row['actor'])· {{ $row['actor'] }}@endif @if ($row['self'])<x-crm.badge tone="warn">{{ __('kpi_ui.flags.self') }}</x-crm.badge>@endif</div>
+                        <div class="text-[12.5px] text-ink-soft">@if ($row['payment']){{ __('kpi_ui.ledger.payment') }} {!! $link($row['payment']['url'], $row['payment']['number'], 'inline-flex min-h-11 items-center') !!}@endif @if ($row['actor'])· {{ $row['actor'] }}@endif @if ($row['self'])<x-crm.badge tone="warn">{{ __('kpi_ui.flags.self') }}</x-crm.badge>@endif</div>
                     @endif
                 </li>
             @endforeach

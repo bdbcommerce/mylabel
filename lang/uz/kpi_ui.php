@@ -1,7 +1,7 @@
 <?php
 
 /*
-| Employee KPI screens (S15a Part B, spec .claude/crm/kpi.html §7). Domain labels stay in kpi.php.
+| Employee KPI screens (S15a Part B + S15a-2 measures, spec .claude/crm/kpi.html §7, §13.5). Domain labels stay in kpi.php.
 */
 
 return [
@@ -24,12 +24,20 @@ return [
         'new_paying_clients' => 'Yangi toʻlovchi mijozlar',
         'service_revenue' => 'Toʻlangan taʼmir tushumi',
         'company_revenue' => 'Kompaniya toʻlangan tushumi',
+        'overdue_share' => 'Mijozlarimning muddati oʻtgan qarzi',
+        'offer_win_rate' => 'Takliflar yutuq ulushi',
+        'price_discipline' => 'Narx intizomi',
+        'tender_win_rate' => 'Tender yutuq ulushi',
     ],
     'defs' => [
         'sales_revenue' => 'Toʻliq toʻlangan buyurtmalaringiz, QQS bilan',
         'new_paying_clients' => 'Birinchi toʻliq toʻlangan buyurtmasi shu oyda boʻlgan mijozlar',
         'service_revenue' => 'Siz bajargan, hisobi toʻliq toʻlangan pullik taʼmirlar, QQS bilan',
         'company_revenue' => 'Barcha toʻliq toʻlangan buyurtmalar va taʼmirlar, QQS bilan',
+        'overdue_share' => 'Oy oxirida mijozlaringizning ochiq hisoblaridan muddati oʻtgani, summa boʻyicha',
+        'offer_win_rate' => 'Oxirgi 3 oyda yuborilgan takliflar summasidan qabul qilingani (tendersiz)',
+        'price_discipline' => 'Toʻlangan buyurtma satrlaridan roʻyxat narxidan past sotilgani, summa boʻyicha',
+        'tender_win_rate' => 'Shu oyda natijasi chiqqan tenderlardan yutilgani',
     ],
     'units' => [
         'clients' => 'ta mijoz',
@@ -43,8 +51,11 @@ return [
         'weight_short' => 'vazn :n',
         'total' => 'Umumiy ball',
         'target' => 'Maqsad',
+        'plan_target' => 'Reja / maqsad',
     ],
-    'bar' => ['plan' => 'reja'],
+    'bar' => [
+        'plan' => 'reja',
+    ],
     'total_def' => 'Koʻrsatkichlar ballari vazni bilan qoʻshiladi.',
     'flags' => [
         'low' => '70 % dan past · ball 0',
@@ -57,6 +68,10 @@ return [
         'new_client' => 'Yangi mijoz',
         'minus' => 'Minus',
         'self' => 'Oʻzi taqsimlagan',
+        'no_items' => 'Yozuv yoʻq',
+        'over' => 'Chegaradan yuqori',
+        'twice' => 'Chegaradan 2 baravar yuqori · ball 0',
+        'info_short' => 'Maʼlumot',
     ],
     'missing' => 'Rejaning 70 % i = :need soʻm. Yana :more soʻm toʻliq toʻlansa, ball hisoblana boshlaydi.',
     'missing_count' => 'Rejaning 70 % i = :need ta mijoz. Yana :more ta yangi toʻlovchi mijoz boʻlsa, ball hisoblana boshlaydi.',
@@ -73,10 +88,11 @@ return [
     'how' => [
         'title' => 'Ball qanday hisoblanadi?',
         'body' => 'Bajarilish = fakt ÷ reja. Ball = bajarilish, lekin 150 % dan oshmaydi va 70 % dan past boʻlsa 0. Umumiy ball = har bir ball × vazn. Hozir ikkita koʻrsatkich hisoblanadi, shuning uchun ularning vazni (55 va 10) 100 % ga keltirilgan: 84,6 % va 15,4 %. Buyurtma toʻliq yetkazilib (yoki qoldigʻi yopilib), barcha hisoblari toʻlangandagina hisobga olinadi. Toʻlov bekor qilinsa, minus yozuv paydo boʻladi.',
+        'measures' => '«Kamida» koʻrsatkichlar reja kabi hisoblanadi: bajarilish = fakt ÷ maqsad. «Koʻpi bilan» koʻrsatkichlarda chegarada yoki undan past boʻlsa ball 100, chegaradan 2 baravar yuqori boʻlsa 0, oraligʻida chiziqli. Yangi koʻrsatkich dastlabki 3 oy faqat maʼlumot uchun.',
     ],
     'later' => [
         'label' => 'Keyinroq qoʻshiladi:',
-        'sales' => 'muddati oʻtgan qarzdorlik · takliflar yutuq ulushi · narx intizomi. Dastlabki 3 oy faqat maʼlumot uchun.',
+        'sales' => 'narx intizomi — ball keyinroq hisoblanadi.',
         'tech' => 'taʼmir muddati · birinchi urinishda tuzatish · toʻlov turini oʻzgartirishlar · sotuvoldi test muddati · chiqishlar oʻz vaqtida. Dastlabki 3 oy faqat maʼlumot uchun.',
         'admin' => 'tasdiqlash muddati · roʻyxatdan oʻtishlarni koʻrib chiqish muddati. Ular ham faqat maʼlumot uchun boʻladi.',
     ],
@@ -120,7 +136,11 @@ return [
         'title' => 'Yozuvlar',
         'count' => ':n ta',
         'kind' => 'Yozuv turi',
-        'chips' => ['all' => 'Hammasi', 'plus' => 'Plyus', 'minus' => 'Minus'],
+        'chips' => [
+            'all' => 'Hammasi',
+            'plus' => 'Plyus',
+            'minus' => 'Minus',
+        ],
         'empty_title' => 'Bu oyda yozuvlar yoʻq',
         'empty_hint' => 'Buyurtma toʻliq yetkazilib, barcha hisoblari toʻlanganda bu yerda plyus yozuv paydo boʻladi.',
         'caption' => ':month uchun KPI yozuvlari',
@@ -204,6 +224,7 @@ return [
         'breadcrumb' => 'Yoʻl',
         'unassigned_title' => 'Menejersiz buyurtmalar',
         'unassigned_note' => 'Menejeri yoʻq buyurtmalar (masalan, saytdan kelgan) va texnik xodimsiz taʼmirlar. Ular faqat kompaniya jamiga kiradi, hech kimning shaxsiy KPIsiga emas.',
+        'below_target' => ':n ta koʻrsatkich maqsaddan past',
     ],
     'mix' => [
         'title' => 'Servis arizalari tarkibi',
@@ -395,4 +416,82 @@ return [
         'file_summary' => 'xulosa',
         'file_entries' => 'yozuvlar',
     ],
+    'measure' => [
+        'target' => 'Maqsad',
+        'limit' => 'Chegara',
+        'gap' => 'Farq',
+        'pp' => 'foiz punkti',
+        'pp_short' => 'f.p.',
+        'plus_word' => 'plyus',
+        'at_least_sr' => 'kamida :n foiz',
+        'at_most_sr' => 'koʻpi bilan :n foiz',
+        'not_scored' => 'Hisoblanmaydi',
+        'would_be' => 'hisoblanganda: :n',
+        'info_badge' => 'Faqat maʼlumot uchun',
+        'info_until' => ':month oxirigacha',
+        'scored_from' => ':month dan ball hisoblanadi (vazn :n %). Hozir umumiy ballga kirmaydi.',
+        'not_in_total' => 'Umumiy ballga kirmaydi.',
+        'empty' => 'Bu oyda hisoblanadigan yozuv boʻlmadi. Koʻrsatkich umumiy ballga kirmaydi; uning vazni qolganlariga taqsimlanadi.',
+        'of' => ':hits / :count ta',
+        'items_link' => 'Tarkibi · :n ta',
+        'target_tick' => 'maqsad',
+        'limit_tick' => 'chegara',
+        'all_info' => ':list — :month oxirigacha faqat maʼlumot uchun: ball koʻrsatiladi, lekin umumiy ballga kirmaydi.',
+    ],
+    'items' => [
+        'title' => 'Tarkibi',
+        'list_label' => 'Koʻrsatiladigan roʻyxat',
+        'count' => ':n ta',
+        'back' => 'Yozuvlarga qaytish',
+        'filter' => 'Roʻyxat filtri',
+        'empty' => 'Bu filtr boʻyicha yozuv yoʻq.',
+        'caption' => ':measure tarkibi, :month',
+        'as_closed' => 'Yopilish paytidagi holat',
+        'days_overdue' => ':n kun oʻtgan',
+        'columns' => [
+            'record' => 'Hujjat',
+            'client' => 'Mijoz',
+            'date' => 'Sana',
+            'result' => 'Natija',
+            'value' => 'Summa, soʻm',
+        ],
+        'chips' => [
+            'overdue_share' => [
+                'miss' => 'Muddati oʻtgan',
+                'hit' => 'Muddatida',
+            ],
+            'offer_win_rate' => [
+                'miss' => 'Qabul qilinmagan',
+                'hit' => 'Qabul qilingan',
+            ],
+            'price_discipline' => [
+                'miss' => 'Roʻyxatdan past',
+                'hit' => 'Roʻyxat narxida',
+            ],
+            'tender_win_rate' => [
+                'miss' => 'Yutqazilgan',
+                'hit' => 'Yutilgan',
+            ],
+        ],
+        'share' => 'Ulush',
+        'date_label' => [
+            'overdue_share' => 'Toʻlov muddati',
+            'offer_win_rate' => 'Yuborilgan',
+            'tender_win_rate' => 'Natija sanasi',
+        ],
+    ],
+    'control' => [
+        'title' => 'Nazorat koʻrsatkichlari',
+        'not_scored' => 'Ball hisoblanmaydi',
+        'caption' => 'Nazorat koʻrsatkichlari, ball hisoblanmaydi',
+        'name' => 'Koʻrsatkich',
+        'value' => 'Qiymat',
+        'by_amount' => 'summa boʻyicha :n',
+        'basis' => [
+            'tender_revenue' => 'Yutilgan tender buyurtmalarining toʻlangan tushumi; narx intizomiga kirmaydi',
+            'below_offer_lines' => 'Toʻlangan buyurtmalarda taklif narxidan past sotilgan satrlar soni',
+            'remainder_closed_orders' => 'Toʻlangan buyurtmalardan qoldigʻi yopilganlari',
+        ],
+    ],
+    'total_over' => 'Ball hisoblanadigan :n ta koʻrsatkich boʻyicha.',
 ];

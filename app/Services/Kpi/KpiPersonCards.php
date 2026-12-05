@@ -51,8 +51,39 @@ class KpiPersonCards
             $isSales => 'sales',
             $isTech => 'tech',
             $cards !== [] => 'fact',
+            // Review minor 8: a role with measures only (no plan KPI) still gets its cards.
+            (array) ($row['measures'] ?? []) !== [] => 'measures',
             default => 'none',
         };
+
+        // S15a-2: computed measures (K36): the tender win rate (target type info) is a control row, never a card.
+        $weights = self::roleWeights($roles);
+        $measures = [];
+        $control = [];
+
+        foreach ((array) ($row['measures'] ?? []) as $code => $measure) {
+            $measure = (array) $measure + ['code' => (string) $code];
+
+            if (($measure['type'] ?? 'info') === 'info') {
+                $control[] = ['code' => (string) $code, 'kind' => 'measure', 'measure' => $measure];
+            } else {
+                $measures[] = $measure;
+            }
+
+            foreach (self::controlFigures((array) ($measure['control'] ?? [])) as $key => $value) {
+                $control[] = ['code' => $key, 'kind' => 'figure', 'value' => $value, 'format' => self::controlFormat($key)];
+            }
+        }
+
+        // Order (K36): plan KPIs and measures that are scored (not information only), by configured weight; then the
+        // information-only measures, by weight. The sort is stable, so equal weights keep the registry order.
+        $entries = array_merge(
+            array_map(fn (array $card): array => ['kind' => 'plan', 'code' => $card['code'], 'card' => $card, 'info' => false], $cards),
+            array_map(fn (array $measure): array => ['kind' => 'measure', 'code' => $measure['code'], 'measure' => $measure, 'info' => (bool) ($measure['info_only'] ?? false)], $measures),
+        );
+        usort($entries, fn (array $a, array $b): int => [$a['info'], -($weights[$a['code']] ?? 0)] <=> [$b['info'], -($weights[$b['code']] ?? 0)]);
+        $infoMeasures = array_values(array_filter($measures, fn (array $measure): bool => (bool) ($measure['info_only'] ?? false)));
+        $infoUntil = collect($infoMeasures)->pluck('info_until')->filter()->min();
 
         $scored = array_values(array_filter($cards, fn (array $card): bool => $card['mode'] === 'scored'));
         $total = isset($row['total']) ? (float) $row['total'] : null;
@@ -61,9 +92,14 @@ class KpiPersonCards
         $formula = null;
 
         if ($total !== null) {
-            $formula = collect($scored)->map(fn (array $card): string => KpiScreens::percent($card['kpi']['weight'] ?? null).' × '
-                .KpiScreens::decimal($card['kpi']['score'] ?? 0))->implode(' + ').' = '.KpiScreens::decimal($total);
+            $parts = collect($entries)->map(fn (array $entry): ?array => $entry['kind'] === 'plan'
+                ? ($entry['card']['mode'] === 'scored' ? [$entry['card']['kpi']['weight'] ?? null, $entry['card']['kpi']['score'] ?? 0] : null)
+                : (($entry['measure']['counts'] ?? false) ? [$entry['measure']['weight'] ?? null, $entry['measure']['score'] ?? 0] : null))->filter();
+            $formula = $parts->map(fn (array $part): string => KpiScreens::percent($part[0]).' × '.KpiScreens::decimal($part[1]))->implode(' + ')
+                .' = '.KpiScreens::decimal($total);
         }
+
+        $scoredCount = count($scored) + collect($measures)->filter(fn (array $measure): bool => (bool) ($measure['counts'] ?? false))->count();
 
         return [
             'kind' => $kind,
@@ -76,6 +112,72 @@ class KpiPersonCards
                 default => 'ok',
             },
             'no_plan' => $noPlan,
+            'entries' => $entries,
+            'measures' => $measures,
+            'control' => $control,
+            'scored_count' => $scoredCount,
+            // K43: every measure of the person is still information only (one notice instead of a badge per card).
+            'all_info' => $measures !== [] && count($infoMeasures) === count($measures),
+            'info_until' => $infoUntil,
+            'weights' => $weights,
         ];
+    }
+
+    /**
+     * The configured (unscaled) weights of the person's score role, by code: the card order and the "vazn N %" line
+     * of an information-only measure.
+     *
+     * @param  list<string>  $roles
+     * @return array<string, int|float>
+     */
+    public static function roleWeights(array $roles): array
+    {
+        $role = collect(config('crm.kpi.score_roles', []))->first(fn (string $role): bool => in_array($role, $roles, true));
+
+        return $role !== null ? (array) config("crm.kpi.weights.{$role}", []) : [];
+    }
+
+    /**
+     * The control figures shown in "Nazorat koʻrsatkichlari" (K37): the calculator's control map without the ones that
+     * repeat a card (paid revenue, order count) or are only the parts of a rate.
+     *
+     * @param  array<string, mixed>  $control
+     * @return array<string, mixed>
+     */
+    public static function controlFigures(array $control): array
+    {
+        return array_diff_key($control, array_flip(['paid_revenue', 'orders', 'amount_won', 'amount_all', 'below_offer_amount', 'amount_rate']));
+    }
+
+    /**
+     * The line under a measure's percentage (design review major): for a share of money the two amounts first, then
+     * the count ("21 700 000 / 155 000 000 soʻm · 3 / 11 ta"); for a count-based measure the count only. Older snapshots
+     * without `basis` fall back to the configured one.
+     *
+     * @param  array<string, mixed>  $measure
+     */
+    public static function basisLine(array $measure): string
+    {
+        $count = (int) ($measure['count'] ?? 0);
+        $counts = trans_choice('kpi_ui.measure.of', $count, ['hits' => (int) ($measure['hits'] ?? 0), 'count' => $count]);
+        $basis = $measure['basis'] ?? config('crm.kpi.measures.'.($measure['code'] ?? '').'.basis', 'count');
+
+        if ($basis !== 'amount') {
+            return $counts;
+        }
+
+        return KpiScreens::whole($measure['numerator'] ?? 0).' / '.KpiScreens::whole($measure['denominator'] ?? 0).' '.__('crm.documents.currency').' · '.$counts;
+    }
+
+    /**
+     * money / pct / count, by the control key's name.
+     */
+    public static function controlFormat(string $key): string
+    {
+        return match (true) {
+            str_ends_with($key, '_rate') => 'pct',
+            str_contains($key, 'revenue') || str_contains($key, 'amount') => 'money',
+            default => 'count',
+        };
     }
 }

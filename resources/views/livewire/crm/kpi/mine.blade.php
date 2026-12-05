@@ -20,7 +20,7 @@
         @if ($layout === 'admin')
             <div class="mb-4 rounded-[11px] border border-blue-200 bg-info-bg px-4 py-3 text-[13px] text-info-fg" role="note" data-admin-info><b>{{ __('kpi_ui.badges.info_only') }}.</b> {{ __('kpi_ui.admin_info') }}</div>
             @include('livewire.crm.kpi.partials.company', ['company' => $company, 'info' => true, 'teamLink' => route('crm.kpi.team', ['month' => $month])])
-            @if ($person['cards'] !== [])
+            @if (($person['entries'] ?? $person['cards']) !== [])
                 @include('livewire.crm.kpi.partials.cards')
             @endif
             <p class="mb-4 text-[12.5px] text-ink-soft"><b>{{ __('kpi_ui.later.label') }}</b> {{ __('kpi_ui.later.admin') }}</p>
@@ -28,7 +28,10 @@
             @include('livewire.crm.kpi.partials.cards')
         @endif
 
-        @if ($ledger !== null)
+        @include('livewire.crm.kpi.partials.list-switch')
+        @if ($items !== null)
+            @include('livewire.crm.kpi.partials.measure-items')
+        @elseif ($ledger !== null)
             @include('livewire.crm.kpi.partials.ledger')
         @endif
     @endif
