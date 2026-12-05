@@ -418,6 +418,9 @@ class KpiMeasuresPart2Test extends TestCase
         $courier = collect(app(KpiScoring::class)->compute('2026-12')['people'])->firstWhere('user_id', $this->courier->id);
         $this->assertNull($courier['total'], 'D2 alone never makes a total in the information months.');
         $this->assertSame(100.0, $courier['kpis']['completed_deliveries']['achievement'], 'D2 fact / plan / achievement still show.');
+        $this->assertNull($courier['kpis']['completed_deliveries']['weight'] ?? null, 'No total, so no weight on the D2 card.');
+        $this->actingAs($this->courier)->get(route('crm.kpi'))->assertOk()->assertDontSee('vazn 100')->assertDontSee('vazn 25')
+            ->assertSee('ta yetkazish', false);
 
         foreach (['on_time_delivery', 'paperwork', 'damage_rate'] as $code) {
             config(["crm.kpi.measures.{$code}.first_month" => '2026-08']);
@@ -425,6 +428,21 @@ class KpiMeasuresPart2Test extends TestCase
 
         $courier = collect(app(KpiScoring::class)->compute('2026-12')['people'])->firstWhere('user_id', $this->courier->id);
         $this->assertNotNull($courier['total']);
+        $this->assertEqualsWithDelta(25.0, $courier['kpis']['completed_deliveries']['weight'], 0.0001, 'With a total, D2 shows its real weight.');
+    }
+
+    public function test_the_ru_delivery_unit_has_three_plural_forms_and_on_time_reads_on_time(): void
+    {
+        app()->setLocale('ru');
+        $this->assertSame('доставка', KpiCode::CompletedDeliveries->unitLabel(1));
+        $this->assertSame('доставки', KpiCode::CompletedDeliveries->unitLabel(2));
+        $this->assertSame('доставок', KpiCode::CompletedDeliveries->unitLabel(5));
+        $this->assertSame('доставка', KpiCode::CompletedDeliveries->unitLabel(21));
+        $this->assertSame('В срок', __('kpi.measure_result.on_time'));
+        app()->setLocale('en');
+        $this->assertSame('delivery', KpiCode::CompletedDeliveries->unitLabel(1));
+        $this->assertSame('deliveries', KpiCode::CompletedDeliveries->unitLabel(3));
+        $this->assertSame('On time', __('kpi.measure_result.on_time'));
     }
 
     public function test_f1_an_item_invoiced_after_its_month_closed_lands_in_the_issue_month_and_the_uninvoiced_are_a_control_figure(): void
@@ -448,6 +466,40 @@ class KpiMeasuresPart2Test extends TestCase
         $this->assertSame(1, $december['control']['not_invoiced'], 'The December delivery has no invoice yet.');
         $this->assertSame(0, collect(app(KpiScoring::class)->report('2026-11')['people'])->firstWhere('user_id', $this->finance->id)['measures']['invoicing_speed']['count'], 'The closed month never changes.');
         $this->assertNotNull($open->id);
+    }
+
+    public function test_f1_an_item_invoiced_next_month_before_the_close_stays_in_its_billable_month(): void
+    {
+        KpiPeriods::setStartMonth('2026-11');
+        $this->at('2026-11-30 16:00');
+        $delivery = $this->deliver($this->acceptedOrder($this->annualClient, [[$this->printer, 1]]), $this->printer, 1);
+        $this->at('2026-12-01 10:00');
+        $this->issuedInvoice($delivery);
+
+        $november = $this->measure(KpiMeasure::InvoicingSpeed, $this->finance, '2026-11');
+        $this->assertSame(1, $november['count'], 'November was still open at issue: the item counts in November.');
+        $this->assertNull($november['items'][0]['late_month']);
+        $this->assertSame('on_time', $november['items'][0]['result'], '2 + 1 = 3 working hours.');
+        $this->assertSame(0, $november['control']['not_invoiced']);
+        $this->assertSame(0, $this->measure(KpiMeasure::InvoicingSpeed, $this->finance)['count'], 'Never in two months.');
+
+        app(KpiMonthClose::class)->close('2026-11', $this->admin);
+        $this->assertSame(1, collect(app(KpiScoring::class)->report('2026-11')['people'])->firstWhere('user_id', $this->finance->id)['measures']['invoicing_speed']['count'], 'The close freezes it in November.');
+        $this->assertSame(0, $this->measure(KpiMeasure::InvoicingSpeed, $this->finance)['count']);
+    }
+
+    public function test_f1_an_item_invoiced_in_the_same_month_counts_once_in_that_month(): void
+    {
+        $this->at('2026-12-07 10:00');
+        $delivery = $this->deliver($this->acceptedOrder($this->annualClient, [[$this->printer, 1]]), $this->printer, 1);
+        $this->at('2026-12-07 11:00');
+        $this->issuedInvoice($delivery);
+
+        $december = $this->measure(KpiMeasure::InvoicingSpeed, $this->finance);
+        $this->assertSame(1, $december['count']);
+        $this->assertNull($december['items'][0]['late_month']);
+        $this->assertSame(0, $december['control']['not_invoiced']);
+        $this->assertSame(0, $this->measure(KpiMeasure::InvoicingSpeed, $this->finance, '2027-01')['count']);
     }
 
     public function test_the_courier_layout_has_a_kpi_link_and_the_page_opens(): void

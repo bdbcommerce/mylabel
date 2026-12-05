@@ -123,7 +123,7 @@ return [
     ],
     'measure_result' => [
         'overdue' => 'Просрочено',
-        'on_time' => 'Срок не наступил',
+        'on_time' => 'В срок',
         'accepted' => 'Принято',
         'rejected' => 'Отклонено',
         'expired' => 'Истекло',

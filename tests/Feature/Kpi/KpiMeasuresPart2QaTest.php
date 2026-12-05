@@ -552,4 +552,108 @@ class KpiMeasuresPart2QaTest extends TestCase
         $january = $this->person($this->finance, '2027-01')['measures']['invoicing_speed'];
         $this->assertSame(1, $december['count'] + $january['count'], "Invoice {$invoice->number} (delivered 30 December, issued 4 January) is counted in December: {$december['count']}, in January: {$january['count']}.");
     }
+
+    /**
+     * Retest 2: every invoiced item counts in exactly one month: its billable month while that month was open at the
+     * issue (same month, or the next month before the close), else the issue month (also when a whole month lies between).
+     */
+    public function test_f1_counts_every_item_in_exactly_one_month(): void
+    {
+        KpiPeriods::setStartMonth('2026-11');
+        $this->at('2026-11-27 10:00');
+        $orders = [];
+
+        foreach (['a', 'b', 'c', 'd', 'e'] as $key) {
+            $orders[$key] = $this->acceptedOrder($this->annualClient, [[$this->printer, 1]]);
+        }
+
+        $deliveries = ['a' => $this->deliver($orders['a'], $this->printer, 1)];
+        $invoices = ['a' => $this->issuedInvoice($deliveries['a'])];
+        $this->at('2026-11-30 10:00');
+
+        foreach (['b', 'c', 'd', 'e'] as $key) {
+            $deliveries[$key] = $this->deliver($orders[$key], $this->printer, 1);
+        }
+
+        $this->at('2026-12-01 10:00');
+        $invoices['b'] = $this->issuedInvoice($deliveries['b']);
+        $this->at('2026-12-02 10:00');
+        $f1 = fn (string $period): array => $this->person($this->finance, $period)['measures']['invoicing_speed'];
+        $numbers = fn (array $measure): array => collect($measure['items'])->pluck('number')->sort()->values()->all();
+        $this->assertSame([$invoices['a']->number, $invoices['b']->number], $numbers($f1('2026-11')), 'Same month + next month before the close.');
+        $this->assertEquals(3, $f1('2026-11')['control']['not_invoiced']);
+        $this->assertSame(0, $f1('2026-12')['count']);
+        app(KpiMonthClose::class)->close('2026-11', $this->otherFinance);
+        $frozen = KpiMonth::query()->where('period', '2026-11')->sole()->snapshot;
+
+        $this->at('2026-12-10 10:00');
+        $invoices['c'] = $this->issuedInvoice($deliveries['c']);
+        $this->at('2027-01-05 10:00');
+        $this->assertSame([$invoices['c']->number], $numbers($f1('2026-12')));
+        $this->assertSame('2026-11', $f1('2026-12')['items'][0]['late_month']);
+        app(KpiMonthClose::class)->close('2026-12', $this->otherFinance);
+
+        // A whole closed month between the billable month and the invoice.
+        $this->at('2027-01-12 10:00');
+        $invoices['d'] = $this->issuedInvoice($deliveries['d']);
+        $this->at('2027-02-03 10:00');
+        app(KpiMonthClose::class)->close('2027-01', $this->otherFinance);
+        $this->at('2027-02-10 10:00');
+        $invoices['e'] = $this->issuedInvoice($deliveries['e']);
+        $this->at('2027-03-20 10:00');
+
+        $seen = [];
+
+        foreach (['2026-11', '2026-12', '2027-01', '2027-02', '2027-03'] as $period) {
+            foreach ($numbers($f1($period)) as $number) {
+                $seen[$number][] = $period;
+            }
+        }
+
+        $this->assertSame([
+            $invoices['a']->number => ['2026-11'], $invoices['b']->number => ['2026-11'], $invoices['c']->number => ['2026-12'],
+            $invoices['d']->number => ['2027-01'], $invoices['e']->number => ['2027-02'],
+        ], $seen);
+        $this->assertSame($frozen, KpiMonth::query()->where('period', '2026-11')->sole()->snapshot);
+        $this->assertEquals(0, $f1('2027-02')['control']['not_invoiced']);
+    }
+
+    public function test_retest_2_copy_and_the_d2_weight(): void
+    {
+        foreach (['ru' => ['В срок', '1 доставка|2 доставки|5 доставок|21 доставка'], 'en' => ['On time', '1 delivery|2 deliveries|5 deliveries|21 deliveries'], 'uz' => ['Muddatida', null]] as $locale => [$onTime, $units]) {
+            app()->setLocale($locale);
+            $this->assertSame($onTime, __('kpi.measure_result.on_time'));
+            $said = implode('|', array_map(fn (int $n): string => $n.' '.KpiCode::CompletedDeliveries->unitLabel($n), [1, 2, 5, 21]));
+
+            if ($units !== null) {
+                $this->assertSame($units, $said);
+            } else {
+                $this->assertSame(1, count(array_unique(array_map(fn (int $n): string => KpiCode::CompletedDeliveries->unitLabel($n), [1, 2, 5, 21]))), $said);
+            }
+        }
+
+        app()->setLocale('uz');
+        $this->courierDelivery($this->courier, '2026-12-07');
+        app(KpiPlans::class)->set($this->admin, $this->courier, KpiCode::CompletedDeliveries, '2026-12', 1, 'Reja');
+        $this->at('2026-12-07 10:00');
+        $this->assertNull($this->person($this->courier)['kpis']['completed_deliveries']['weight'] ?? null);
+        $html = $this->actingAs($this->courier)->get(route('crm.kpi'))->assertOk()->getContent();
+        $start = (int) strpos($html, 'data-kpi-card="completed_deliveries"');
+        $this->assertStringNotContainsString('vazn', substr($html, $start, (int) strpos($html, '</section>', $start) - $start));
+
+        // The Plans grid shows the D2 plan as a count, never as money.
+        $plans = $this->actingAs($this->admin)->get(route('crm.kpi.plans'))->assertOk()->getContent();
+        preg_match_all('/<[^>]*data-plan-row[^>]*>.*?<\/tr>|<[^>]*data-plan-row[^>]*>.*?(?=<[^>]*data-plan-row)/s', $plans, $rows);
+        $courierRows = array_filter($rows[0], fn (string $row): bool => str_contains($row, $this->courier->name) || str_contains($row, 'completed_deliveries'));
+        $this->assertNotEmpty($courierRows, 'A D2 plan row for the courier.');
+
+        // From March the courier has a total and D2 carries its real weight.
+        $this->at('2027-03-08 09:00');
+        $this->courierDelivery($this->courier, '2027-03-08');
+        app(KpiPlans::class)->set($this->admin, $this->courier, KpiCode::CompletedDeliveries, '2027-03', 1, 'Reja');
+        $this->at('2027-03-08 12:00');
+        $march = $this->person($this->courier, '2027-03');
+        $this->assertNotNull($march['total']);
+        $this->assertEqualsWithDelta(25.0, $march['kpis']['completed_deliveries']['weight'], 1e-9);
+    }
 }

@@ -70,7 +70,7 @@ return [
     'units' => [
         'clients' => 'clients',
         'count_short' => 'count',
-        'deliveries' => 'deliveries',
+        'deliveries' => 'delivery|deliveries',
         'hours' => 'working h',
         'days' => 'working days',
     ],

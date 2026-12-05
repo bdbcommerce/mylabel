@@ -47,11 +47,12 @@ enum KpiCode: string
     /**
      * The unit word after a fact ("ta mijoz", "ta yetkazish", "soʻm").
      */
-    public function unitLabel(): string
+    public function unitLabel(int|float $count = 0): string
     {
         return match ($this) {
             self::NewPayingClients => __('kpi_ui.units.clients'),
-            self::CompletedDeliveries => __('kpi_ui.units.deliveries'),
+            // ru 3 plural forms (QA retest): "1 доставка, 2 доставки, 5 доставок".
+            self::CompletedDeliveries => trans_choice('kpi_ui.units.deliveries', (int) $count),
             default => __('crm.documents.currency'),
         };
     }

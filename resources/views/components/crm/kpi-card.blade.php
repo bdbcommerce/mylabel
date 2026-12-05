@@ -34,7 +34,7 @@
     </div>
 
     <div class="text-[26px] leading-none font-extrabold tabular-nums" data-kpi-fact>
-        {{ $fmt::whole($fact) }} <small class="text-[13px] font-semibold text-ink-soft">{{ $kpiCode?->unitLabel() ?? __('crm.documents.currency') }}</small>
+        {{ $fmt::whole($fact) }} <small class="text-[13px] font-semibold text-ink-soft">{{ $kpiCode?->unitLabel($fact) ?? __('crm.documents.currency') }}</small>
     </div>
 
     @if ($mode !== 'fact' && $plan !== null)

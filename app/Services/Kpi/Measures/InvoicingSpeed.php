@@ -22,9 +22,10 @@ use Illuminate\Support\Collection;
  * F1 — invoicing speed (addendum §4): items that became billable — a completed delivery with accepted qty
  * (delivered_at), a paid ticket with a billable total (completed_at), a service-only order (its → delivered row) — and
  * were invoiced; credited to client_invoices.issued_by; a hit = issued within crm.kpi.measures.invoicing_speed.sla_hours
- * working hours. An item counts in the month it became billable; one invoiced only after that month was closed counts
- * in the invoice's issue month instead (QA item 8: nothing lands in a closed month, nothing is lost). Items billable
- * this month and not invoiced by the month end (or now) have nobody to credit: their count is a team control figure
+ * working hours. An item counts in the month it became billable whenever that month was still open at the invoice's
+ * issue (whatever the issue date); one invoiced only after that month was closed counts in the invoice's issue month
+ * (exactly one month: nothing lands in a closed month, nothing is lost). Items billable this month and not invoiced
+ * yet have nobody to credit: their count is a team control figure
  * (not_invoiced) on every finance user's row. A goods order's remaining services have no single "became billable"
  * moment in the data and are not part of it (said on screen).
  */
@@ -38,7 +39,6 @@ class InvoicingSpeed extends BaseMeasure
     public function compute(string $period): array
     {
         [$from, $to] = self::bounds($period);
-        $asOf = self::asOf($period);
         $inMonth = fn (Builder $query, string $column) => $query->where($column, '>=', $from)->where($column, '<', $to);
 
         $current = $this->sources($inMonth);
@@ -65,8 +65,14 @@ class InvoicingSpeed extends BaseMeasure
         $sla = $this->slaHours();
         $result = [];
 
+        // QA retest: an item belongs to the month it became billable whenever that month was still open at the invoice's
+        // issue (whatever the issue date); only an invoice issued after that month was closed moves it to the issue month.
+        $thisClosed = $closedAt->get(KpiPeriods::of($from));
+        $thisClosed = $thisClosed !== null ? CarbonImmutable::parse($thisClosed, config('app.timezone')) : null;
+        $current = array_values(array_filter($current, fn (array $source): bool => $source[2] === null || $thisClosed === null || ! $source[2]->issued_at->gt($thisClosed)));
+
         foreach ([...$current, ...$late] as [$record, $start, $invoice, $kind]) {
-            if ($invoice === null || $invoice->issued_by === null || $invoice->issued_at->gt($asOf)) {
+            if ($invoice === null || $invoice->issued_by === null) {
                 continue;
             }
 
@@ -84,8 +90,8 @@ class InvoicingSpeed extends BaseMeasure
             ], $hit, value: $hours);
         }
 
-        // Billable this month and not invoiced by the month end (or now): nobody to credit, a team control figure.
-        $notInvoiced = collect($current)->filter(fn (array $source): bool => $source[2] === null || $source[2]->issued_at->gt($asOf))->count();
+        // Billable this month and not invoiced yet: nobody to credit, a team control figure.
+        $notInvoiced = collect($current)->filter(fn (array $source): bool => $source[2] === null)->count();
 
         foreach ($this->team(self::blank()) as $userId => $blank) {
             $result[$userId] ??= $blank;

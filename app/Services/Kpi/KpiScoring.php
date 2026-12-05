@@ -198,6 +198,8 @@ class KpiScoring
             if (in_array($scoreRole, ['operator', 'finance', 'delivery'], true)
                 && collect($measures)->contains(fn (array $measure): bool => (bool) $measure['info_only'])) {
                 $total = null;
+                // QA retest: no total, so no weight on D2's card either.
+                $weights = [];
             }
 
             foreach ($measures as $code => $measure) {

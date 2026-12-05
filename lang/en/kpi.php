@@ -123,7 +123,7 @@ return [
     ],
     'measure_result' => [
         'overdue' => 'Overdue',
-        'on_time' => 'Not due yet',
+        'on_time' => 'On time',
         'accepted' => 'Accepted',
         'rejected' => 'Rejected',
         'expired' => 'Expired',

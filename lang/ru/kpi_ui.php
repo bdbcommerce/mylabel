@@ -71,7 +71,7 @@ return [
     'units' => [
         'clients' => 'клиентов',
         'count_short' => 'шт.',
-        'deliveries' => 'доставок',
+        'deliveries' => 'доставка|доставки|доставок',
         'hours' => 'раб. ч',
         'days' => 'раб. дн.',
     ],
