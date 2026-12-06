@@ -42,6 +42,9 @@
                     <button type="button" wire:click="setFilter('{{ $chip }}')" wire:key="chip-{{ $chip }}" class="{{ $chipClass($filter === $chip) }}" aria-pressed="{{ $filter === $chip ? 'true' : 'false' }}" data-chip="{{ $chip }}">{{ $chipLabel($chip) }}</button>
                 @endforeach
             </div>
+            <div class="flex flex-wrap gap-2">
+                @include('livewire.crm.partials.sync-chips', ['for' => \App\Models\ServiceTicket::class])
+            </div>
         </div>
 
         <div wire:loading.class="opacity-60 pointer-events-none" wire:target="search,setFilter" wire:loading.attr="aria-busy">
@@ -76,6 +79,7 @@
                                 </div>
                             </div>
                         </button>
+                    <div class="px-3 pb-2" data-sync-card-line><x-crm.sync-status :document="$ticket" /></div>
                     </li>
                 @endforeach
             </ul>
@@ -86,7 +90,7 @@
                     <thead>
                         <tr>
                             @foreach (['number', 'type', 'client', 'unit', 'technician', 'status', 'total'] as $column)
-                                <th @class(['border-b border-line px-3 py-2.5 text-left text-xs font-semibold tracking-wide text-ink-soft uppercase', 'text-right' => $column === 'total']) wire:key="col-{{ $column }}">{{ __("service_ui.list.columns.{$column}") }}</th>
+                                <th @class(['border-b border-line px-3 py-2.5 text-left text-xs font-semibold tracking-wide text-ink-soft uppercase', 'text-right' => $column === 'total']) wire:key="col-{{ $column }}">{{ __("service_ui.list.columns.{$column}") }}@if ($column === 'status')<x-crm.sync-hint :for="\App\Models\ServiceTicket::class" />@endif</th>
                             @endforeach
                         </tr>
                     </thead>
@@ -100,7 +104,7 @@
                                     <span class="block text-xs text-ink-soft">{{ $ticket->isOnSite() ? $ticket->site_address_text : $ticket->contact?->name }}</span></td>
                                 <td class="px-3 py-3 break-words">{{ $unitText($ticket) }}@if ($ticket->equipment)<span class="block font-mono text-xs text-ink-soft">{{ $ticket->equipment->serial_number }}</span>@endif</td>
                                 <td class="px-3 py-3">{!! $ticket->technician ? e($ticket->technician->name) : '<span class="text-warn-fg">'.e(__('service_ui.list.unassigned')).'</span>' !!}</td>
-                                <td class="px-3 py-3"><div class="flex flex-wrap gap-1">@include('livewire.crm.service.tickets.partials.badges', ['ticket' => $ticket, 'overdue' => in_array($ticket->company_id, $this->overdueCompanies, true)])</div></td>
+                                <td class="px-3 py-3"><div class="flex flex-wrap gap-1">@include('livewire.crm.service.tickets.partials.badges', ['ticket' => $ticket, 'overdue' => in_array($ticket->company_id, $this->overdueCompanies, true)])</div><div class="mt-1" data-sync-cell><x-crm.sync-status :document="$ticket" compact /></div></td>
                                 <td class="px-3 py-3 text-right font-semibold">@if ($ticket->isPaid() && (float) $ticket->total > 0)<x-crm.money :amount="$ticket->total" :currency="false" />@elseif ($ticket->isPaid())<span class="font-normal text-ink-soft">—</span>@else<span class="font-normal text-ink-soft">{{ $ticket->billing->label() }}</span>@endif</td>
                             </tr>
                         @endforeach
@@ -131,7 +135,7 @@
                 <div class="sticky top-0 z-10 flex items-start gap-2 border-b border-line bg-white px-4 py-3 sm:px-4.5">
                     <div class="min-w-0 flex-1">
                         <h2 id="quick-view-title" x-ref="heading" tabindex="-1" class="font-mono text-lg leading-tight font-bold outline-none">{{ $ticket->number }}</h2>
-                        <div class="mt-1.5 flex flex-wrap items-center gap-1.5">@include('livewire.crm.service.tickets.partials.badges', ['ticket' => $ticket])</div>
+                        <div class="mt-1.5 flex flex-wrap items-center gap-1.5">@include('livewire.crm.service.tickets.partials.badges', ['ticket' => $ticket])<x-crm.sync-status :document="$ticket" /></div>
                         <a href="{{ route('crm.service-tickets.show', $ticket) }}" class="mt-1.5 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-primary hover:underline sm:min-h-0" data-action="open-full-page">{{ __('crm.offer_ui.open_full_page') }} <x-crm.icon name="chevron-right" :size="13" /></a>
                     </div>
                     <button type="button" x-on:click="close()" class="-mr-1 flex min-h-11 flex-none cursor-pointer items-center gap-1 rounded-lg px-2 text-sm font-semibold text-ink-soft hover:bg-muted-bg sm:size-9 sm:justify-center sm:px-0" aria-label="{{ __('crm.offer_ui.close_quick_view') }}">

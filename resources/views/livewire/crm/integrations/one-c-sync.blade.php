@@ -18,6 +18,8 @@
         <div class="mb-4 rounded-[11px] border border-green-200 bg-ok-bg px-4 py-3 text-sm text-ok-fg" role="status">{{ $notice }}</div>
     @endif
 
+    @include('livewire.crm.integrations.partials.health-strip')
+
     <div class="@container overflow-hidden rounded-[14px] border border-line bg-white">
         <ul class="divide-y divide-line">
             @foreach ($types as $type)
@@ -34,6 +36,7 @@
                     </div>
 
                     <div class="min-w-0 flex-1 text-[13px]">
+                        @include('livewire.crm.integrations.partials.type-health', ['row' => $healthByType[$type->value]])
                         @if ($type === \App\Enums\OneCSyncType::Offers)
                             @php($counts = $this->offerCounts)
                             <div class="mb-1 flex flex-wrap items-center gap-1.5" data-offer-sync-counts>
@@ -84,14 +87,14 @@
                                     <div class="text-ink-soft tabular-nums" data-sync-product-counts>{{ __('crm.sync.products.counts', ['archived' => $extra['archived'] ?? 0, 'restored' => $extra['restored'] ?? 0, 'skipped_flag' => $extra['skipped_flag'] ?? 0]) }}</div>
                                 @endif
                                 @foreach ((array) ($run->response['warnings'] ?? []) as $warning)
-                                    <p class="mt-1 break-words text-warn-fg" data-sync-warning>{{ $warning }}</p>
+                                    <p class="mt-1 break-words text-warn-fg" data-sync-warning>{{ \App\Services\OneC\SyncResult::render($warning) }}</p>
                                 @endforeach
                             @endunless
                             @if ($type === \App\Enums\OneCSyncType::CompanyCreate && $lastCompany)
                                 <div class="mt-1 text-ink-soft">{{ __('crm.sync.last_company', ['company' => $lastCompany->displayName()]) }}</div>
                             @endif
                             @if ($run->error)
-                                <p class="mt-1 line-clamp-2 break-words {{ $run->status === \App\Enums\IntegrationLogStatus::Failed ? 'text-bad-fg' : 'text-warn-fg' }}" title="{{ $run->error }}">{{ $run->error }}</p>
+                                <p class="mt-1 line-clamp-2 break-words {{ $run->status === \App\Enums\IntegrationLogStatus::Failed ? 'text-bad-fg' : 'text-warn-fg' }}" title="{{ \App\Services\OneC\ExchangeHealth::scrub($run->error) }}">{{ \App\Services\OneC\ExchangeHealth::scrub($run->error) }}</p>
                             @endif
                         @endif
                     </div>

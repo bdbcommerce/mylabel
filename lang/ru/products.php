@@ -143,6 +143,7 @@ return [
         'short_name' => 'Краткое наименование',
         'main_supplier' => 'Основной поставщик (1С)',
         'supplier_unmatched' => 'Код 1С пока не сопоставлен',
+        'supplier_archived' => 'Компания в архиве',
     ],
     'form' => [
         'catalog' => 'Каталог',

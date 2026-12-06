@@ -30,19 +30,20 @@
             </div>
 
             {{-- Phones: one dropdown instead of a wrapping row of chips. --}}
-            <select wire:model.live="status" aria-label="{{ __('crm.columns.status') }}"
+            <select x-data x-on:change="const v = $event.target.value; v.startsWith('sync:') ? ($wire.set('status', ''), $wire.set('sync', v.slice(5))) : ($wire.set('sync', ''), $wire.set('status', v))" aria-label="{{ __('crm.columns.status') }}"
                     class="min-h-11 w-full cursor-pointer rounded-[9px] border border-line bg-white px-3 text-base text-ink outline-none focus:border-primary sm:hidden">
-                <option value="">{{ __('orders.list.all') }}</option>
+                <option value="" @selected($sync === '' && $status === '')>{{ __('orders.list.all') }}</option>
                 @foreach ($statuses as $statusOption)
-                    <option value="{{ $statusOption->value }}" wire:key="status-option-{{ $statusOption->value }}">{{ $statusOption->label() }}</option>
+                    <option value="{{ $statusOption->value }}" @selected($sync === '' && $status === $statusOption->value) wire:key="status-option-{{ $statusOption->value }}">{{ $statusOption->label() }}</option>
                 @endforeach
-                <option value="{{ $partlyFilter }}">{{ __('deliveries.ui.order.chip') }}</option>
-                <option value="{{ $backorderFilter }}">{{ __('orders.list.backorder') }}</option>
-                <option value="{{ $problemFilter }}">{{ __('orders.list.one_c_problem') }}</option>
-                <option value="{{ $eRejectedFilter }}">{{ __('e_documents.filter.rejected') }}</option>
+                <option value="{{ $partlyFilter }}" @selected($sync === '' && $status === $partlyFilter)>{{ __('deliveries.ui.order.chip') }}</option>
+                <option value="{{ $backorderFilter }}" @selected($sync === '' && $status === $backorderFilter)>{{ __('orders.list.backorder') }}</option>
+                <option value="{{ $problemFilter }}" @selected($sync === '' && $status === $problemFilter)>{{ __('orders.list.one_c_problem') }}</option>
+                <option value="{{ $eRejectedFilter }}" @selected($sync === '' && $status === $eRejectedFilter)>{{ __('e_documents.filter.rejected') }}</option>
                 @foreach ($creditChips as $value => $label)
-                    <option value="{{ $value }}">{{ $label }}</option>
+                    <option value="{{ $value }}" @selected($sync === '' && $status === $value)>{{ $label }}</option>
                 @endforeach
+                @include('livewire.crm.partials.sync-options', ['for' => \App\Models\Order::class, 'only' => ['waiting']])
             </select>
 
             <div class="hidden sm:contents">
@@ -59,6 +60,7 @@
                 @foreach ($creditChips as $value => $label)
                     <button type="button" wire:click="filterByStatus('{{ $value }}')" wire:key="status-chip-{{ $value }}" class="{{ $chipClass($status === $value, true) }}" aria-pressed="{{ $status === $value ? 'true' : 'false' }}" data-chip="{{ $value }}">{{ $label }}</button>
                 @endforeach
+                @include('livewire.crm.partials.sync-chips', ['for' => \App\Models\Order::class, 'only' => ['waiting']])
             </div>
 
             @include('livewire.crm.clients.partials.company-filter-chip')
@@ -101,7 +103,7 @@
                                 </div>
                                 <div class="mt-0.5 truncate text-sm text-ink">{{ $order->company?->displayName() }}</div>
                                 <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                                    @include('livewire.crm.orders.partials.status-badges', ['order' => $order])
+                                    @include('livewire.crm.orders.partials.status-badges', ['order' => $order, 'syncBadge' => 'none'])
                                     @if ($order->salesContract)
                                         <span class="font-mono text-xs text-ink-soft" title="{{ $order->salesContract->typeLabel() }}">{{ __('orders.contract.short', ['number' => $order->salesContract->number]) }}</span>
                                     @endif
@@ -110,6 +112,7 @@
                             </div>
                             <x-crm.icon name="chevron-right" :size="18" class="text-ink-soft" />
                         </a>
+                    <div class="px-3 pb-2" data-sync-card-line><x-crm.sync-status :document="$order" /></div>
                     </li>
                 @endforeach
             </ul>
@@ -121,7 +124,7 @@
                             @foreach (array_filter(['document' => 'left', 'client' => 'left', 'status' => 'left', 'contract' => 'left', 'created' => 'left', 'manager' => $showManager ? 'left' : null, 'total' => 'right']) as $column => $align)
                                 <th @class(['border-b border-line px-4.5 py-2.5 text-xs font-semibold tracking-wide whitespace-nowrap text-ink-soft uppercase', 'text-left' => $align === 'left', 'text-right' => $align === 'right']) wire:key="col-{{ $column }}">
                                     {{ __("orders.columns.{$column}") }}
-                                </th>
+                                @if ($column === 'status')<x-crm.sync-hint :for="\App\Models\Order::class" />@endif</th>
                             @endforeach
                         </tr>
                     </thead>
@@ -133,7 +136,7 @@
                                     <a href="{{ route('crm.orders', array_filter(['q' => $search, 'status' => $status, 'contract' => $contract, 'order' => $order->id])) }}" x-on:click.prevent="$wire.openOrder(@js($order->id))" data-order-link="{{ $order->id }}" class="text-primary hover:underline">{{ $order->number }}</a>
                                 </td>
                                 <td class="max-w-64 truncate px-4.5 py-3">{{ $order->company?->displayName() }}</td>
-                                <td class="px-4.5 py-3 whitespace-nowrap"><div class="flex flex-wrap items-center gap-1">@include('livewire.crm.orders.partials.status-badges', ['order' => $order])</div></td>
+                                <td class="px-4.5 py-3 whitespace-nowrap"><div class="flex flex-wrap items-center gap-1">@include('livewire.crm.orders.partials.status-badges', ['order' => $order, 'syncBadge' => 'none'])</div><div class="mt-1" data-sync-cell><x-crm.sync-status :document="$order" compact /></div></td>
                                 <td class="px-4.5 py-3 font-mono whitespace-nowrap" title="{{ $order->salesContract?->typeLabel() }}">{{ $order->salesContract?->number ?? '—' }}</td>
                                 <td class="px-4.5 py-3 whitespace-nowrap text-ink-soft">{{ $order->created_at?->translatedFormat('j M Y') }}</td>
                                 @if ($showManager)
@@ -184,7 +187,7 @@
                             <span class="sr-only">{{ __('orders.quick_view_label') }} </span>{{ $order->number }}
                         </h2>
                         <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                            @include('livewire.crm.orders.partials.status-badges', ['order' => $order])
+                            @include('livewire.crm.orders.partials.status-badges', ['order' => $order, 'syncBadge' => 'status'])
                             <x-crm.money :amount="$order->total" class="ml-auto text-sm font-bold" />
                         </div>
                         <a href="{{ route('crm.orders.show', $order) }}" class="mt-1.5 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-primary hover:underline sm:min-h-0" data-action="open-full-page">

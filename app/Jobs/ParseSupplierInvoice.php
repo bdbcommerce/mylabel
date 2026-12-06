@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\SupplierInvoiceParseState;
+use App\Jobs\Concerns\RunsOnLongQueue;
 use App\Models\SupplierInvoice;
 use App\Services\Documents\SupplierInvoiceWorkflow;
 use App\Services\Documents\TransitionNotAllowed;
@@ -30,7 +31,7 @@ use Throwable;
  */
 class ParseSupplierInvoice implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
-    use Queueable;
+    use Queueable, RunsOnLongQueue;
 
     public int $tries = 4;
 
@@ -43,7 +44,10 @@ class ParseSupplierInvoice implements ShouldBeUniqueUntilProcessing, ShouldQueue
      */
     public array $backoff = [30, 120, 600];
 
-    public function __construct(public string $invoiceId, public ?string $purchaseOrderHint = null, public bool $reply = true) {}
+    public function __construct(public string $invoiceId, public ?string $purchaseOrderHint = null, public bool $reply = true)
+    {
+        $this->onLongQueue();
+    }
 
     public function uniqueId(): string
     {

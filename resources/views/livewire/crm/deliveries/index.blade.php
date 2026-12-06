@@ -22,16 +22,17 @@
                 <p id="deliveries-search-hint" @class(['mt-1 text-[12px] text-ink-soft', 'sr-only' => ! $searchTooShort]) data-min-chars>{{ __('crm.offer_editor.min_chars') }}</p>
             </div>
 
-            <select x-data x-on:change="const [kind, value] = $event.target.value.split(':'); kind === 'f' ? $wire.toggleFilter(value) : ($wire.set('filter', ''), $wire.filterByStatus(value))"
+            <select x-data x-on:change="const [kind, value] = $event.target.value.split(':'); kind === 'y' ? ($wire.set('filter', ''), $wire.set('status', ''), $wire.set('sync', value)) : ($wire.set('sync', ''), kind === 'f' ? $wire.toggleFilter(value) : ($wire.set('filter', ''), $wire.filterByStatus(value)))"
                     aria-label="{{ __('crm.columns.status') }}"
                     class="min-h-11 w-full cursor-pointer rounded-[9px] border border-line bg-white px-3 text-base text-ink outline-none focus:border-primary sm:hidden">
-                <option value="s:" @selected($status === '' && $filter === '')>{{ __('orders.list.all') }}</option>
+                <option value="s:" @selected($status === '' && $filter === '' && $sync === '')>{{ __('orders.list.all') }}</option>
                 @foreach ($statuses as $statusOption)
                     <option value="s:{{ $statusOption->value }}" @selected($status === $statusOption->value && $filter === '') wire:key="status-option-{{ $statusOption->value }}">{{ $statusOption->label() }}</option>
                 @endforeach
                 @foreach (\App\Livewire\Crm\Deliveries\Index::FILTERS as $filterOption)
                     <option value="f:{{ $filterOption }}" @selected($filter === $filterOption) wire:key="filter-option-{{ $filterOption }}">{{ __("deliveries.ui.filters.{$filterOption}") }}</option>
                 @endforeach
+                @include('livewire.crm.partials.sync-options', ['for' => \App\Models\Delivery::class, 'only' => ['waiting'], 'prefix' => 'y:'])
             </select>
 
             <div class="hidden sm:contents">
@@ -46,6 +47,7 @@
                         {{ __("deliveries.ui.filters.{$filterOption}") }} · {{ $this->filterCounts[$filterOption] }}
                     </button>
                 @endforeach
+                @include('livewire.crm.partials.sync-chips', ['for' => \App\Models\Delivery::class, 'only' => ['waiting']])
             </div>
         </div>
 
@@ -81,13 +83,14 @@
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <span class="font-mono text-[15px] font-semibold text-primary">{{ $delivery->number }}</span>
-                                    <span class="flex flex-wrap gap-1">@include('livewire.crm.deliveries.partials.badges', ['delivery' => $delivery])</span>
+                                    <span class="flex flex-wrap gap-1">@include('livewire.crm.deliveries.partials.badges', ['delivery' => $delivery, 'syncBadge' => 'none'])</span>
                                 </div>
                                 <div class="mt-0.5 truncate text-sm text-ink">{{ $delivery->company?->displayName() }}</div>
                                 <div class="mt-1 text-xs text-ink-soft">
                                     {{ $delivery->method->label() }} · {{ $courierCell($delivery) }} ·
                                     <span @class(['font-semibold text-bad-fg' => $isLate($delivery)])>{{ $delivery->planned_at?->translatedFormat('j M') ?? '—' }}@if ($isLate($delivery)) · {{ __('deliveries.ui.late') }}@endif</span>
                                 </div>
+                                <div class="mt-1" data-sync-card-line><x-crm.sync-status :document="$delivery" /></div>
                             </div>
                             <x-crm.icon name="chevron-right" :size="18" class="text-ink-soft" />
                         </a>
@@ -103,8 +106,8 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            @foreach (['number', 'client', 'method', 'courier', 'planned', 'status', 'one_c'] as $column)
-                                <th class="border-b border-line px-3 py-2.5 text-left text-xs font-semibold tracking-wide text-ink-soft uppercase" wire:key="col-{{ $column }}">{{ __("deliveries.ui.columns.{$column}") }}</th>
+                            @foreach (['number', 'client', 'method', 'courier', 'planned', 'status'] as $column)
+                                <th class="border-b border-line px-3 py-2.5 text-left text-xs font-semibold tracking-wide text-ink-soft uppercase" wire:key="col-{{ $column }}">{{ __("deliveries.ui.columns.{$column}") }}@if ($column === 'status')<x-crm.sync-hint :for="\App\Models\Delivery::class" />@endif</th>
                             @endforeach
                         </tr>
                     </thead>
@@ -120,14 +123,7 @@
                                 <td class="px-3 py-3 break-words">{{ $delivery->method->label() }}@if ($delivery->tracking_no)<span class="block text-xs text-ink-soft">{{ collect([$delivery->carrier_name, $delivery->tracking_no])->filter()->implode(' · ') }}</span>@endif</td>
                                 <td class="px-3 py-3 break-words text-ink-soft">{{ $courierCell($delivery) }}</td>
                                 <td @class(['px-3 py-3', 'font-semibold text-bad-fg' => $isLate($delivery)])>{{ $delivery->planned_at?->translatedFormat('j M') ?? '—' }}@if ($isLate($delivery))<span class="block text-xs">{{ __('deliveries.ui.late') }}</span>@endif</td>
-                                <td class="px-3 py-3"><div class="flex flex-wrap gap-1 [&>*]:max-w-full [&>*]:rounded-[9px] [&>*]:[overflow-wrap:anywhere]"><x-crm.badge :tone="$delivery->status->tone()">{{ $delivery->status->label() }}</x-crm.badge>@if ($delivery->status === \App\Enums\DeliveryStatus::Pending && $delivery->courierLacksAccess())<x-crm.badge tone="warn">{{ __('deliveries.ui.courier_no_access') }}</x-crm.badge>@endif</div></td>
-                                <td class="px-3 py-3">
-                                    @if ($delivery->isCompleted() && $delivery->sync_state !== null)
-                                        <x-crm.sync-badge :state="$delivery->sync_state" :awaiting-order="$delivery->awaitsOrderInOneC()" class="max-w-full rounded-[9px] text-left [overflow-wrap:anywhere]" lang="{{ app()->getLocale() }}" />
-                                    @else
-                                        <span class="text-ink-soft">—</span>
-                                    @endif
-                                </td>
+                                <td class="px-3 py-3"><div class="flex flex-wrap gap-1 [&>*]:max-w-full [&>*]:rounded-[9px] [&>*]:[overflow-wrap:anywhere]"><x-crm.badge :tone="$delivery->status->tone()">{{ $delivery->status->label() }}</x-crm.badge>@if ($delivery->status === \App\Enums\DeliveryStatus::Pending && $delivery->courierLacksAccess())<x-crm.badge tone="warn">{{ __('deliveries.ui.courier_no_access') }}</x-crm.badge>@endif</div><div class="mt-1" data-sync-cell><x-crm.sync-status :document="$delivery" compact /></div></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -169,7 +165,7 @@
                         <h2 id="quick-view-title" x-ref="heading" tabindex="-1" class="font-mono text-lg leading-tight font-bold outline-none">
                             <span class="sr-only">{{ __('deliveries.ui.quick_view_label') }} </span>{{ $delivery->number }}
                         </h2>
-                        <div class="mt-1.5 flex flex-wrap items-center gap-1.5">@include('livewire.crm.deliveries.partials.badges', ['delivery' => $delivery])</div>
+                        <div class="mt-1.5 flex flex-wrap items-center gap-1.5">@include('livewire.crm.deliveries.partials.badges', ['delivery' => $delivery, 'syncBadge' => 'status'])</div>
                         <a href="{{ route('crm.deliveries.show', $delivery) }}" class="mt-1.5 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-primary hover:underline sm:min-h-0" data-action="open-full-page">
                             {{ __('crm.offer_ui.open_full_page') }} <x-crm.icon name="chevron-right" :size="13" />
                         </a>

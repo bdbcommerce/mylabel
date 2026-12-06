@@ -46,6 +46,7 @@
                         {{ __("purchasing.list.gr_filters.{$filterOption}") }} · {{ $this->filterCounts[$filterOption] }}
                     </button>
                 @endforeach
+                @include('livewire.crm.partials.sync-chips', ['for' => \App\Models\GoodsReceipt::class, 'only' => []])
             </div>
         </div>
 
@@ -74,6 +75,7 @@
                             </div>
                             <x-crm.icon name="chevron-right" :size="18" class="text-ink-soft" />
                         </a>
+                    <div class="px-3 pb-2" data-sync-card-line><x-crm.sync-status :document="$receipt" /></div>
                     </li>
                 @endforeach
             </ul>
@@ -82,8 +84,8 @@
                 <table class="w-full table-fixed border-collapse text-[13px]">
                     <thead>
                         <tr>
-                            @foreach (array_values(array_filter(['number', 'po', 'supplier', 'received', 'lines', $money ? 'expenses' : null, 'status', 'one_c'])) as $column)
-                                <th class="border-b border-line px-3 py-2.5 text-left text-xs font-semibold tracking-wide text-ink-soft uppercase" wire:key="col-{{ $column }}">{{ __("purchasing.list.gr_columns.{$column}") }}</th>
+                            @foreach (array_values(array_filter(['number', 'po', 'supplier', 'received', 'lines', $money ? 'expenses' : null, 'status'])) as $column)
+                                <th class="border-b border-line px-3 py-2.5 text-left text-xs font-semibold tracking-wide text-ink-soft uppercase" wire:key="col-{{ $column }}">{{ __("purchasing.list.gr_columns.{$column}") }}@if ($column === 'status')<x-crm.sync-hint :for="\App\Models\GoodsReceipt::class" />@endif</th>
                             @endforeach
                         </tr>
                     </thead>
@@ -96,11 +98,7 @@
                                 <td class="px-3 py-3">{{ $receipt->received_at?->translatedFormat('j M H:i') }}<span class="block text-xs text-ink-soft">{{ $receipt->receiver?->name }}</span></td>
                                 <td class="px-3 py-3">{{ $receipt->items->count() }}@if ($rejected($receipt)) <x-crm.badge tone="warn">{{ __('purchasing.gr.has_rejected') }}</x-crm.badge>@endif</td>
                                 @if ($money)<td class="px-3 py-3">@if ($receipt->expenses_total)<x-crm.money :amount="$receipt->expenses_total" />@else — @endif</td>@endif
-                                <td class="px-3 py-3"><div class="flex flex-wrap gap-1">@include('livewire.crm.purchasing.goods-receipts.partials.status-badge', ['receipt' => $receipt])</div>@if ($age($receipt) !== null)<span class="text-xs text-warn-fg">{{ trans_choice('purchasing.gr.waiting_days', $age($receipt), ['days' => $age($receipt)]) }}</span>@endif</td>
-                                <td class="px-3 py-3">
-                                    @if ($receipt->isPosted() && $receipt->sync_state)<x-crm.sync-badge :state="$receipt->sync_state" :awaiting="$receipt->awaitsPurchaseOrderInOneC() ? 'purchase_order' : null" />@else <span class="text-ink-soft">—</span>@endif
-                                    @if ($money && $receipt->provider_waiting)<span class="mt-1 block text-xs text-ink-soft">{{ __('purchasing.gr.provider_waiting') }}</span>@endif
-                                </td>
+                                <td class="px-3 py-3"><div class="flex flex-wrap gap-1">@include('livewire.crm.purchasing.goods-receipts.partials.status-badge', ['receipt' => $receipt])</div>@if ($age($receipt) !== null)<span class="text-xs text-warn-fg">{{ trans_choice('purchasing.gr.waiting_days', $age($receipt), ['days' => $age($receipt)]) }}</span>@endif<div class="mt-1" data-sync-cell><x-crm.sync-status :document="$receipt" compact /></div>@if ($money && $receipt->provider_waiting)<span class="mt-1 block text-xs text-ink-soft">{{ __('purchasing.gr.provider_waiting') }}</span>@endif</td>
                             </tr>
                         @endforeach
                     </tbody>

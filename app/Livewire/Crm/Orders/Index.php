@@ -5,6 +5,7 @@ namespace App\Livewire\Crm\Orders;
 use App\Enums\OrderStatus;
 use App\Livewire\Crm\Concerns\CreatesClientInvoices;
 use App\Livewire\Crm\Concerns\FiltersByCompany;
+use App\Livewire\Crm\Concerns\FiltersBySyncState;
 use App\Livewire\Crm\Orders\Concerns\OrderPanelActions;
 use App\Models\Order;
 use App\Models\SalesContract;
@@ -28,7 +29,7 @@ use Livewire\WithPagination;
 #[Layout('layouts::crm')]
 class Index extends Component
 {
-    use CreatesClientInvoices;
+    use CreatesClientInvoices, FiltersBySyncState;
     use FiltersByCompany;
     use OrderPanelActions;
     use WithPagination;
@@ -156,12 +157,22 @@ class Index extends Component
             ->when(OrderStatus::tryFrom($this->status), fn (Builder $query, OrderStatus $status) => $query->where('status', $status))
             ->tap(fn (Builder $query) => $this->applyCompanyFilter($query))
             ->latest()
-            ->paginate(15);
+            ->tap(fn ($query) => $this->applySyncFilter($query))->paginate(15);
     }
 
     public function showCreditChips(): bool
     {
         return auth()->user()->hasAnyRole(['admin', 'finance']);
+    }
+
+    /**
+     * ?sync= from the sync page opens this list's own 1C chip (pressed, and it clears it).
+     *
+     * @return array<string, array<string, string>>
+     */
+    protected function syncAliases(): array
+    {
+        return ['problem' => ['status' => self::ONE_C_PROBLEM_FILTER]];
     }
 
     public function render(): View

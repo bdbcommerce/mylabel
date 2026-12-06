@@ -143,6 +143,7 @@ return [
         'short_name' => 'Qisqa nomi',
         'main_supplier' => 'Asosiy taʼminotchi (1C)',
         'supplier_unmatched' => '1C kodi hali mos kelmadi',
+        'supplier_archived' => 'Kompaniya arxivlangan',
     ],
     'form' => [
         'catalog' => 'Katalog',

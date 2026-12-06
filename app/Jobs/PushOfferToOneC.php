@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\RunsOnLongQueue;
 use App\Services\OneC\OfferSync;
 use App\Services\OneC\OneCException;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
@@ -16,13 +17,16 @@ use Illuminate\Queue\Middleware\WithoutOverlapping;
  */
 class PushOfferToOneC implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
-    use Queueable;
+    use Queueable, RunsOnLongQueue;
 
     public int $tries = 1;
 
     public int $uniqueFor = 3600;
 
-    public function __construct(public string $offerId) {}
+    public function __construct(public string $offerId)
+    {
+        $this->onLongQueue();
+    }
 
     public function uniqueId(): string
     {

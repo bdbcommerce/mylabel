@@ -5,6 +5,7 @@ namespace App\Livewire\Crm\Deliveries;
 use App\Enums\DeliveryMethod;
 use App\Enums\DeliveryStatus;
 use App\Livewire\Crm\Concerns\CreatesClientInvoices;
+use App\Livewire\Crm\Concerns\FiltersBySyncState;
 use App\Livewire\Crm\Deliveries\Concerns\DeliveryPanelActions;
 use App\Models\Company;
 use App\Models\Delivery;
@@ -30,7 +31,7 @@ use Livewire\WithPagination;
 #[Layout('layouts::crm')]
 class Index extends Component
 {
-    use CreatesClientInvoices;
+    use CreatesClientInvoices, FiltersBySyncState;
     use DeliveryPanelActions;
     use WithPagination;
 
@@ -122,7 +123,7 @@ class Index extends Component
 
         return Delivery::query()
             ->visibleTo(auth()->user())
-            ->with(['order:id,number', 'company:id,legal_name,short_name,tax_id', 'courier', 'currentEDocuments'])
+            ->with(['order:id,number,external_1c_id', 'company:id,legal_name,short_name,tax_id', 'courier', 'currentEDocuments'])
             ->when(SearchTerm::isLongEnough($search), fn (Builder $query) => SearchTerm::apply($query, $search, fn (Builder $query, string $term) => $query->where(fn (Builder $query) => $query
                 ->where('number', 'like', "%{$term}%")
                 ->orWhere(fn (Builder $query) => SearchTerm::like($query, 'tracking_no', $term))
@@ -136,7 +137,7 @@ class Index extends Component
             ->orderByRaw('case when planned_at is null then 1 else 0 end')
             ->orderBy('planned_at')
             ->latest()
-            ->paginate(15);
+            ->tap(fn ($query) => $this->applySyncFilter($query))->paginate(15);
     }
 
     /**
@@ -189,6 +190,16 @@ class Index extends Component
     protected function afterPanelAction(): void
     {
         unset($this->selectedDelivery, $this->deliveries);
+    }
+
+    /**
+     * ?sync= from the sync page opens this list's own 1C chip (pressed, and it clears it).
+     *
+     * @return array<string, array<string, string>>
+     */
+    protected function syncAliases(): array
+    {
+        return ['problem' => ['filter' => '1c_problem', 'status' => '']];
     }
 
     public function render(): View

@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enums\OneCSyncType;
 use App\Enums\SyncTrigger;
+use App\Jobs\Concerns\RunsOnLongQueue;
 use App\Models\User;
 use App\Services\OneC\SyncRunner;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -18,7 +19,7 @@ use Illuminate\Queue\Middleware\WithoutOverlapping;
  */
 class RunOneCSync implements ShouldBeUnique, ShouldQueue
 {
-    use Queueable;
+    use Queueable, RunsOnLongQueue;
 
     public int $tries = 1;
 
@@ -34,7 +35,9 @@ class RunOneCSync implements ShouldBeUnique, ShouldQueue
         public SyncTrigger $trigger = SyncTrigger::Schedule,
         public ?int $userId = null,
         public ?string $subjectId = null,
-    ) {}
+    ) {
+        $this->onLongQueue();
+    }
 
     public function uniqueId(): string
     {

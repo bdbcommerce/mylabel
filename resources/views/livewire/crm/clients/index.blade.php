@@ -47,6 +47,7 @@
                         {{ __('companies.list.chips.'.$key) }} <span class="font-normal tabular-nums">{{ $count }}</span>
                     </button>
                 @endforeach
+                @include('livewire.crm.partials.sync-chips', ['for' => \App\Models\Company::class, 'only' => ['waiting']])
             </div>
 
             @unless ($suppliers)
@@ -112,6 +113,7 @@
                         @if (! $suppliers && $canTake && $company->manager_id === null && $company->isRegistrationApproved() && ! $company->trashed() && $company->is_client)
                             <button type="button" wire:click="take({{ $company->id }})" class="inline-flex min-h-11 cursor-pointer items-center rounded-[9px] border border-line bg-white px-3 text-sm font-semibold text-primary hover:bg-muted-bg" data-action="take">{{ __('companies.manager.take') }}</button>
                         @endif
+                    <div class="px-3 pb-2" data-sync-card-line><x-crm.sync-status :document="$company" /></div>
                     </li>
                 @endforeach
             </ul>
@@ -121,7 +123,7 @@
                     <thead>
                         <tr>
                             @foreach ($suppliers ? ['supplier', 'stir', 'contact', 'bank', 'purchase_orders'] : ['client', 'stir', 'price_type', 'manager', 'agreement'] as $column)
-                                <th class="border-b border-line px-4.5 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-ink-soft uppercase" wire:key="col-{{ $column }}">{{ __('companies.list.columns.'.$column) }}</th>
+                                <th class="border-b border-line px-4.5 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-ink-soft uppercase" wire:key="col-{{ $column }}">{{ __('companies.list.columns.'.$column) }}@if ($loop->first)<x-crm.sync-hint :for="\App\Models\Company::class" />@endif</th>
                             @endforeach
                         </tr>
                     </thead>
@@ -132,7 +134,7 @@
                                     <a href="{{ $cardLink($company) }}" class="font-semibold text-primary hover:underline">{{ $company->displayName() }}</a>
                                     @if ($company->short_name)<div class="truncate text-ink-soft">{{ $company->legal_name }}</div>@endif
                                     <div class="mt-1 flex flex-wrap gap-1">@include('livewire.crm.clients.partials.flags', ['company' => $company])</div>
-                                </td>
+                                <div class="mt-1" data-sync-cell><x-crm.sync-status :document="$company" compact /></div></td>
                                 <td class="px-4.5 py-3 font-mono whitespace-nowrap">{{ $company->is_foreign ? $company->country.' · '.$company->foreign_registration_no : ($company->tax_id ?? '—') }}</td>
                                 @if ($suppliers)
                                     <td class="px-4.5 py-3">{{ $company->defaultContact?->name ?? '—' }}@if ($company->defaultContact?->phone)<div class="text-ink-soft tabular-nums">+{{ $company->defaultContact->phone }}</div>@endif</td>

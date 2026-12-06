@@ -124,8 +124,11 @@ class GoodsReceipt extends Model
      */
     public function needsManualOneCCancel(): bool
     {
+        // The loaded expenses when a list eager-loaded them (no query per row, S16 QA fix 6).
         return $this->status === GoodsReceiptStatus::Cancelled
-            && (filled($this->external_1c_id) || $this->expenses()->whereNotNull('external_1c_id')->exists());
+            && (filled($this->external_1c_id) || ($this->relationLoaded('expenses')
+                ? $this->expenses->contains(fn (GoodsReceiptExpense $expense): bool => filled($expense->external_1c_id))
+                : $this->expenses()->whereNotNull('external_1c_id')->exists()));
     }
 
     /**

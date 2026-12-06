@@ -198,6 +198,8 @@
                                 @php($supplier = $product->mainSupplier)
                                 @if ($supplier === null)
                                     <span class="text-ink-soft">{{ filled($product->main_supplier_external_id) ? __('products.one_c.supplier_unmatched') : '—' }}</span>
+                                @elseif ($supplier->trashed())
+                                    <span class="text-ink-soft" data-main-supplier-archived>{{ __('products.one_c.supplier_archived') }}</span>
                                 @elseif (auth()->user()->can('view', $supplier))
                                     <a href="{{ route('crm.clients.show', $supplier) }}" class="inline-flex min-h-11 items-center text-primary hover:underline sm:min-h-0" data-main-supplier-link>{{ $supplier->displayName() }}</a>
                                 @elseif (! $supplier->isInvestorOnly() || auth()->user()->can('investments.view'))

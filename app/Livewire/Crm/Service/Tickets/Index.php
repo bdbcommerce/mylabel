@@ -3,6 +3,7 @@
 namespace App\Livewire\Crm\Service\Tickets;
 
 use App\Livewire\Crm\Concerns\CreatesClientInvoices;
+use App\Livewire\Crm\Concerns\FiltersBySyncState;
 use App\Livewire\Crm\Service\Concerns\ServiceTicketActions;
 use App\Models\ClientInvoice;
 use App\Models\Company;
@@ -31,7 +32,7 @@ use Livewire\WithPagination;
 #[Layout('layouts::crm')]
 class Index extends Component
 {
-    use CreatesClientInvoices;
+    use CreatesClientInvoices, FiltersBySyncState;
     use ServiceTicketActions;
     use WithPagination;
 
@@ -51,6 +52,14 @@ class Index extends Component
         if (! in_array($this->filter, ServiceQueues::chipsFor(auth()->user()), true)) {
             $this->filter = ServiceQueues::defaultChip(auth()->user());
         }
+    }
+
+    /**
+     * A 1C state shows closed tickets too (only a closed ticket's parts go to 1C): the queue chip moves to "All".
+     */
+    protected function syncSelected(string $sync): void
+    {
+        $this->filter = 'all';
     }
 
     public function updatedSearch(): void
@@ -111,13 +120,13 @@ class Index extends Component
         $search = SearchTerm::clean($this->search);
         $query = ServiceTicket::query()->visibleTo($user)
             ->with([
-                'company' => fn ($query) => $query->withTrashed()->select('id', 'legal_name', 'short_name', 'tax_id', 'status'),
+                'company' => fn ($query) => $query->withTrashed()->select('id', 'legal_name', 'short_name', 'tax_id', 'status', 'external_1c_id'),
                 'contact:id,name,phone', 'technician:id,name', 'creator:id,name', 'equipment.product:id,name,sku', 'items:id,service_ticket_id,short_since',
                 'sourceGoodsReceipt:id,number',
             ])
             ->when(SearchTerm::isLongEnough($search), fn (Builder $query) => self::search($query, $search));
 
-        return ServiceQueues::order(ServiceQueues::chip($query, $this->filter, $user), $this->filter)->paginate(20);
+        return $this->applySyncFilter(ServiceQueues::order(ServiceQueues::chip($query, $this->filter, $user), $this->filter))->paginate(20);
     }
 
     /**

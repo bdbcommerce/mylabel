@@ -5,6 +5,7 @@ namespace App\Livewire\Crm\Offers;
 use App\Enums\OfferSource;
 use App\Enums\OfferStatus;
 use App\Livewire\Crm\Concerns\FiltersByCompany;
+use App\Livewire\Crm\Concerns\FiltersBySyncState;
 use App\Livewire\Crm\Offers\Concerns\OfferPanelActions;
 use App\Models\Offer;
 use App\Services\Search\SearchTerm;
@@ -27,7 +28,7 @@ use Livewire\WithPagination;
 #[Layout('layouts::crm')]
 class Index extends Component
 {
-    use FiltersByCompany;
+    use FiltersByCompany, FiltersBySyncState;
     use OfferPanelActions;
     use WithPagination;
 
@@ -146,7 +147,7 @@ class Index extends Component
             )
             ->tap(fn (Builder $query) => $this->applyCompanyFilter($query))
             ->latest()
-            ->paginate(15);
+            ->tap(fn ($query) => $this->applySyncFilter($query))->paginate(15);
     }
 
     public function render(): View

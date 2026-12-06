@@ -25,12 +25,13 @@
                 <p id="si-search-hint" @class(['mt-1 text-[12px] text-ink-soft', 'sr-only' => ! $searchTooShort]) data-min-chars>{{ __('crm.offer_editor.min_chars') }}</p>
             </div>
 
-            <select x-data x-on:change="$wire.toggleFilter($event.target.value || '{{ $filter }}')" aria-label="{{ __('supplier_invoices.ui.list.filter') }}"
+            <select x-data x-on:change="const v = $event.target.value; v.startsWith('sync:') ? ($wire.set('filter', ''), $wire.set('sync', v.slice(5))) : ($wire.set('sync', ''), $wire.toggleFilter(v || '{{ $filter }}'))" aria-label="{{ __('supplier_invoices.ui.list.filter') }}"
                     class="min-h-11 w-full cursor-pointer rounded-[9px] border border-line bg-white px-3 text-base text-ink outline-none focus:border-primary sm:hidden">
-                <option value="" @selected($filter === '')>{{ __('orders.list.all') }}</option>
+                <option value="" @selected($filter === '' && $sync === '')>{{ __('orders.list.all') }}</option>
                 @foreach ($filters as $filterOption)
                     <option value="{{ $filterOption }}" @selected($filter === $filterOption) wire:key="filter-option-{{ $filterOption }}">{{ $label($filterOption) }}</option>
                 @endforeach
+                @include('livewire.crm.partials.sync-options', ['for' => \App\Models\SupplierInvoice::class])
             </select>
 
             <div class="hidden sm:contents">
@@ -40,6 +41,7 @@
                         {{ $label($filterOption) }}
                     </button>
                 @endforeach
+                @include('livewire.crm.partials.sync-chips', ['for' => \App\Models\SupplierInvoice::class])
             </div>
         </div>
 
@@ -71,6 +73,7 @@
                             </div>
                             <x-crm.icon name="chevron-right" :size="18" class="text-ink-soft" />
                         </a>
+                    <div class="px-3 pb-2" data-sync-card-line><x-crm.sync-status :document="$invoice" /></div>
                     </li>
                 @endforeach
             </ul>
@@ -80,7 +83,7 @@
                     <thead>
                         <tr>
                             @foreach (['number', 'supplier', 'document', 'po', 'total', 'status', 'remaining'] as $column)
-                                <th @class(['border-b border-line px-3 py-2.5 text-left text-xs font-semibold tracking-wide text-ink-soft uppercase', 'w-[22%]' => $column === 'status']) wire:key="col-{{ $column }}">{{ __("supplier_invoices.ui.columns.{$column}") }}</th>
+                                <th @class(['border-b border-line px-3 py-2.5 text-left text-xs font-semibold tracking-wide text-ink-soft uppercase', 'w-[22%]' => $column === 'status']) wire:key="col-{{ $column }}">{{ __("supplier_invoices.ui.columns.{$column}") }}@if ($column === 'status')<x-crm.sync-hint :for="\App\Models\SupplierInvoice::class" />@endif</th>
                             @endforeach
                         </tr>
                     </thead>
@@ -96,7 +99,7 @@
                                 <td class="px-3 py-3 break-words">{{ $invoice->supplier_number ?? '—' }}<span class="block text-xs text-ink-soft">{{ $invoice->supplier_date?->format('d.m.Y') }}</span></td>
                                 <td class="px-3 py-3 font-mono break-all">{{ $numbers->first() ?? '—' }}@if ($numbers->count() > 1)<span class="block font-sans text-xs text-ink-soft">{{ __('supplier_invoices.ui.list.more_pos', ['count' => $numbers->count() - 1]) }}</span>@endif</td>
                                 <td class="px-3 py-3 tabular-nums">{{ (float) $invoice->total > 0 ? $amount($invoice, $invoice->total) : '—' }}</td>
-                                <td class="px-3 py-3"><div class="flex flex-wrap gap-1">@include('livewire.crm.purchasing.supplier-invoices.partials.flags')</div></td>
+                                <td class="px-3 py-3"><div class="flex flex-wrap gap-1">@include('livewire.crm.purchasing.supplier-invoices.partials.flags')</div><div class="mt-1" data-sync-cell><x-crm.sync-status :document="$invoice" compact /></div></td>
                                 <td class="px-3 py-3 tabular-nums">@if (in_array($invoice->status, [\App\Enums\SupplierInvoiceStatus::Approved, \App\Enums\SupplierInvoiceStatus::PartiallyPaid, \App\Enums\SupplierInvoiceStatus::Paid], true)){{ $amount($invoice, $invoice->remaining()) }}@else — @endif</td>
                             </tr>
                         @endforeach

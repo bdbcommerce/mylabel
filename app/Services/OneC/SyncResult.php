@@ -31,9 +31,10 @@ class SyncResult
     public array $extra = [];
 
     /**
-     * S16: run-level warnings (unknown units, the archive safety stop): the run still succeeds.
+     * S16: run-level warnings (unknown units, the archive safety stop): the run still succeeds. Stored as a lang key
+     * under crm.sync + its parameters, rendered in the viewer's language (render()).
      *
-     * @var list<string>
+     * @var list<array{code: string, params: array<string, mixed>}>
      */
     public array $warnings = [];
 
@@ -42,9 +43,22 @@ class SyncResult
         $this->extra[$counter] = ($this->extra[$counter] ?? 0) + $by;
     }
 
-    public function warn(string $message): void
+    /**
+     * @param  array<string, mixed>  $params
+     */
+    public function warn(string $code, array $params = []): void
     {
-        $this->warnings[] = $message;
+        $this->warnings[] = ['code' => $code, 'params' => $params];
+    }
+
+    /**
+     * A stored warning in the current language (older runs stored the text itself).
+     *
+     * @param  array{code?: string, params?: array<string, mixed>}|string  $warning
+     */
+    public static function render(array|string $warning): string
+    {
+        return is_string($warning) ? $warning : __('crm.sync.'.($warning['code'] ?? ''), (array) ($warning['params'] ?? []));
     }
 
     public function fail(string $recordKey, string $message): void

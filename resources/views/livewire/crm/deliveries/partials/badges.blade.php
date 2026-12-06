@@ -1,3 +1,4 @@
+@php($syncMode = $syncBadge ?? 'legacy')
 {{--
     A delivery's badges: status (pending = info, partial = warn, delivered = ok, cancelled = bad) and, for staff only,
     the 1C state of a completed delivery: waiting / synced / problem, "Waiting for the order in 1C" (muted, never a
@@ -11,7 +12,7 @@
         @if ($delivery->sync_state === null)
             <x-crm.badge tone="muted" data-sync-state="not_sent">{{ __('deliveries.ui.sync_not_sent') }}</x-crm.badge>
         @else
-            <x-crm.sync-badge :state="$delivery->sync_state" :awaiting-order="$delivery->awaitsOrderInOneC()" />
+            @if ($syncMode === 'legacy')<x-crm.sync-badge :state="$delivery->sync_state" :awaiting-order="$delivery->awaitsOrderInOneC()" />@endif
         @endif
     @endif
     @if ($delivery->status === \App\Enums\DeliveryStatus::Pending && $delivery->courierLacksAccess())
@@ -22,3 +23,6 @@
 @unless ($courier)
     <x-crm.e-document-badges :documents="\App\Services\EDocuments\EDocumentDisplay::current($delivery)" />
 @endunless
+@if ($syncMode === 'status')
+    <x-crm.sync-status :document="$delivery" />
+@endif

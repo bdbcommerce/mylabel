@@ -67,6 +67,7 @@
                         {{ __("invoices.filters.{$filterOption}") }} · {{ $this->filterCounts[$filterOption] }}
                     </button>
                 @endforeach
+                @include('livewire.crm.partials.sync-chips', ['for' => \App\Models\ClientInvoice::class, 'only' => []])
             </div>
         </div>
 
@@ -99,7 +100,7 @@
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <span class="font-mono text-[15px] font-semibold text-primary">{{ $invoice->displayNumber() }}</span>
-                                    <span class="flex flex-wrap gap-1">@include('livewire.crm.invoices.partials.badges', ['invoice' => $invoice])</span>
+                                    <span class="flex flex-wrap gap-1">@include('livewire.crm.invoices.partials.badges', ['invoice' => $invoice, 'syncBadge' => 'none'])</span>
                                 </div>
                                 <div class="mt-0.5 truncate text-sm text-ink">{{ $invoice->company?->displayName() }}</div>
                                 <div class="mt-1 flex flex-wrap justify-between gap-x-3 text-xs text-ink-soft">
@@ -107,6 +108,7 @@
                                     <span @class(['font-semibold text-bad-fg' => $invoice->isOverdue()])>{{ $invoice->effectiveDueDate()?->translatedFormat('j M') ?? '—' }}</span>
                                 </div>
                                 <div class="mt-1 flex justify-between gap-3 text-sm"><b><x-crm.money :amount="$invoice->total" /></b>@if (! $invoice->isDraft())<span class="text-ink-soft">{{ __('invoices.fields.remaining') }} <x-crm.money :amount="$invoice->remaining()" :currency="false" /></span>@endif</div>
+                                <div class="mt-1" data-sync-card-line><x-crm.sync-status :document="$invoice" /></div>
                             </div>
                             <x-crm.icon name="chevron-right" :size="18" class="text-ink-soft" />
                         </a>
@@ -123,8 +125,8 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            @foreach (['number', 'client', 'basis', 'due', 'total', 'remaining', 'status', 'one_c'] as $column)
-                                <th @class(['border-b border-line px-2 py-2.5 text-left text-xs font-semibold tracking-wide text-ink-soft uppercase', 'text-right' => in_array($column, ['total', 'remaining'], true)]) wire:key="col-{{ $column }}">{{ __("invoices.columns.{$column}") }}</th>
+                            @foreach (['number', 'client', 'basis', 'due', 'total', 'remaining', 'status'] as $column)
+                                <th @class(['border-b border-line px-2 py-2.5 text-left text-xs font-semibold tracking-wide text-ink-soft uppercase', 'text-right' => in_array($column, ['total', 'remaining'], true)]) wire:key="col-{{ $column }}">{{ __("invoices.columns.{$column}") }}@if ($column === 'status')<x-crm.sync-hint :for="\App\Models\ClientInvoice::class" />@endif</th>
                             @endforeach
                         </tr>
                     </thead>
@@ -158,14 +160,7 @@
                                 </td>
                                 <td class="px-2 py-3 text-right font-semibold"><x-crm.money :amount="$invoice->total" :currency="false" /></td>
                                 <td class="px-2 py-3 text-right">@if ($invoice->isDraft() || $invoice->status === \App\Enums\ClientInvoiceStatus::Cancelled)<span class="text-ink-soft">—</span>@else<x-crm.money :amount="$invoice->remaining()" :currency="false" />@endif</td>
-                                <td class="px-2 py-3"><div class="flex flex-wrap gap-1 [&>*]:max-w-full [&>*]:rounded-[9px] [&>*]:break-words"><x-crm.badge :tone="$invoice->status->tone()">{{ $invoice->status->label() }}</x-crm.badge>@if ($invoice->isOverdue())<x-crm.badge tone="warn">{{ __('invoices.overdue_short') }}</x-crm.badge>@endif</div></td>
-                                <td class="px-2 py-3">
-                                    @if (! $invoice->isDraft() && $invoice->sync_state !== null)
-                                        <x-crm.sync-badge :state="$invoice->sync_state" :awaiting-delivery="$invoice->awaitsDeliveryInOneC()" :awaiting-order="$invoice->awaitsOrderInOneC()" class="max-w-full rounded-[9px] text-left break-words" />
-                                    @else
-                                        <span class="text-ink-soft">—</span>
-                                    @endif
-                                </td>
+                                <td class="px-2 py-3"><div class="flex flex-wrap gap-1 [&>*]:max-w-full [&>*]:rounded-[9px] [&>*]:break-words"><x-crm.badge :tone="$invoice->status->tone()">{{ $invoice->status->label() }}</x-crm.badge>@if ($invoice->isOverdue())<x-crm.badge tone="warn">{{ __('invoices.overdue_short') }}</x-crm.badge>@endif</div><div class="mt-1" data-sync-cell><x-crm.sync-status :document="$invoice" compact /></div></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -209,7 +204,7 @@
                         <h2 id="quick-view-title" x-ref="heading" tabindex="-1" class="font-mono text-lg leading-tight font-bold outline-none">
                             <span class="sr-only">{{ __('invoices.list.quick_view_label') }} </span>{{ $invoice->displayNumber() }}
                         </h2>
-                        <div class="mt-1.5 flex flex-wrap items-center gap-1.5">@include('livewire.crm.invoices.partials.badges', ['invoice' => $invoice])</div>
+                        <div class="mt-1.5 flex flex-wrap items-center gap-1.5">@include('livewire.crm.invoices.partials.badges', ['invoice' => $invoice, 'syncBadge' => 'status'])</div>
                         <a href="{{ route('crm.invoices.show', $invoice) }}" class="mt-1.5 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-primary hover:underline sm:min-h-0" data-action="open-full-page">
                             {{ __('crm.offer_ui.open_full_page') }} <x-crm.icon name="chevron-right" :size="13" />
                         </a>

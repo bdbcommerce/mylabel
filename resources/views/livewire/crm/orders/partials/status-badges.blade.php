@@ -1,3 +1,4 @@
+@php($syncMode = $syncBadge ?? 'legacy')
 {{--
     An order's badges: status (tone by lifecycle role), "Short: N lines" while accepted (backorder), and the 1C sync
     badge (a new order is never pushed, so it never shows one).
@@ -15,7 +16,7 @@
     </x-crm.badge>
 @endif
 @if ($order->status !== \App\Enums\OrderStatus::New)
-    <x-crm.sync-badge :state="$order->sync_state" />
+    @if ($syncMode === 'legacy')<x-crm.sync-badge :state="$order->sync_state" />@endif
 @endif
 {{-- S11 Part C: shown to admin / finance. --}}
 @if ($order->credit_override_at && auth()->user()?->hasAnyRole(['admin', 'finance']))
@@ -24,4 +25,7 @@
 {{-- S13b: worst state of the e-documents of the order's deliveries and invoices, with counts. --}}
 @if ($order->status !== \App\Enums\OrderStatus::New)
     <x-crm.e-document-order-badge :summary="\App\Services\EDocuments\EDocumentDisplay::orderSummary($order)" />
+@endif
+@if ($syncMode === 'status')
+    <x-crm.sync-status :document="$order" />
 @endif

@@ -150,7 +150,8 @@ class OneCSyncPageTest extends TestCase
             ->assertOk()
             ->assertSee('1C is unreachable: timeout')
             ->assertSee(__('crm.sync.counts', ['created' => 4, 'updated' => 12, 'failed' => 0]))
-            ->assertDontSee(__('crm.sync.counts', ['created' => 7, 'updated' => 3, 'failed' => 0]))
+            // S16 Part B: older runs are listed in the line's history (collapsed), so their counts are on the page too.
+            ->assertSee('data-health-history', false)
             ->assertSee(__('crm.sync.never_run'));
     }
 

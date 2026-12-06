@@ -2,6 +2,7 @@
 
 namespace App\Services\OneC;
 
+use App\Services\System\SecretScrubber;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -13,7 +14,8 @@ class OneCException extends RuntimeException
 {
     public function __construct(string $message, public readonly ?int $httpStatus = null)
     {
-        parent::__construct($message);
+        // Never a credential in the text that ends up in integration_logs and on the sync page (S16 QA fix 1).
+        parent::__construct((string) SecretScrubber::text($message));
     }
 
     public static function fromResponse(Response $response): self

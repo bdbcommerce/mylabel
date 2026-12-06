@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\RunsOnLongQueue;
 use App\Services\OneC\OneCException;
 use App\Services\OneC\SupplierInvoiceSync;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
@@ -15,13 +16,16 @@ use Illuminate\Queue\Middleware\WithoutOverlapping;
  */
 class PushSupplierInvoiceToOneC implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
-    use Queueable;
+    use Queueable, RunsOnLongQueue;
 
     public int $tries = 1;
 
     public int $uniqueFor = 3600;
 
-    public function __construct(public string $invoiceId) {}
+    public function __construct(public string $invoiceId)
+    {
+        $this->onLongQueue();
+    }
 
     public function uniqueId(): string
     {

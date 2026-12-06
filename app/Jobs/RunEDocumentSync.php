@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\SyncTrigger;
+use App\Jobs\Concerns\RunsOnLongQueue;
 use App\Models\User;
 use App\Services\EDocuments\EDocumentSync;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -16,7 +17,7 @@ use Illuminate\Queue\Middleware\WithoutOverlapping;
  */
 class RunEDocumentSync implements ShouldBeUnique, ShouldQueue
 {
-    use Queueable;
+    use Queueable, RunsOnLongQueue;
 
     public int $tries = 1;
 
@@ -24,7 +25,10 @@ class RunEDocumentSync implements ShouldBeUnique, ShouldQueue
 
     public int $uniqueFor = 3600;
 
-    public function __construct(public SyncTrigger $trigger = SyncTrigger::Schedule, public ?int $userId = null) {}
+    public function __construct(public SyncTrigger $trigger = SyncTrigger::Schedule, public ?int $userId = null)
+    {
+        $this->onLongQueue();
+    }
 
     public function uniqueId(): string
     {

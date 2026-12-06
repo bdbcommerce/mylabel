@@ -361,4 +361,26 @@ return [
 
     ],
 
+    /*
+    | S16 exchange monitoring (App\Services\OneC\ExchangeHealth, /crm/sync-1c, the sidebar badge and the Telegram
+    | alerts to admins of one-c:monitor):
+    |  - failing_runs: this many failed runs in a row = failing;
+    |  - late_factor: no successful run for late_factor × the type's schedule interval = late;
+    |  - stuck: a document in the problem state (the per-type rules; "waiting for X in 1C" is never stuck);
+    |  - cron_warn_minutes / cron_down_minutes: heartbeat age shown amber / red (down);
+    |  - queue_stuck_minutes: the oldest waiting job older than this, or any failed job = queue problem;
+    |  - history_runs: runs listed per type; reminder_at: the daily reminder of what is still open;
+    |  - heartbeat_url: optional outside watcher pinged once a minute (empty = off).
+    */
+    'monitoring' => [
+        'failing_runs' => 3,
+        'late_factor' => 2,
+        'cron_warn_minutes' => 3,
+        'cron_down_minutes' => 10,
+        'queue_stuck_minutes' => 15,
+        'history_runs' => 10,
+        'reminder_at' => '09:00',
+        'heartbeat_url' => env('CRON_HEARTBEAT_URL', ''),
+    ],
+
 ];

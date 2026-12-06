@@ -4,10 +4,12 @@ namespace App\Livewire\Crm\Purchasing\GoodsReceipts;
 
 use App\Enums\GoodsReceiptStatus;
 use App\Enums\SyncState;
+use App\Livewire\Crm\Concerns\FiltersBySyncState;
 use App\Models\Company;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
 use App\Models\PurchaseOrder;
+use App\Services\OneC\DocumentSyncStatus;
 use App\Services\Search\SearchTerm;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
@@ -26,7 +28,7 @@ use Livewire\WithPagination;
 #[Layout('layouts::crm')]
 class Index extends Component
 {
-    use WithPagination;
+    use FiltersBySyncState, WithPagination;
 
     public const FILTERS = ['waiting', 'returned', 'sync_failed', 'sync_waiting'];
 
@@ -76,8 +78,8 @@ class Index extends Component
         return match ($filter) {
             'waiting' => $query->waitingForApproval(),
             'returned' => $query->where('status', GoodsReceiptStatus::Draft)->whereNull('submitted_at')->whereNotNull('returned_at'),
-            'sync_failed' => $query->where('sync_state', SyncState::Failed),
-            'sync_waiting' => $query->where('sync_state', SyncState::Pending)->where('status', GoodsReceiptStatus::Posted),
+            'sync_failed' => DocumentSyncStatus::filter($query, 'problem'),
+            'sync_waiting' => DocumentSyncStatus::filter($query, 'waiting'),
             default => $query,
         };
     }
@@ -92,7 +94,7 @@ class Index extends Component
         $filter = in_array($this->filter, self::FILTERS, true) ? $this->filter : '';
 
         return self::filtered(GoodsReceipt::query(), $filter)
-            ->with(['purchaseOrder:id,number,external_1c_id', 'company' => fn ($query) => $query->withTrashed()->select('id', 'legal_name', 'short_name', 'tax_id'), 'receiver:id,name', 'items:id,goods_receipt_id,qty_received,qty_rejected'])
+            ->with(['purchaseOrder:id,number,external_1c_id', 'company' => fn ($query) => $query->withTrashed()->select('id', 'legal_name', 'short_name', 'tax_id'), 'receiver:id,name', 'items:id,goods_receipt_id,qty_received,qty_rejected', 'expenses:id,goods_receipt_id,sync_state,cancelled_at,external_1c_id'])
             ->withSum(['expenses as expenses_total' => fn ($query) => $query->whereNull('cancelled_at')], 'amount')
             ->withExists(['expenses as provider_waiting' => fn ($query) => $query->whereNull('cancelled_at')->where('sync_state', SyncState::Pending)->whereNotNull('provider_company_id')->whereHas('provider', fn ($provider) => $provider->whereNull('external_1c_id'))])
             ->when(SearchTerm::isLongEnough($search), fn (Builder $query) => SearchTerm::apply($query, $search, fn (Builder $query, string $term) => $query->where(fn (Builder $query) => $query
@@ -103,7 +105,7 @@ class Index extends Component
                 ->orWhereIn('id', GoodsReceiptItem::query()->where(fn (Builder $items) => SearchTerm::like($items, 'serials', $term))->select('goods_receipt_id')))))
             ->when(GoodsReceiptStatus::tryFrom($this->status), fn (Builder $query, GoodsReceiptStatus $status) => $query->where('status', $status))
             ->when($filter === 'waiting', fn (Builder $query) => $query->orderBy('submitted_at'), fn (Builder $query) => $query->latest())
-            ->paginate(15);
+            ->tap(fn ($query) => $this->applySyncFilter($query))->paginate(15);
     }
 
     /**
@@ -113,6 +115,16 @@ class Index extends Component
     public function filterCounts(): array
     {
         return collect(self::FILTERS)->mapWithKeys(fn (string $filter): array => [$filter => self::filtered(GoodsReceipt::query(), $filter)->count()])->all();
+    }
+
+    /**
+     * ?sync= from the sync page opens this list's own 1C chip (pressed, and it clears it).
+     *
+     * @return array<string, array<string, string>>
+     */
+    protected function syncAliases(): array
+    {
+        return ['problem' => ['filter' => 'sync_failed'], 'waiting' => ['filter' => 'sync_waiting']];
     }
 
     public function render(): View

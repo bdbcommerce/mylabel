@@ -3,10 +3,11 @@
 namespace App\Livewire\Crm\Purchasing\PurchaseOrders;
 
 use App\Enums\PurchaseOrderStatus;
-use App\Enums\SyncState;
+use App\Livewire\Crm\Concerns\FiltersBySyncState;
 use App\Livewire\Crm\Purchasing\Concerns\PurchaseOrderPanelActions;
 use App\Models\Company;
 use App\Models\PurchaseOrder;
+use App\Services\OneC\DocumentSyncStatus;
 use App\Services\Search\SearchTerm;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
@@ -26,7 +27,7 @@ use Livewire\WithPagination;
 #[Layout('layouts::crm')]
 class Index extends Component
 {
-    use PurchaseOrderPanelActions;
+    use FiltersBySyncState, PurchaseOrderPanelActions;
     use WithPagination;
 
     public const FILTERS = ['auto', 'sync_failed', 'sync_waiting'];
@@ -130,7 +131,7 @@ class Index extends Component
                 ->orWhereIn('company_id', Company::query()->withTrashed()->search($term)->select('id')))))
             ->when($status, fn (Builder $query, PurchaseOrderStatus $status) => $query->where('status', $status))
             ->when($status === PurchaseOrderStatus::PendingApproval, fn (Builder $query) => $query->orderBy('submitted_at'), fn (Builder $query) => $query->latest())
-            ->paginate(15);
+            ->tap(fn ($query) => $this->applySyncFilter($query))->paginate(15);
     }
 
     /**
@@ -142,7 +143,7 @@ class Index extends Component
         return match ($filter) {
             'auto' => $query->whereNotNull('approved_at')->whereNull('approved_by')->where('status', '!=', PurchaseOrderStatus::Cancelled),
             'sync_failed' => $query->oneCProblem(),
-            'sync_waiting' => $query->where('sync_state', SyncState::Pending)->whereIn('status', array_map(fn (PurchaseOrderStatus $status): string => $status->value, PurchaseOrder::ONE_C_STATUSES)),
+            'sync_waiting' => DocumentSyncStatus::filter($query, 'waiting'),
             default => $query,
         };
     }
@@ -154,6 +155,16 @@ class Index extends Component
     public function filterCounts(): array
     {
         return collect($this->filters())->mapWithKeys(fn (string $filter): array => [$filter => self::filtered(PurchaseOrder::query(), $filter)->count()])->all();
+    }
+
+    /**
+     * ?sync= from the sync page opens this list's own 1C chip (pressed, and it clears it).
+     *
+     * @return array<string, array<string, string>>
+     */
+    protected function syncAliases(): array
+    {
+        return ['problem' => ['filter' => 'sync_failed'], 'waiting' => ['filter' => 'sync_waiting']];
     }
 
     public function render(): View

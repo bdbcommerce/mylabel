@@ -3,9 +3,10 @@
 namespace App\Livewire\Crm\Refunds;
 
 use App\Enums\RefundStatus;
-use App\Enums\SyncState;
+use App\Livewire\Crm\Concerns\FiltersBySyncState;
 use App\Models\Company;
 use App\Models\Refund;
+use App\Services\OneC\DocumentSyncStatus;
 use App\Services\Search\SearchTerm;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
@@ -25,7 +26,7 @@ use Livewire\WithPagination;
 #[Layout('layouts::crm')]
 class Index extends Component
 {
-    use WithPagination;
+    use FiltersBySyncState, WithPagination;
 
     public const FILTERS = ['1c_problem', '1c_waiting'];
 
@@ -72,8 +73,8 @@ class Index extends Component
     private static function applyFilter(Builder $query, string $filter): void
     {
         match ($filter) {
-            '1c_problem' => $query->where('sync_state', SyncState::Failed),
-            '1c_waiting' => $query->where('sync_state', SyncState::Pending),
+            '1c_problem' => DocumentSyncStatus::filter($query, 'problem'),
+            '1c_waiting' => DocumentSyncStatus::filter($query, 'waiting'),
             default => null,
         };
     }
@@ -96,7 +97,7 @@ class Index extends Component
             ->when($this->filter !== '', fn (Builder $query) => self::applyFilter($query, $this->filter))
             ->latest()
             ->orderByDesc('id')
-            ->paginate(20);
+            ->tap(fn ($query) => $this->applySyncFilter($query))->paginate(20);
     }
 
     /**
@@ -106,6 +107,16 @@ class Index extends Component
     public function filterCounts(): array
     {
         return collect(self::FILTERS)->mapWithKeys(fn (string $filter): array => [$filter => Refund::query()->tap(fn (Builder $query) => self::applyFilter($query, $filter))->count()])->all();
+    }
+
+    /**
+     * ?sync= from the sync page opens this list's own 1C chip (pressed, and it clears it).
+     *
+     * @return array<string, array<string, string>>
+     */
+    protected function syncAliases(): array
+    {
+        return ['problem' => ['filter' => '1c_problem'], 'waiting' => ['filter' => '1c_waiting']];
     }
 
     public function render(): View

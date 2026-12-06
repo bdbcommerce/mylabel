@@ -4,6 +4,7 @@ namespace App\Livewire\Crm\Invoices;
 
 use App\Enums\ClientInvoiceStatus;
 use App\Livewire\Crm\Concerns\CreatesClientInvoices;
+use App\Livewire\Crm\Concerns\FiltersBySyncState;
 use App\Livewire\Crm\Invoices\Concerns\InvoicePanelActions;
 use App\Models\ClientInvoice;
 use App\Services\Documents\InvoiceBilling;
@@ -27,7 +28,7 @@ use Livewire\WithPagination;
 #[Layout('layouts::crm')]
 class Index extends Component
 {
-    use CreatesClientInvoices;
+    use CreatesClientInvoices, FiltersBySyncState;
     use InvoicePanelActions;
     use WithPagination;
 
@@ -165,7 +166,7 @@ class Index extends Component
 
         return $this->baseQuery()
             // payment_terms_days of both: a draft's due date is projected from them (ClientInvoice::effectiveDueDate()).
-            ->with(['company:id,legal_name,short_name,tax_id,payment_terms_days', 'order:id,number,manager_id,created_by,payment_terms_days', 'delivery:id,number,external_1c_id,assigned_user_id,status,delivered_at,cancelled_at', 'delivery.currentEDocuments', 'currentEDocuments', 'serviceTicket:id,number,manager_id,created_by,company_id'])
+            ->with(['company:id,legal_name,short_name,tax_id,payment_terms_days', 'order:id,number,manager_id,created_by,payment_terms_days,external_1c_id', 'delivery:id,number,external_1c_id,assigned_user_id,status,delivered_at,cancelled_at', 'delivery.currentEDocuments', 'currentEDocuments', 'serviceTicket:id,number,manager_id,created_by,company_id,external_1c_id,sync_state'])
             ->when(SearchTerm::isLongEnough($search), fn (Builder $query) => SearchTerm::apply($query, $search, fn (Builder $query, string $term) => $query->listSearch($term)))
             ->when(ClientInvoiceStatus::tryFrom($this->status), fn (Builder $query, ClientInvoiceStatus $status) => $query->where('status', $status))
             ->when($this->filter === 'overdue', fn (Builder $query) => $query->overdue())
@@ -175,7 +176,7 @@ class Index extends Component
             ->orderByRaw("case when status = 'draft' then 0 else 1 end")
             ->orderByRaw('coalesce(issued_at, created_at) desc')
             ->orderByDesc('id')
-            ->paginate(15);
+            ->tap(fn ($query) => $this->applySyncFilter($query))->paginate(15);
     }
 
     /**
@@ -203,6 +204,16 @@ class Index extends Component
     public function queue(): Collection
     {
         return $this->canManage() ? app(InvoiceBilling::class)->queue() : collect();
+    }
+
+    /**
+     * ?sync= from the sync page opens this list's own 1C chip (pressed, and it clears it).
+     *
+     * @return array<string, array<string, string>>
+     */
+    protected function syncAliases(): array
+    {
+        return ['problem' => ['filter' => '1c_problem'], 'waiting' => ['filter' => '1c_waiting']];
     }
 
     public function render(): View

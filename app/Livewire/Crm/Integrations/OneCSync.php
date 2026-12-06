@@ -12,10 +12,13 @@ use App\Models\Company;
 use App\Models\IntegrationLog;
 use App\Models\Offer;
 use App\Models\SalesContract;
+use App\Models\Setting;
 use App\Services\EDocuments\EDocumentDrivers;
 use App\Services\EDocuments\EDocumentSync;
 use App\Services\OneC\ContractSync;
 use App\Services\OneC\DeliverySync;
+use App\Services\OneC\ExchangeAlerts;
+use App\Services\OneC\ExchangeHealth;
 use App\Services\OneC\GoodsReceiptSync;
 use App\Services\OneC\InvoiceSync;
 use App\Services\OneC\OfferSync;
@@ -26,6 +29,9 @@ use App\Services\OneC\ServicePartsSync;
 use App\Services\OneC\SupplierInvoiceSync;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -183,12 +189,66 @@ class OneCSync extends Component
         return collect(SyncState::cases())->mapWithKeys(fn (SyncState $state): array => [$state->value => (int) ($counts[$state->value] ?? 0)])->all();
     }
 
+    /**
+     * S16 Part B: the admins' Telegram alerts on / off (settings.manage).
+     */
+    public function toggleAlerts(): void
+    {
+        $this->authorize('settings.manage');
+        $setting = Setting::query()->firstOrNew(['key' => ExchangeAlerts::ENABLED]);
+        $setting->value = ! ExchangeAlerts::enabled();
+        $setting->updated_by = auth()->id();
+        $setting->save();
+    }
+
+    /**
+     * S16 Part B: put every failed job back on its queue (admins, the same gate as "Sync now").
+     */
+    public function retryFailedJobs(): void
+    {
+        $this->authorize('admin-only');
+        Artisan::call('queue:retry', ['id' => ['all']]);
+        Cache::forget('one_c:health_badge');
+        $this->notice = __('crm.sync.health.retried');
+    }
+
+    /**
+     * S16 QA: drop every failed job (admins, after a confirm): a job that can never succeed stops counting as a problem.
+     */
+    public function discardFailedJobs(): void
+    {
+        $this->authorize('admin-only');
+        Artisan::call('queue:flush');
+        Cache::forget('one_c:health_badge');
+        $this->notice = __('crm.sync.health.discarded');
+    }
+
+    /**
+     * What "Discard" would drop, for its confirm: job class short name × count, most first (from the stored payloads).
+     */
+    public static function failedJobSummary(): string
+    {
+        return DB::table('failed_jobs')->pluck('payload')
+            ->map(fn (string $payload): string => class_basename((string) (json_decode($payload, true)['displayName'] ?? '?')))
+            ->countBy()->sortDesc()
+            ->map(fn (int $count, string $name): string => "{$name} × {$count}")
+            ->implode(', ');
+    }
+
     public function render(): View
     {
         $companyCreate = $this->latestRuns->get(OneCSyncType::CompanyCreate->operation());
 
+        $health = app(ExchangeHealth::class)->report();
+
         return view('livewire.crm.integrations.one-c-sync', [
             'types' => OneCSyncType::cases(),
+            // S16 Part B: health per type, cron heartbeat, queue backlog, overall status.
+            'health' => $health,
+            'healthByType' => collect($health['types'])->keyBy(fn (array $row): string => $row['type']->value),
+            'alertsOn' => ExchangeAlerts::enabled(),
+            'canManageAlerts' => auth()->user()->can('settings.manage'),
+            'failedJobs' => $health['queue']['failed'] > 0 ? self::failedJobSummary() : '',
             'isConnected' => OneCClient::isConfigured(),
             'host' => parse_url((string) config('one_c.base_url'), PHP_URL_HOST),
             'canRun' => auth()->user()->can('admin-only'),

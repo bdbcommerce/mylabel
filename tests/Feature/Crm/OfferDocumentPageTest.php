@@ -290,7 +290,8 @@ class OfferDocumentPageTest extends TestCase
 
         $this->actingAs($this->operator)->get(route('crm.offers', ['status' => 'archived']))
             ->assertSee($archived->number)
-            ->assertSee('<option value="archived">'.__('crm.offers.archived').'</option>', false);
+            // S16 list-status change: the phone dropdown marks its option on the server (it also carries the 1C filters).
+            ->assertSee('<option value="archived" selected>'.__('crm.offers.archived').'</option>', false);
     }
 
     public function test_index_shows_cards_or_table_by_its_own_width(): void

@@ -291,7 +291,8 @@ class Product extends Model
      */
     public function mainSupplier(): BelongsTo
     {
-        return $this->belongsTo(Company::class, 'main_supplier_id');
+        // Archived companies included: the product card says "archived" instead of "not matched" (S16 QA).
+        return $this->belongsTo(Company::class, 'main_supplier_id')->withTrashed();
     }
 
     /**

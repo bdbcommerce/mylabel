@@ -9,6 +9,7 @@ use App\Enums\DeliveryStatus;
 use App\Enums\SyncState;
 use App\Models\Concerns\HasDocumentRelations;
 use App\Models\Concerns\HasEDocuments;
+use App\Services\OneC\DocumentSyncStatus;
 use Database\Factories\DeliveryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -134,7 +135,8 @@ class Delivery extends Model
     #[Scope]
     protected function oneCProblem(Builder $query): void
     {
-        $query->where('sync_state', SyncState::Failed);
+        // One definition with the 1C column, ?sync= and the sync page counts (S16 QA fix).
+        DocumentSyncStatus::filter($query, 'problem');
     }
 
     public function isCompleted(): bool

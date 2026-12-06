@@ -40,8 +40,23 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            // Longer than the longest job timeout (ParseSupplierInvoice: 300 s) so a running job is never handed out twice.
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 360),
+            // Short jobs only (Telegram notices, KPI evaluation), worked by the scheduled short run with --timeout=55:
+            // longer than that, so a running job is never handed out twice (S16 cron-only server).
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 150),
+            'after_commit' => false,
+        ],
+
+        /*
+        | The "long" queue (S16, cron only): 1C runs and pushes, the supplier-invoice reader, product drawings,
+        | e-documents (App\Jobs\Concerns\RunsOnLongQueue). Same table, its own scheduled worker (--timeout=900) and a
+        | retry_after longer than the longest job (RunOneCSync / RunEDocumentSync 900 s), so a long job is never started twice.
+        */
+        'database_long' => [
+            'driver' => 'database',
+            'connection' => env('DB_QUEUE_CONNECTION'),
+            'table' => env('DB_QUEUE_TABLE', 'jobs'),
+            'queue' => 'long',
+            'retry_after' => (int) env('DB_QUEUE_LONG_RETRY_AFTER', 1000),
             'after_commit' => false,
         ],
 

@@ -25,13 +25,14 @@
             </div>
 
             {{-- Phones: one dropdown instead of a wrapping row of chips. --}}
-            <select wire:model.live="status" aria-label="{{ __('crm.columns.status') }}"
+            <select x-data x-on:change="const v = $event.target.value; v.startsWith('sync:') ? ($wire.set('status', ''), $wire.set('sync', v.slice(5))) : ($wire.set('sync', ''), $wire.set('status', v))" aria-label="{{ __('crm.columns.status') }}"
                     class="min-h-11 w-full cursor-pointer rounded-[9px] border border-line bg-white px-3 text-base text-ink outline-none focus:border-primary sm:hidden">
-                <option value="">{{ __('crm.offers.all_statuses') }}</option>
+                <option value="" @selected($sync === '' && $status === '')>{{ __('crm.offers.all_statuses') }}</option>
                 @foreach ($statuses as $statusOption)
-                    <option value="{{ $statusOption->value }}" wire:key="status-option-{{ $statusOption->value }}">{{ $statusOption->label() }}</option>
+                    <option value="{{ $statusOption->value }}" @selected($sync === '' && $status === $statusOption->value) wire:key="status-option-{{ $statusOption->value }}">{{ $statusOption->label() }}</option>
                 @endforeach
-                <option value="{{ $archivedFilter }}">{{ __('crm.offers.archived') }}</option>
+                <option value="{{ $archivedFilter }}" @selected($sync === '' && $status === $archivedFilter)>{{ __('crm.offers.archived') }}</option>
+                @include('livewire.crm.partials.sync-options', ['for' => \App\Models\Offer::class, 'only' => ['problem', 'waiting']])
             </select>
 
             <div class="hidden sm:contents">
@@ -54,6 +55,7 @@
                         ])>
                     {{ __('crm.offers.archived') }}
                 </button>
+                @include('livewire.crm.partials.sync-chips', ['for' => \App\Models\Offer::class])
             </div>
 
             {{-- S4: storefront requests (any status); combines with the status filter. --}}
@@ -98,7 +100,6 @@
                                     @if ($offer->isArchived())
                                         <x-crm.badge tone="muted">{{ __('crm.offers.archived') }}</x-crm.badge>
                                     @endif
-                                    <x-crm.sync-badge :state="$offer->sync_state" :awaiting-client="$offer->isFromWebsite() && $offer->awaitsClientVerification()" :awaiting-company="$offer->awaitsCompanyInOneC()" />
                                     @if ($offer->public_code !== null)
                                         <x-crm.badge :tone="['live' => 'ok', 'off' => 'warn', 'waiting' => 'info'][$offer->linkState()] ?? 'muted'">{{ __('crm.columns.link') }}: {{ __('crm.offer_ui.link.state.'.$offer->linkState()) }}</x-crm.badge>
                                     @endif
@@ -107,6 +108,7 @@
                             </div>
                             <x-crm.icon name="chevron-right" :size="18" class="text-ink-soft" />
                         </a>
+                    <div class="px-3 pb-2" data-sync-card-line><x-crm.sync-status :document="$offer" /></div>
                     </li>
                 @endforeach
             </ul>
@@ -118,7 +120,7 @@
                             @foreach (array_filter(['document' => 'left', 'client' => 'left', 'status' => 'left', 'valid_until' => 'left', 'manager' => $showManager ? 'left' : null, 'link' => 'left', 'total' => 'right']) as $column => $align)
                                 <th @class(['border-b border-line px-4.5 py-2.5 text-xs font-semibold tracking-wide whitespace-nowrap text-ink-soft uppercase', 'text-left' => $align === 'left', 'text-right' => $align === 'right']) wire:key="col-{{ $column }}">
                                     {{ __("crm.columns.{$column}") }}
-                                </th>
+                                @if ($column === 'status')<x-crm.sync-hint :for="\App\Models\Offer::class" />@endif</th>
                             @endforeach
                         </tr>
                     </thead>
@@ -141,8 +143,7 @@
                                     @if ($offer->isArchived())
                                         <x-crm.badge tone="muted" class="ml-1">{{ __('crm.offers.archived') }}</x-crm.badge>
                                     @endif
-                                    <x-crm.sync-badge :state="$offer->sync_state" :awaiting-client="$offer->isFromWebsite() && $offer->awaitsClientVerification()" :awaiting-company="$offer->awaitsCompanyInOneC()" class="ml-1" />
-                                </td>
+                                <div class="mt-1" data-sync-cell><x-crm.sync-status :document="$offer" compact /></div></td>
                                 <td class="px-4.5 py-3 whitespace-nowrap text-ink-soft">{{ $offer->valid_until?->translatedFormat('j M Y') ?? '—' }}</td>
                                 @if ($showManager)
                                     <td class="max-w-48 truncate px-4.5 py-3 text-ink-soft">{{ $offer->manager?->name ?? '—' }}</td>
@@ -204,7 +205,7 @@
                             <x-crm.badge :tone="$offer->status->tone()">{{ $offer->status->label() }}</x-crm.badge>
                             @if ($offer->isOverdue())<x-crm.badge tone="warn">{{ __('crm.offers.overdue') }}</x-crm.badge>@endif
                             @if ($offer->isArchived())<x-crm.badge tone="muted">{{ __('crm.offers.archived') }}</x-crm.badge>@endif
-                            <x-crm.sync-badge :state="$offer->sync_state" :awaiting-client="$offer->isFromWebsite() && $offer->awaitsClientVerification()" :awaiting-company="$offer->awaitsCompanyInOneC()" />
+                            <x-crm.sync-status :document="$offer" />
                             <x-crm.money :amount="$offer->total" class="ml-auto text-sm font-bold" />
                         </div>
                         <a href="{{ route('crm.offers.show', $offer) }}" class="mt-1.5 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-primary hover:underline sm:min-h-0" data-action="open-full-page">

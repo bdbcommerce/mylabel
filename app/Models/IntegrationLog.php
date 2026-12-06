@@ -6,6 +6,7 @@ use App\Enums\IntegrationDirection;
 use App\Enums\IntegrationLogStatus;
 use App\Enums\IntegrationSystem;
 use App\Enums\SyncTrigger;
+use App\Services\System\SecretScrubber;
 use Database\Factories\IntegrationLogFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -25,6 +26,21 @@ class IntegrationLog extends Model
 {
     /** @use HasFactory<IntegrationLogFactory> */
     use HasFactory;
+
+    /**
+     * Credentials never reach the table (S16 QA fix 1): the error text and every string in the request / response
+     * bodies go through SecretScrubber on every save.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (IntegrationLog $log): void {
+            foreach (['error', 'request', 'response'] as $field) {
+                if ($log->isDirty($field) && $log->getAttribute($field) !== null) {
+                    $log->setAttribute($field, SecretScrubber::value($log->getAttribute($field)));
+                }
+            }
+        });
+    }
 
     /**
      * Get the attributes that should be cast.

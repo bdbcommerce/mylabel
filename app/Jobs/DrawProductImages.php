@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\RunsOnLongQueue;
 use App\Models\Product;
 use App\Services\Products\Drawings\ProductDrawings;
 use App\Services\Products\Drawings\SvgRasterizer;
@@ -16,11 +17,14 @@ use Illuminate\Foundation\Queue\Queueable;
  */
 class DrawProductImages implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
-    use Queueable;
+    use Queueable, RunsOnLongQueue;
 
     public int $tries = 1;
 
-    public function __construct(public int $productId) {}
+    public function __construct(public int $productId)
+    {
+        $this->onLongQueue();
+    }
 
     public function uniqueId(): string
     {

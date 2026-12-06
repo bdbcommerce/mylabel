@@ -19,6 +19,7 @@ use App\Services\Documents\SupplierInvoiceQueues;
 use App\Services\Investments\InvestmentQueues;
 use App\Services\Kpi\KpiMonthClose;
 use App\Services\Leads\LeadQuery;
+use App\Services\OneC\ExchangeHealth;
 use App\Services\ServiceTickets\PartsWanted;
 use App\Services\ServiceTickets\ServiceQueues;
 use App\Services\Tasks\TaskQueues;
@@ -78,6 +79,14 @@ class NavBadges
         // E-documents no host was found for (S13b review §3): admin, finance link them by hand.
         if ($user->can('e-documents.view')) {
             $badges['e-documents'] = EDocument::query()->unmatched()->where('status', '!=', EDocumentStatus::Cancelled)->count();
+        }
+
+        // S16 Part B: the 1C exchange's open problems, admins only (red: failing / stuck / cron down / queue; amber: late).
+        if ($user->can('integrations.view') && $user->can('admin-only')) {
+            $health = app(ExchangeHealth::class)->badge();
+            $badges['sync-1c'] = $health['count'];
+            $badges['sync-1c:bad'] = (int) $health['bad'];
+            $badges['sync-1c:warn'] = (int) (! $health['bad'] && $health['warn']);
         }
 
         // Price agreements waiting for activation (S8 Q6): only for those who activate them (admins).

@@ -7,6 +7,7 @@ use App\Enums\SyncState;
 use App\Models\Concerns\HasDocumentRelations;
 use App\Models\Concerns\HasEDocuments;
 use App\Services\Documents\InvoiceBilling;
+use App\Services\OneC\DocumentSyncStatus;
 use App\Services\Search\SearchTerm;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -177,7 +178,8 @@ class ClientInvoice extends Model
     #[Scope]
     protected function oneCProblem(Builder $query): void
     {
-        $query->where($query->qualifyColumn('sync_state'), SyncState::Failed);
+        // One definition with the 1C column, ?sync= and the sync page counts (S16 QA fix).
+        DocumentSyncStatus::filter($query, 'problem');
     }
 
     /**
@@ -188,7 +190,7 @@ class ClientInvoice extends Model
     #[Scope]
     protected function oneCWaiting(Builder $query): void
     {
-        $query->where($query->qualifyColumn('sync_state'), SyncState::Pending);
+        DocumentSyncStatus::filter($query, 'waiting');
     }
 
     /**

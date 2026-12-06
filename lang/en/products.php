@@ -143,6 +143,7 @@ return [
         'short_name' => 'Short name',
         'main_supplier' => 'Main supplier (1C)',
         'supplier_unmatched' => '1C id not matched yet',
+        'supplier_archived' => 'Company archived',
     ],
     'form' => [
         'catalog' => 'Catalog',

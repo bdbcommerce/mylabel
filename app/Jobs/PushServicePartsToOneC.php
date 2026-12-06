@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\RunsOnLongQueue;
 use App\Services\OneC\OneCException;
 use App\Services\OneC\ServicePartsSync;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
@@ -15,13 +16,16 @@ use Illuminate\Queue\Middleware\WithoutOverlapping;
  */
 class PushServicePartsToOneC implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
-    use Queueable;
+    use Queueable, RunsOnLongQueue;
 
     public int $tries = 1;
 
     public int $uniqueFor = 3600;
 
-    public function __construct(public string $ticketId) {}
+    public function __construct(public string $ticketId)
+    {
+        $this->onLongQueue();
+    }
 
     public function uniqueId(): string
     {

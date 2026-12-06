@@ -9,6 +9,7 @@ use App\Enums\SyncTrigger;
 use App\Models\IntegrationLog;
 use App\Models\SyncCursor;
 use App\Models\User;
+use App\Services\System\SecretScrubber;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -54,7 +55,8 @@ class SyncRunner
             // The handler commits its own data before returning; nothing below runs if it throws.
             $result = $handler->run($type->endpoint(), $cursorRow->cursor, $subjectId);
         } catch (Throwable $exception) {
-            $message = $exception instanceof OneCException ? $exception->getMessage() : __('crm.sync.errors.unexpected', ['message' => Str::limit($exception->getMessage(), 300)]);
+            // Scrubbed before it is stored anywhere (S16 QA fix 1): the log row and the cursor's last error.
+            $message = (string) SecretScrubber::text($exception instanceof OneCException ? $exception->getMessage() : __('crm.sync.errors.unexpected', ['message' => Str::limit($exception->getMessage(), 300)]));
 
             $log->update([
                 'status' => IntegrationLogStatus::Failed,

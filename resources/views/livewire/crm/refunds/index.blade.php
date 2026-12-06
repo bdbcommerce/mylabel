@@ -39,6 +39,7 @@
                 @foreach (\App\Livewire\Crm\Refunds\Index::FILTERS as $filterOption)
                     <button type="button" wire:click="toggleFilter('{{ $filterOption }}')" wire:key="filter-chip-{{ $filterOption }}" class="{{ $chipClass($filter === $filterOption, true) }}" aria-pressed="{{ $filter === $filterOption ? 'true' : 'false' }}" data-chip="{{ $filterOption }}">{{ __("invoices.filters.{$filterOption}") }} · {{ $this->filterCounts[$filterOption] }}</button>
                 @endforeach
+                @include('livewire.crm.partials.sync-chips', ['for' => \App\Models\Refund::class, 'only' => []])
             </div>
         </div>
 
@@ -63,24 +64,25 @@
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <span class="font-mono text-[15px] font-semibold whitespace-nowrap text-primary">{{ $refund->number }}</span>
-                                    <span class="flex flex-wrap gap-1">@include('livewire.crm.refunds.partials.badges', ['refund' => $refund])</span>
+                                    <span class="flex flex-wrap gap-1">@include('livewire.crm.refunds.partials.badges', ['refund' => $refund, 'syncBadge' => 'none'])</span>
                                 </div>
                                 <div class="mt-0.5 truncate text-sm">{{ $refund->company?->displayName() }}</div>
                                 <div class="mt-1 flex flex-wrap justify-between gap-x-3 text-sm"><b><x-crm.money :amount="$refund->amount" /></b><span class="text-xs text-ink-soft">{{ $account($refund) }}</span></div>
                             </div>
                             <x-crm.icon name="chevron-right" :size="18" class="text-ink-soft" />
                         </a>
+                    <div class="px-3 pb-2" data-sync-card-line><x-crm.sync-status :document="$refund" /></div>
                     </li>
                 @endforeach
             </ul>
             <div class="hidden @4xl:block">
                 <table class="w-full table-fixed border-collapse text-[13px]">
-                    <colgroup><col class="w-[14%]"><col class="w-[17%]"><col class="w-[11%]"><col class="w-[15%]"><col class="w-[13%]"><col class="w-[10%]"><col class="w-[9%]"><col class="w-[11%]"></colgroup>
+                    <colgroup><col class="w-[14%]"><col class="w-[15%]"><col class="w-[11%]"><col class="w-[13%]"><col class="w-[13%]"><col class="w-[10%]"><col class="w-[13%]"><col class="w-[11%]"></colgroup>
                     <thead><tr>
-                        @foreach (['number', 'client', 'amount', 'account', 'reason', 'creator', 'status', 'one_c'] as $column)
-                            <th @class(['border-b border-line px-3 py-2.5 text-left text-xs font-semibold tracking-wide text-ink-soft uppercase', 'text-right' => $column === 'amount']) wire:key="col-{{ $column }}">{{ __("refunds.columns.{$column}") }}</th>
+                        @foreach (['number', 'client', 'amount', 'account', 'reason', 'creator', 'status'] as $column)
+                            <th @class(['border-b border-line px-3 py-2.5 text-left text-xs font-semibold tracking-wide text-ink-soft uppercase', 'text-right' => $column === 'amount']) wire:key="col-{{ $column }}">{{ __("refunds.columns.{$column}") }}@if ($column === 'status')<x-crm.sync-hint :for="\App\Models\Refund::class" />@endif</th>
                         @endforeach
-                    </tr></thead>
+                        </tr></thead>
                     <tbody>
                         @foreach ($this->refunds as $refund)
                             <tr wire:key="refund-{{ $refund->id }}" class="border-b border-line align-top last:border-b-0 hover:bg-canvas">
@@ -90,8 +92,7 @@
                                 <td class="px-3 py-3 break-words">{{ $account($refund) }}</td>
                                 <td class="px-3 py-3 break-words">{{ $refund->reason_code?->label() }}</td>
                                 <td class="px-3 py-3 break-words text-ink-soft">{{ $refund->creator?->name }}</td>
-                                <td class="px-3 py-3"><x-crm.badge :tone="$refund->status->tone()" class="break-words">{{ $refund->status->label() }}</x-crm.badge></td>
-                                <td class="px-3 py-3">@if ($refund->sync_state)<x-crm.sync-badge :state="$refund->sync_state" class="break-words" />@else<span class="text-ink-soft">—</span>@endif</td>
+                                <td class="px-3 py-3"><x-crm.badge :tone="$refund->status->tone()" class="break-words">{{ $refund->status->label() }}</x-crm.badge><div class="mt-1" data-sync-cell><x-crm.sync-status :document="$refund" compact /></div></td>
                             </tr>
                         @endforeach
                     </tbody>

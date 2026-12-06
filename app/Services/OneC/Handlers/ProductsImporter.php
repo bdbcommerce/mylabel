@@ -74,7 +74,7 @@ class ProductsImporter extends InboundImporter
         $result = parent::run($endpoint, $cursor, $subjectId);
 
         foreach ($this->unknownUnits as $unit => $count) {
-            $result->warn(__('crm.sync.products.unknown_unit', ['unit' => $unit, 'count' => $count]));
+            $result->warn('products.unknown_unit', ['unit' => $unit, 'count' => $count]);
         }
 
         $this->archiveMissing($result);
@@ -227,7 +227,7 @@ class ProductsImporter extends InboundImporter
         $records = count($this->raw);
 
         if ($records === 0 || ($this->reportedCount !== null && $this->reportedCount !== $records)) {
-            $result->warn(__('crm.sync.products.incomplete', ['count' => $this->reportedCount ?? 0, 'records' => $records]));
+            $result->warn('products.incomplete', ['count' => $this->reportedCount ?? 0, 'records' => $records]);
 
             return;
         }
@@ -244,7 +244,7 @@ class ProductsImporter extends InboundImporter
         $limit = (float) ($this->endpoint['missing_stop_pct'] ?? 10);
 
         if ($total > 0 && $candidates->count() * 100 / $total > $limit) {
-            $result->warn(__('crm.sync.products.safety_stop', ['count' => $candidates->count(), 'total' => $total, 'pct' => $limit]));
+            $result->warn('products.safety_stop', ['count' => $candidates->count(), 'total' => $total, 'pct' => $limit]);
 
             return;
         }

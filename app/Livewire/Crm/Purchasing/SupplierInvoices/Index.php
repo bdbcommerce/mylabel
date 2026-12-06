@@ -3,6 +3,7 @@
 namespace App\Livewire\Crm\Purchasing\SupplierInvoices;
 
 use App\Enums\SupplierInvoiceParseState;
+use App\Livewire\Crm\Concerns\FiltersBySyncState;
 use App\Models\Company;
 use App\Models\PurchaseOrder;
 use App\Models\SupplierInvoice;
@@ -27,7 +28,7 @@ use Livewire\WithPagination;
 #[Layout('layouts::crm')]
 class Index extends Component
 {
-    use WithPagination;
+    use FiltersBySyncState, WithPagination;
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -83,7 +84,7 @@ class Index extends Component
                 ->orWhereIn('purchase_order_id', PurchaseOrder::query()->where('number', 'like', "%{$term}%")->select('id'))
                 ->orWhereHas('items.purchaseOrderItem.purchaseOrder', fn (Builder $po) => $po->where('number', 'like', "%{$term}%")))))
             ->when(in_array($filter, SupplierInvoiceQueues::OLDEST_FIRST, true), fn (Builder $query) => $query->oldest(), fn (Builder $query) => $query->latest())
-            ->paginate(20);
+            ->tap(fn ($query) => $this->applySyncFilter($query))->paginate(20);
     }
 
     /**

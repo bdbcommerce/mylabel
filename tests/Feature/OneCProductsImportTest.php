@@ -114,7 +114,7 @@ class OneCProductsImportTest extends TestCase
         $this->assertNull($odd->main_supplier_id);
         $this->assertSame('unknown-company', $odd->main_supplier_external_id);
         $this->assertSame(['skipped_flag' => 1], $log->response['counts']);
-        $this->assertSame([__('crm.sync.products.unknown_unit', ['unit' => 'бут', 'count' => 1])], $log->response['warnings']);
+        $this->assertSame([['code' => 'products.unknown_unit', 'params' => ['unit' => 'бут', 'count' => 1]]], $log->response['warnings']);
     }
 
     public function test_the_main_supplier_is_linked_later_by_the_companies_import_and_never_creates_a_company(): void
@@ -179,19 +179,19 @@ class OneCProductsImportTest extends TestCase
         $log = $this->sync();
         $this->assertSame(0, Product::where('status', ProductStatus::Archived->value)->count());
         $this->assertTrue(Product::where('external_1c_id', 'p-new')->exists());
-        $this->assertSame([__('crm.sync.products.safety_stop', ['count' => 3, 'total' => 21, 'pct' => 10.0])], $log->response['warnings']);
+        $this->assertSame([['code' => 'products.safety_stop', 'params' => ['count' => 3, 'total' => 21, 'pct' => 10]]], $log->response['warnings']);
 
         // count ≠ records: nothing archived either.
         $this->reply(array_slice($items, 1), count: 25);
         $log = $this->sync();
         $this->assertSame(0, Product::where('status', ProductStatus::Archived->value)->count());
-        $this->assertSame([__('crm.sync.products.incomplete', ['count' => 25, 'records' => 19])], $log->response['warnings']);
+        $this->assertSame([['code' => 'products.incomplete', 'params' => ['count' => 25, 'records' => 19]]], $log->response['warnings']);
 
         // An empty list: nothing archived.
         $this->reply([]);
         $log = $this->sync();
         $this->assertSame(0, Product::where('status', ProductStatus::Archived->value)->count());
-        $this->assertSame([__('crm.sync.products.incomplete', ['count' => 0, 'records' => 0])], $log->response['warnings']);
+        $this->assertSame([['code' => 'products.incomplete', 'params' => ['count' => 0, 'records' => 0]]], $log->response['warnings']);
     }
 
     public function test_one_bad_record_fails_alone_and_is_not_archived(): void

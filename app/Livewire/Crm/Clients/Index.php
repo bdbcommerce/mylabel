@@ -4,6 +4,7 @@ namespace App\Livewire\Crm\Clients;
 
 use App\Enums\CompanyStatus;
 use App\Enums\RegistrationStatus;
+use App\Livewire\Crm\Concerns\FiltersBySyncState;
 use App\Models\Company;
 use App\Models\Offer;
 use App\Models\Order;
@@ -34,7 +35,7 @@ use Livewire\WithPagination;
 #[Layout('layouts::crm')]
 class Index extends Component
 {
-    use WithPagination;
+    use FiltersBySyncState, WithPagination;
 
     public const CUSTOMER_FILTERS = ['mine', 'unassigned', 'blocked', 'pending', 'archived'];
 
@@ -204,7 +205,7 @@ class Index extends Component
             )
             ->orderByRaw('coalesce(short_name, legal_name)')
             ->orderBy('id')
-            ->paginate(25);
+            ->tap(fn ($query) => $this->applySyncFilter($query))->paginate(25);
     }
 
     /**

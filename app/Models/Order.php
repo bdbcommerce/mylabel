@@ -11,6 +11,7 @@ use App\Enums\SyncState;
 use App\Models\Concerns\HasDocumentRelations;
 use App\Models\Concerns\HasStaffVisibility;
 use App\Services\Documents\Quantity;
+use App\Services\OneC\DocumentSyncStatus;
 use App\Services\Search\SearchTerm;
 use Carbon\CarbonInterface;
 use Database\Factories\OrderFactory;
@@ -121,7 +122,8 @@ class Order extends Model
     #[Scope]
     protected function oneCProblem(Builder $query): void
     {
-        $query->where('sync_state', SyncState::Failed);
+        // One definition with the 1C column, ?sync= and the sync page counts (S16 QA fix): a cancelled order is excluded.
+        DocumentSyncStatus::filter($query, 'problem');
     }
 
     /**
