@@ -2,19 +2,23 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PageStatus;
 use App\Models\Banner;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\OfferTemplate;
 use App\Models\Page;
+use App\Models\PageTranslation;
 use App\Models\Post;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Settings\CompanyDetails;
+use App\Services\Website\RichText;
 use Database\Seeders\AdminSeeder;
 use Database\Seeders\BaseDataSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\WebsitePageSeeder;
 use Faker\Generator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -114,11 +118,17 @@ class ProductionSeedTest extends TestCase
         $this->assertSame(collect(BaseDataSeeder::CATEGORY_ATTRIBUTES)->flatten()->count(), $this->app['db']->table('category_product_attribute')->count());
         $this->assertSame(30, Brand::query()->count());
 
-        $this->assertEqualsCanonicalizing(array_keys(BaseDataSeeder::SETTINGS), Setting::query()->pluck('key')->all());
+        $this->assertEqualsCanonicalizing([...array_keys(BaseDataSeeder::SETTINGS), CompanyDetails::SETTING_KEY], Setting::query()->pluck('key')->all());
         $this->assertSame(50_000_000, Setting::lookup('purchase_orders.approval_threshold_uzs'));
         $this->assertNull(Setting::lookup('stock.default_warehouse_id'));
         $this->assertNull(Setting::lookup('kpi.start_month'));
-        $this->assertSame([], CompanyDetails::current()->values);
+        // User 2026-12-06: our real legal entity in every environment; no director.
+        $details = CompanyDetails::current();
+        foreach (BaseDataSeeder::COMPANY_DETAILS as $field => $value) {
+            $this->assertSame($value, $details->get($field), $field);
+        }
+        $this->assertSame('"BDB COMMERCE AND SERVICE" MChJ', $details->get('legal_name'));
+        $this->assertNull($details->get('director_name'));
 
         $template = OfferTemplate::query()->sole();
         $this->assertSame('Standart tijorat taklifi', $template->name);
@@ -127,10 +137,63 @@ class ProductionSeedTest extends TestCase
         $this->assertNull($template->signatory_name);
         $this->assertSame(['uz', 'ru', 'en'], $template->completeLanguages());
 
-        $this->assertSame(5, Page::query()->count());
+        $this->assertPagesSeeded();
         $this->assertSame(6, Banner::query()->count());
         $this->assertSame(9, Post::query()->count());
         Storage::disk('public')->assertExists(Banner::query()->orderBy('id')->first()->desktop_image);
+    }
+
+    /**
+     * The six fixed pages (user 2026-12-06): complete in uz / ru / en with SEO fields within their limits; About,
+     * Delivery, Contacts and Career published, Warranty and Privacy hidden.
+     */
+    private function assertPagesSeeded(): void
+    {
+        $this->assertSame(Page::KEYS, Page::query()->orderBy('id')->pluck('key')->all());
+        $this->assertSame(18, PageTranslation::query()->where('is_complete', true)->count());
+
+        foreach (Page::query()->with('translations')->get() as $page) {
+            $this->assertSame(WebsitePageSeeder::STATUSES[$page->key], $page->status, $page->key);
+            $this->assertEqualsCanonicalizing(['uz', 'ru', 'en'], $page->translations->pluck('locale')->all());
+
+            foreach ($page->translations as $translation) {
+                $this->assertTrue($translation->is_complete);
+                $this->assertNotEmpty($translation->seo_title);
+                // QA 2026-12-07: the layout appends " — MyLabel"; the whole <title> stays within 60 characters.
+                $this->assertStringNotContainsStringIgnoringCase('mylabel', $translation->seo_title, 'the brand comes from the layout');
+                $this->assertLessThanOrEqual(60, mb_strlen($translation->seo_title.' — MyLabel'), "{$page->key} {$translation->locale}");
+                $this->assertNotEmpty($translation->seo_description);
+                $this->assertLessThanOrEqual(160, mb_strlen($translation->seo_description), "{$page->key} {$translation->locale}");
+                $this->assertSame(app(RichText::class)->sanitize($translation->body), $translation->body, 'the body is what a CRM save keeps');
+            }
+        }
+    }
+
+    public function test_a_rerun_keeps_edited_page_texts_statuses_and_company_details_and_fills_only_gaps(): void
+    {
+        Storage::fake('public');
+        $this->production();
+        $this->runSeeder(DatabaseSeeder::class);
+
+        $about = Page::query()->where('key', 'about')->sole();
+        $about->update(['status' => PageStatus::Hidden]);
+        $about->translations()->where('locale', 'ru')->sole()->update(['title' => 'О нас (изменено)', 'seo_title' => null]);
+        Page::query()->where('key', 'privacy')->sole()->update(['status' => PageStatus::Published]);
+        Page::query()->where('key', 'career')->sole()->translations()->where('locale', 'en')->delete();
+        $details = CompanyDetails::current()->values;
+        CompanyDetails::save([...$details, 'phone' => '998901112233', 'email' => null]);
+
+        $this->runSeeder(DatabaseSeeder::class);
+
+        $about->refresh();
+        $ru = $about->translations()->where('locale', 'ru')->sole();
+        $this->assertSame(PageStatus::Hidden, $about->status, 'a status is set only when the page is created');
+        $this->assertSame('О нас (изменено)', $ru->title);
+        $this->assertSame(WebsitePageSeeder::texts()['about']['ru'][1], $ru->seo_title, 'an emptied field is filled again');
+        $this->assertSame(PageStatus::Published, Page::query()->where('key', 'privacy')->sole()->status);
+        $this->assertTrue(Page::query()->where('key', 'career')->sole()->translations()->where('locale', 'en')->sole()->is_complete, 'a missing language is added');
+        $this->assertSame('998901112233', CompanyDetails::current()->get('phone'), 'an edited value is kept');
+        $this->assertSame('info@mylabel.uz', CompanyDetails::current()->get('email'), 'an emptied value is filled again');
     }
 
     public function test_a_second_production_run_adds_nothing_and_keeps_edited_values(): void

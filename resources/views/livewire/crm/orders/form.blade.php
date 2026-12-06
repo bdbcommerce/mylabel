@@ -207,7 +207,7 @@
         </section>
 
         {{-- Lines: product search + one row per line; phones edit a line in a bottom sheet. --}}
-        <section class="@container overflow-hidden rounded-[14px] border border-line bg-white" x-data="{ sheet: null }" data-lines="editor">
+        <section class="@container overflow-hidden rounded-[14px] border border-line bg-white" x-data="{ sheet: null }" x-on:crm-open-line-sheet.window="const key = $event.detail; sheet = key; $nextTick(() => setTimeout(() => { const price = document.getElementById('sheet-price-' + key); price?.focus(); price?.select(); }, 30))" data-lines="editor">
             <div class="flex items-center gap-2 border-b border-line px-4 py-3.5 sm:px-4.5">
                 <h2 class="text-[15px] font-bold">{{ __('crm.documents.lines') }}</h2>
                 <span class="text-ink-soft">{{ count($lines) }}</span>
@@ -458,6 +458,12 @@
                         <button type="button" class="font-semibold text-bad-fg underline" x-on:click="Alpine.$data(document.querySelector('.doc-page')).openPanel(); $nextTick(() => document.getElementById('credit-block-p')?.scrollIntoView({ block: 'center' }))">{{ $acceptBlocked }}</button>
                     @else
                         {{ $acceptBlocked }}
+                        @php($unpriced = $this->unpricedLines())
+                        @if ($unpriced['count'] > 0 && $acceptBlocked === \App\Services\Documents\UnpricedLines::orderMessage($unpriced['count']))
+                            {{-- Desktop: focus the price cell; phones (cell hidden): open the line's sheet. --}}
+                            <button type="button" data-action="fix-unpriced" x-on:click="const field = document.getElementById(@js('line-price-'.$unpriced['first'])); if (field && field.offsetParent) { field.focus(); field.select(); } else { $dispatch('crm-open-line-sheet', @js($unpriced['first'])); }"
+                                    class="ml-1 inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary underline sm:min-h-0">{{ __('unpriced.fix_line') }}</button>
+                        @endif
                     @endif
                 </p>
             @endif

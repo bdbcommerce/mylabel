@@ -19,6 +19,7 @@ return [
         'cases' => 'Loyihalar',
         'news' => 'Yangiliklar',
         'contacts' => 'Kontaktlar',
+        'career' => 'Vakansiyalar',
         'dealer' => 'Diler boʻlish',
     ],
 

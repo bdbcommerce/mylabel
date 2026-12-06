@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\Documents\DocumentTotals;
 use App\Services\Documents\OfferWorkflow;
 use App\Services\Documents\TransitionNotAllowed;
+use App\Services\Documents\UnpricedLines;
 use App\Services\Pricing\PriceResolver;
 use App\Services\Pricing\RepriceNotice;
 use App\Services\Pricing\StockAvailability;
@@ -182,6 +183,16 @@ class Form extends Component
     }
 
     /**
+     * Lines with no price (0 not typed by hand, user 2026-12-06): how many and the first one's key (the fix button).
+     *
+     * @return array{count: int, first: ?string}
+     */
+    public function unpricedLines(): array
+    {
+        return UnpricedLines::inEditor($this->lines);
+    }
+
+    /**
      * Why Send is disabled right now, or null (user, 2026-10-20: the reason is shown next to the button).
      */
     #[Computed]
@@ -190,6 +201,7 @@ class Form extends Component
         return match (true) {
             $this->lockedClientId() !== null => __('website.crm.errors.verify_first'),
             $this->lines === [] => __('crm.offer_editor.send_blocked.no_lines'),
+            $this->unpricedLines()['count'] > 0 => UnpricedLines::offerMessage($this->unpricedLines()['count']),
             $this->appliedContacts->isEmpty() => __('crm.offer_editor.send_blocked.no_contacts'),
             default => $this->appliedTemplateProblem,
         };

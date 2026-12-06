@@ -253,7 +253,10 @@ class WebsiteContentServicesTest extends TestCase
 
         $this->assertSame(Page::KEYS, Page::query()->orderBy('id')->pluck('key')->all());
         $this->assertSame(PageStatus::Published, Page::query()->where('key', 'contacts')->first()->status);
-        $this->assertSame(PageStatus::Hidden, Page::query()->where('key', 'about')->first()->status);
+        // User 2026-12-06: About, Delivery, Contacts and Career published; Warranty and Privacy hidden; all in uz / ru / en.
+        $this->assertSame(PageStatus::Published, Page::query()->where('key', 'about')->first()->status);
+        $this->assertSame(PageStatus::Hidden, Page::query()->where('key', 'warranty')->first()->status);
+        $this->assertTrue(Page::query()->with('translations')->where('key', 'career')->first()->isCompleteIn('en'));
         $this->assertTrue(Page::query()->with('translations')->where('key', 'about')->first()->isCompleteIn('uz'));
 
         $about = Page::query()->where('key', 'about')->first();
@@ -261,7 +264,7 @@ class WebsiteContentServicesTest extends TestCase
 
         $this->seed(WebsitePageSeeder::class);
 
-        $this->assertSame(5, Page::query()->count());
+        $this->assertSame(6, Page::query()->count());
         $this->assertSame('Edited', $about->translations()->where('locale', 'uz')->value('title'));
     }
 

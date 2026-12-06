@@ -47,7 +47,12 @@
     @endif
 
     @if ($user->hasAnyRole(['admin', 'finance']) && $order->isVisibleTo($user))
-        @can('acceptOverCredit', $order)
+        @php($unpricedCount ??= \App\Services\Documents\UnpricedLines::count($order->items))
+        @if ($unpricedCount > 0)
+            {{-- User 2026-12-06: lines with no price block "Accept anyway" too (the server refuses it). --}}
+            <x-crm.panel-action icon="check" :label="__('credit.override.action')" data-action="accept-anyway" disabled aria-describedby="credit-unpriced-{{ $suffix }}" />
+            <p id="credit-unpriced-{{ $suffix }}" class="-mt-1 px-1 text-[12.5px] text-ink-soft">{{ \App\Services\Documents\UnpricedLines::orderMessage($unpricedCount) }}</p>
+        @elsecan('acceptOverCredit', $order)
             <x-crm.panel-action :variant="$user->can('accept', $order) ? 'secondary' : 'primary'" icon="check" :label="__('credit.override.action')" data-action="accept-anyway"
                                 x-on:click="crmAcceptOverCredit($wire, $el)" :hint="__('credit.override.hint')" />
         @else

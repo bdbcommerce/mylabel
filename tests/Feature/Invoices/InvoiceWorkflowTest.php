@@ -186,7 +186,10 @@ class InvoiceWorkflowTest extends TestCase
         $free = Product::factory()->consumable()->create(['base_price' => 0, 'vat_rate' => 12]);
         ProductPrice::factory()->create(['product_id' => $free->id, 'price_type_id' => $this->priceType->id, 'price' => 0]);
         StockBalance::factory()->create(['product_id' => $free->id, 'warehouse_id' => $this->warehouse->id, 'on_hand' => 5]);
-        $order = $this->acceptedOrder($this->annualClient, [[$free, 1]]);
+        // A deliberate 0 is typed by hand (price_source manual): an unpriced line can't be accepted (user 2026-12-06).
+        $order = app(OrderWorkflow::class)->createDirect($this->operator, ['company_id' => $this->annualClient->id]);
+        app(OrderWorkflow::class)->update($order, $this->operator, ['contact_user_id' => $order->contact_user_id], [['product_id' => $free->id, 'qty' => 1, 'unit_price' => '0']]);
+        $order = app(OrderWorkflow::class)->accept($order->fresh(), $this->operator)->fresh();
         $draft = $this->workflow()->createForDelivery($this->deliver($order, $free, 1), $this->finance);
 
         $this->assertTrue($this->workflow()->issuePreview($draft)['zero']);

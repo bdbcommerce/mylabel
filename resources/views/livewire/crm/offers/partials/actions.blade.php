@@ -35,6 +35,8 @@
 
 @include('livewire.crm.offers.partials.website-request', ['offer' => $offer])
 @php($awaitsVerification = $offer->status === $statusEnum::Draft && $offer->isFromWebsite() && $offer->awaitsClientVerification())
+{{-- User 2026-12-06: lines with no price (0 not typed by hand) block Send; the server refuses it too. --}}
+@php($unpricedCount = $offer->status === $statusEnum::Draft ? \App\Services\Documents\UnpricedLines::count($offer->items) : 0)
 
 @if ($templateProblem && auth()->user()->can('send', $offer))
     <div class="rounded-[11px] border border-amber-200 bg-warn-bg px-3 py-2.5 text-[13px] text-warn-fg" role="alert" data-send-blocked>
@@ -61,6 +63,15 @@
         {{-- A website draft of an unverified company (S4): approve its registration first; the server refuses it too. --}}
         <x-crm.panel-action variant="primary" icon="send" :label="__('crm.offer_ui.send')" data-action="send" disabled
                             aria-describedby="verify-client-{{ $offer->id }}" />
+    @elseif ($unpricedCount > 0)
+        <x-crm.panel-action variant="primary" icon="send" :label="__('crm.offer_ui.send')" data-action="send" disabled
+                            aria-describedby="send-unpriced-{{ $quick ? 'q' : 'p' }}" />
+        <p id="send-unpriced-{{ $quick ? 'q' : 'p' }}" class="-mt-1 px-1 text-[12.5px] text-ink-soft" data-send-unpriced>
+            {{ \App\Services\Documents\UnpricedLines::offerMessage($unpricedCount) }}
+            @can('update', $offer)
+                <a href="{{ route('crm.offers.edit', $offer) }}" class="ml-1 inline-flex min-h-11 items-center font-semibold text-primary underline sm:min-h-0" data-action="fix-unpriced">{{ __('unpriced.fix_editor') }}</a>
+            @endcan
+        </p>
     @elseif ($templateProblem)
         {{-- Not sendable until the template has this language (reason above); the server refuses it too. --}}
         <x-crm.panel-action variant="primary" icon="send" :label="__('crm.offer_ui.send')" data-action="send" disabled

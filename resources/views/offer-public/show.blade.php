@@ -99,7 +99,8 @@
         @include('offer-public.manager-card')
         <div class="muted" style="font-size: 13px; text-align: center; padding: 4px 8px">
             {{ $company->get('legal_name') }}@if ($company->get('tax_id')) · {{ __('offer_document.tin') }} {{ $company->get('tax_id') }}@endif
-            @if ($texts['position'])<br>{{ $texts['position'] }}: {{ $signatory ?? $company->get('director_name') }}@endif
+            {{-- No signatory and no director (user 2026-12-06: the company has none): no dangling "Director:" label. --}}
+            @if ($texts['position'] && filled($signatoryName = $signatory ?? $company->get('director_name')))<br>{{ $texts['position'] }}: {{ $signatoryName }}@endif
         </div>
     </main>
 

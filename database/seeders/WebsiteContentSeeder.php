@@ -3,11 +3,9 @@
 namespace Database\Seeders;
 
 use App\Enums\CaseIndustry;
-use App\Enums\PageStatus;
 use App\Enums\PostStatus;
 use App\Enums\PostType;
 use App\Models\Banner;
-use App\Models\Page;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -17,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
  * Demo content for the CRM Website group (S6), seeded in every environment (user 2026-12-05 kept it in production):
  * 6 home slides (3 live, 1 scheduled, 1 off, 1 ended; one without a phone image and one with Uzbek text only) with
  * plain GD placeholder pictures (a 1×1 PNG when GD is missing), and 9 posts (news, articles, client cases; drafts, one
- * scheduled, ru/en partly translated). About and Delivery get published with Russian texts. No Faker.
+ * scheduled, ru/en partly translated). The shop pages are WebsitePageSeeder's (user 2026-12-06). No Faker.
  * A no-op once any slide or post exists. Pictures get fixed names, so a reseed overwrites its own files (the public
  * disk is shared by every local database, nothing is deleted).
  */
@@ -33,7 +31,6 @@ class WebsiteContentSeeder extends Seeder
 
         $this->seedBanners($admin);
         $this->seedPosts($admin);
-        $this->publishPages($admin);
     }
 
     private function seedBanners(?User $admin): void
@@ -154,26 +151,6 @@ class WebsiteContentSeeder extends Seeder
             if ($index < 3 || $type === PostType::Case) {
                 $post->update(['cover_image' => $this->picture(Post::directory($post->id).'/seed-cover.png', 1600, 900, [0x23, 0x26, 0x2B], $index)]);
             }
-        }
-    }
-
-    private function publishPages(?User $admin): void
-    {
-        $russian = [
-            'about' => ['О компании', '<p>MyLabel — поставщик оборудования для автоматической идентификации и автоматизации торговли в Узбекистане.</p>'],
-            'delivery' => ['Доставка', '<p>По Ташкенту доставляем за 1–2 рабочих дня, в регионы — транспортными компаниями.</p>'],
-            'contacts' => ['Контакты', '<p>Звоните или пишите в Telegram — менеджер ответит в рабочее время.</p>'],
-        ];
-
-        foreach ($russian as $key => [$title, $body]) {
-            $page = Page::query()->where('key', $key)->first();
-
-            if ($page === null || $page->translations()->where('locale', 'ru')->exists()) {
-                continue;
-            }
-
-            $page->translations()->create(['locale' => 'ru', 'title' => $title, 'body' => $body]);
-            $page->update(['status' => PageStatus::Published, 'updated_by' => $admin?->id]);
         }
     }
 

@@ -34,7 +34,7 @@ class Page extends Model
      *
      * @var list<string>
      */
-    public const KEYS = ['about', 'delivery', 'contacts', 'warranty', 'privacy'];
+    public const KEYS = ['about', 'delivery', 'contacts', 'career', 'warranty', 'privacy'];
 
     /** Shows the phone, address and hours from Settings → Company details above its text. */
     public const CONTACTS = 'contacts';

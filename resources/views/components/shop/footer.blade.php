@@ -20,7 +20,7 @@
             <div>
                 <h2>{{ __('shop.footer.company') }}</h2>
                 <ul>
-                    @foreach (['about', 'cases', 'news', 'delivery', 'contacts'] as $item)
+                    @foreach (['about', 'cases', 'news', 'delivery', 'contacts', 'career'] as $item)
                         @if ($href = $storefront->companyLink($item))
                             <li><a href="{{ $href }}" data-shop-footer-link="{{ $item }}">{{ __("shop.nav.{$item}") }}</a></li>
                         @endif

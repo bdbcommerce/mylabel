@@ -237,6 +237,7 @@ return [
             'about' => 'Biz haqimizda',
             'delivery' => 'Yetkazib berish',
             'contacts' => 'Kontaktlar',
+            'career' => 'Vakansiyalar',
             'warranty' => 'Kafolat va servis',
             'privacy' => 'Maxfiylik siyosati',
         ],

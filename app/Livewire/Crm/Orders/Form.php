@@ -16,6 +16,7 @@ use App\Models\Tender;
 use App\Services\Documents\DocumentTotals;
 use App\Services\Documents\OrderWorkflow;
 use App\Services\Documents\TransitionNotAllowed;
+use App\Services\Documents\UnpricedLines;
 use App\Services\Payments\CreditPosition;
 use App\Services\Pricing\PriceResolver;
 use App\Services\Pricing\RepriceNotice;
@@ -147,6 +148,16 @@ class Form extends Component
     }
 
     /**
+     * Lines with no price (0 not typed by hand, user 2026-12-06): how many and the first one's key (the fix button).
+     *
+     * @return array{count: int, first: ?string}
+     */
+    public function unpricedLines(): array
+    {
+        return UnpricedLines::inEditor($this->lines);
+    }
+
+    /**
      * Why Accept is disabled right now, or null.
      */
     #[Computed]
@@ -155,6 +166,7 @@ class Form extends Component
         return match (true) {
             $this->lines === [] => __('orders.editor.accept_blocked.no_lines'),
             collect($this->lines)->contains(fn (array $line): bool => $line['product_id'] === null) => __('orders.errors.line_without_product'),
+            $this->unpricedLines()['count'] > 0 => UnpricedLines::orderMessage($this->unpricedLines()['count']),
             $this->creditCheck !== null && $this->creditCheck['blocked'] => __('credit.block.accept_hint'),
             default => null,
         };

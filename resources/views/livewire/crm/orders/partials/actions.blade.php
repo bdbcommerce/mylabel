@@ -37,8 +37,18 @@
 {{-- S11 Part C: the credit block, checked when the page renders. --}}
 @php($creditCheck = $order->status === $statusEnum::New && $order->company && (auth()->user()->can('accept', $order) || auth()->user()->hasAnyRole(['admin', 'finance'])) ? \App\Services\Payments\CreditPosition::check($order->company, $order) : null)
 
+{{-- User 2026-12-06: lines with no price (0 not typed by hand) block Accept, "Accept anyway" too; the server refuses it. --}}
+@php($unpricedCount = $order->status === $statusEnum::New ? \App\Services\Documents\UnpricedLines::count($order->items) : 0)
 @can('accept', $order)
-    @if ($creditCheck && $creditCheck['blocked'])
+    @if ($unpricedCount > 0)
+        <x-crm.panel-action :variant="$quick ? 'secondary' : 'primary'" icon="check" :label="__('orders.actions.accept')" data-action="accept" disabled aria-describedby="accept-unpriced-{{ $quick ? 'q' : 'p' }}" />
+        <p id="accept-unpriced-{{ $quick ? 'q' : 'p' }}" class="-mt-1 px-1 text-[12.5px] text-ink-soft" data-accept-unpriced>
+            {{ \App\Services\Documents\UnpricedLines::orderMessage($unpricedCount) }}
+            @can('update', $order)
+                <a href="{{ route('crm.orders.edit', $order) }}" class="ml-1 inline-flex min-h-11 items-center font-semibold text-primary underline sm:min-h-0" data-action="fix-unpriced">{{ __('unpriced.fix_editor') }}</a>
+            @endcan
+        </p>
+    @elseif ($creditCheck && $creditCheck['blocked'])
         <x-crm.panel-action :variant="$quick ? 'secondary' : 'primary'" icon="check" :label="__('orders.actions.accept')" data-action="accept" disabled aria-describedby="credit-block-{{ $quick ? 'q' : 'p' }}" />
     @else
         <x-crm.panel-action :variant="$quick ? 'secondary' : 'primary'" icon="check" :label="__('orders.actions.accept')" data-action="accept"

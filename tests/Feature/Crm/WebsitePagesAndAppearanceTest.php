@@ -61,6 +61,8 @@ class WebsitePagesAndAppearanceTest extends TestCase
     public function test_publishing_a_page_and_validation(): void
     {
         $privacy = Page::query()->where('key', 'privacy')->first();
+        // The seeder fills uz / ru / en (user 2026-12-06): drop ru and en to check a language without text stays hidden.
+        $privacy->translations()->whereIn('locale', ['ru', 'en'])->delete();
 
         Livewire::actingAs($this->admin)->test(Form::class, ['page' => $privacy])
             ->set('texts.uz.body', '')
@@ -97,10 +99,10 @@ class WebsitePagesAndAppearanceTest extends TestCase
 
     public function test_view_only_users_cannot_save_pages(): void
     {
-        $about = Page::query()->where('key', 'about')->first();
+        $warranty = Page::query()->where('key', 'warranty')->first();
 
-        Livewire::actingAs($this->viewer())->test(Form::class, ['page' => $about])->set('status', 'published')->call('save')->assertForbidden();
-        $this->assertSame(PageStatus::Hidden, $about->fresh()->status);
+        Livewire::actingAs($this->viewer())->test(Form::class, ['page' => $warranty])->set('status', 'published')->call('save')->assertForbidden();
+        $this->assertSame(PageStatus::Hidden, $warranty->fresh()->status);
     }
 
     public function test_applying_a_theme_saves_the_setting_and_forgets_the_cache(): void

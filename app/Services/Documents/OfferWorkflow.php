@@ -147,6 +147,11 @@ class OfferWorkflow
                 throw new TransitionNotAllowed(__('crm.offers.errors.bad_qty'));
             }
 
+            // User 2026-12-06: no line without a price (0 not typed by hand), on every path that sends.
+            if (($unpriced = UnpricedLines::count($locked->items)) > 0) {
+                throw new TransitionNotAllowed(UnpricedLines::offerMessage($unpriced));
+            }
+
             if ($locked->valid_until === null || $locked->valid_until->lt(today())) {
                 throw new TransitionNotAllowed(__('crm.offers.errors.valid_until_past'));
             }

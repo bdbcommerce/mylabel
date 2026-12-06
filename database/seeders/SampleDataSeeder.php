@@ -148,6 +148,7 @@ use Database\Factories\RefundFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -946,8 +947,9 @@ class SampleDataSeeder extends Seeder
             Setting::create(['key' => $key, 'value' => $value, 'updated_by' => $this->admin?->id]);
         }
 
-        // Our legal entity, shown on every offer document and customer link.
-        CompanyDetails::save([
+        // Demo legal entity details only where BaseDataSeeder (the real details, user 2026-12-06) left a field empty:
+        // in practice only the director, which the real company doesn't have.
+        $demoDetails = [
             'legal_name' => '"MYLABEL TRADE" MChJ',
             'address' => 'Toshkent sh., Chilonzor tumani, Bunyodkor koʻchasi, 12-uy',
             'tax_id' => '305987654',
@@ -960,7 +962,10 @@ class SampleDataSeeder extends Seeder
             'phone' => '998712004545',
             'email' => 'sales@mylabel.uz',
             'website' => 'mylabel.uz',
-        ], $this->admin);
+        ];
+        Cache::forget(Setting::cacheKey(CompanyDetails::SETTING_KEY));
+        $details = CompanyDetails::current()->values;
+        CompanyDetails::save(collect($demoDetails)->map(fn (string $value, string $field): string => filled($details[$field] ?? null) ? (string) $details[$field] : $value)->all() + $details, $this->admin);
 
         // Work phones shown to clients as the manager's contact; one manager has none (falls back to the company phone).
         foreach ([[$this->salesManagers['sm1'], '998901234567'], [$this->salesManagers['sm2'], '998935551122'], [$this->staff['operator'], '998712004546']] as [$user, $phone]) {

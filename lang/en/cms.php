@@ -238,6 +238,7 @@ return [
             'about' => 'About us',
             'delivery' => 'Delivery',
             'contacts' => 'Contacts',
+            'career' => 'Careers',
             'warranty' => 'Warranty and service',
             'privacy' => 'Privacy policy',
         ],

@@ -17,7 +17,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>{{ isset($title) ? $title.' — MyLabel' : __('shop.meta.title') }}</title>
+    {{-- The brand is appended once: a title that already ends with it (e.g. a staff-typed SEO title) is kept as is. --}}
+    <title>{{ isset($title) ? (\Illuminate\Support\Str::endsWith(mb_strtolower(rtrim((string) $title)), 'mylabel') ? $title : $title.' — MyLabel') : __('shop.meta.title') }}</title>
     @include('partials.shop-seo')
     {{-- Before first paint: a dismissed "other language" bar stays hidden (no flash). --}}
     <script>try { if (localStorage.getItem('shop-lang-bar-dismissed')) { document.documentElement.dataset.langBar = 'off'; } } catch (e) {}</script>

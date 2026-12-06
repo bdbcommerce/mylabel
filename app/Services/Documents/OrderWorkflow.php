@@ -406,6 +406,11 @@ class OrderWorkflow
             throw new TransitionNotAllowed(__('orders.errors.line_without_product'));
         }
 
+        // User 2026-12-06: no line without a price (0 not typed by hand); "Accept anyway" runs here too.
+        if (($unpriced = UnpricedLines::count($locked->items)) > 0) {
+            throw new TransitionNotAllowed(UnpricedLines::orderMessage($unpriced));
+        }
+
         $company = Company::withTrashed()->find($locked->company_id);
 
         if ($company === null || ! $company->isActiveClient()) {

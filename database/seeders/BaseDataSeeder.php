@@ -9,6 +9,7 @@ use App\Models\OfferTemplate;
 use App\Models\ProductAttribute;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Settings\CompanyDetails;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,25 @@ class BaseDataSeeder extends Seeder
     ];
 
     public const STANDARD_TEMPLATE = 'Standart tijorat taklifi';
+
+    /**
+     * Our legal entity (user 2026-12-06; the shop brand stays MyLabel). director_name stays empty: no director.
+     *
+     * @var array<string, string>
+     */
+    public const COMPANY_DETAILS = [
+        'legal_name' => '"BDB COMMERCE AND SERVICE" MChJ',
+        'address' => 'Toshkent sh., Mirzo Ulugʻbek tumani, Navnihol koʻchasi-3, 7-uy',
+        'tax_id' => '309738079',
+        'vat_code' => '303010196636',
+        'oked' => '46900',
+        'bank_name' => 'AJ «ANOR BANK»',
+        'bank_account' => '20208000505552329001',
+        'bank_mfo' => '01183',
+        'phone' => '998951412040',
+        'email' => 'info@mylabel.uz',
+        'website' => 'mylabel.uz',
+    ];
 
     /**
      * The standard offer template texts (uz / ru / en complete: title, payment terms and signatory position).
@@ -280,7 +300,27 @@ class BaseDataSeeder extends Seeder
             $this->seedCategories();
             $this->seedSettings($admin);
             $this->seedOfferTemplate($admin);
+            $this->seedCompanyDetails($admin);
         });
+    }
+
+    /**
+     * Fills the empty fields of Settings → Company details (CompanyDetails::save, its keys): a value staff typed is never
+     * overwritten. No director (user 2026-12-06): the documents then print no director name.
+     */
+    private function seedCompanyDetails(?User $admin): void
+    {
+        // The seeders run without model events: the lookup cache is cleared by hand, before reading and after saving.
+        Cache::forget(Setting::cacheKey(CompanyDetails::SETTING_KEY));
+        $current = CompanyDetails::current()->values;
+        $merged = collect(CompanyDetails::FIELDS)->keys()
+            ->mapWithKeys(fn (string $field): array => [$field => filled($current[$field] ?? null) ? $current[$field] : (self::COMPANY_DETAILS[$field] ?? null)])
+            ->all();
+
+        if ($merged != collect(CompanyDetails::FIELDS)->keys()->mapWithKeys(fn (string $field): array => [$field => filled($current[$field] ?? null) ? $current[$field] : null])->all()) {
+            CompanyDetails::save($merged, $admin);
+            Cache::forget(Setting::cacheKey(CompanyDetails::SETTING_KEY));
+        }
     }
 
     private function seedBrands(): void

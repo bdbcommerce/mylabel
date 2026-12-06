@@ -134,7 +134,8 @@ class ProductionEmptyStateTest extends TestCase
         $this->actingAs($this->admin)->get(route('crm.offers.print', $offer))->assertOk()->assertSee('Директор');
         $this->actingAs($this->admin)->get(route('crm.offers.pdf', $offer))->assertOk();
         auth()->logout();
-        $this->get($offer->publicUrl())->assertOk()->assertSee('Директор:', false);
+        // User 2026-12-06: no director and no signatory = no dangling "Директор:" label on the customer page.
+        $this->get($offer->publicUrl())->assertOk()->assertSee('BDB COMMERCE AND SERVICE')->assertDontSee('Директор:', false);
     }
 
     public function test_shop_pages_work_without_prices_and_without_company_details(): void

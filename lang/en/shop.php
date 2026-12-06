@@ -19,6 +19,7 @@ return [
         'cases' => 'Projects',
         'news' => 'News',
         'contacts' => 'Contacts',
+        'career' => 'Careers',
         'dealer' => 'Become a dealer',
     ],
 
