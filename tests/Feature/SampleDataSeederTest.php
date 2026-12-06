@@ -210,6 +210,34 @@ class SampleDataSeederTest extends TestCase
         $this->assertSame(2, $current['hits'], 'One unit came back within 30 days.');
     }
 
+    /**
+     * S15a-2 part 4: the seeded purchase manager and the admins have a figure on every new measure, in the current or
+     * the previous month (the procurement demo runs about three weeks back).
+     */
+    public function test_the_demo_purchase_manager_and_admin_have_a_figure_on_every_new_measure(): void
+    {
+        $months = [KpiPeriods::of(now()), KpiPeriods::previous(KpiPeriods::of(now()))];
+        $people = collect($months)->flatMap(fn (string $period): array => app(KpiScoring::class)->report($period)['people']);
+        $buyer = User::where('email', 'purchase-manager@example.com')->sole();
+        $admin = User::role('admin')->orderBy('id')->first();
+        $count = fn (User $user, string $code): int => (int) $people->where('user_id', $user->id)->sum(fn (array $person): int => (int) ($person['measures'][$code]['count'] ?? 0));
+
+        foreach (['backorder_cover', 'supplier_on_time', 'receipt_first_pass', 'purchase_price_change', 'supplier_invoice_review', 'supplier_invoice_first_pass'] as $code) {
+            $this->assertGreaterThan(0, $count($buyer, $code), $code);
+        }
+
+        foreach (['approval_turnaround', 'registration_decisions'] as $code) {
+            $this->assertGreaterThan(0, $count($admin, $code), $code);
+        }
+
+        $buyerRow = $people->firstWhere('user_id', $buyer->id);
+        if (collect($buyerRow['measures'])->contains(fn (array $measure): bool => $measure['info_only'])) {
+            $this->assertNull($buyerRow['total'], 'No total while the purchase manager measures are information only.');
+        }
+        $this->assertNull($people->firstWhere('user_id', $admin->id)['total'], 'Admins are information only (U7).');
+        $this->assertSame(0, PurchaseOrder::query()->whereNotNull('approved_at')->whereNull('expected_at_approval')->count(), 'Every approved demo PO has its snapshot.');
+    }
+
     public function test_it_covers_s14_service_states_for_the_demo(): void
     {
         $this->assertEqualsCanonicalizing(ServiceTicketStatus::cases(), ServiceTicket::pluck('status')->unique()->values()->all());

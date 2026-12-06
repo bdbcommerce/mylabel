@@ -1,7 +1,7 @@
 {{--
     The person's KPI cards (S15a spec screens 2, 3, 4-person, 8A–B, 9; §13.2, K36, K41, K43): $person =
     KpiPersonCards::build(). Order: total → plan KPIs and scored measures by weight → information-only measures →
-    "Nazorat koʻrsatkichlari" (K37) → "Ball qanday hisoblanadi?" (K30) → "Keyinroq qoʻshiladi" (K9). Technicians keep
+    "Nazorat koʻrsatkichlari" (K37) → "Ball qanday hisoblanadi?" (K30) (the K9 "Keyinroq qoʻshiladi" line went with S15a-2 part 4). Technicians keep
     the "not yet" total card (with its first month) until T1 and T2 are scored, then the total card (S15a-2 part 3). Grid: 3 columns from 56rem, 2 from 42rem; below 42rem a person with more than three
     cards gets one list of closed details rows (K41), three or fewer stay stacked cards. All measures still information
     only → one notice above the cards (K43), short badges on them.
@@ -50,7 +50,7 @@
                         : (isset($item['achievement']) ? (float) $item['achievement'] : null);
                     $rowFlag = match (true) {
                         ! $scoredRow => null,
-                        $isMeasure && ($item['type'] ?? '') === 'not_more_than' && isset($item['fact'], $item['target']) && (float) $item['fact'] >= 2 * (float) $item['target'] => ['bad', __('kpi_ui.flags.twice')],
+                        $isMeasure && ($item['type'] ?? '') === 'not_more_than' && isset($item['fact'], $item['target']) && (float) $item['fact'] >= (float) $fmt::zeroPoint($item) => ['bad', isset($item['zero_at']) ? __('kpi_ui.flags.at_zero') : __('kpi_ui.flags.twice')],
                         $isMeasure && ($item['type'] ?? '') === 'not_more_than' && isset($item['fact'], $item['target']) && (float) $item['fact'] > (float) $item['target'] => ['warn', __('kpi_ui.flags.over')],
                         $achieved !== null && $achieved < (float) config('crm.kpi.threshold_pct', 70) => ['bad', __('kpi_ui.flags.low_short')],
                         default => null,
@@ -115,7 +115,7 @@
                                 @endif
                             @elseif ($row['value'] === null)—
                             @elseif ($row['format'] === 'pct'){{ $fmt::percent($row['value']) }}
-                            @elseif ($row['format'] === 'money')<x-crm.money :amount="$row['value']" />
+                            @elseif ($row['format'] === 'money')<x-crm.money :amount="$row['value']" signed />
                             @else{{ $fmt::whole($row['value']) }}@endif
                         </td>
                     </tr>
@@ -131,8 +131,4 @@
         <p class="border-t border-line px-4 py-3 text-[13px] leading-relaxed text-ink-soft">{{ __('kpi_ui.how.body') }}</p>
         @if (($person['measures'] ?? []) !== [])<p class="px-4 pb-3 text-[13px] leading-relaxed text-ink-soft" data-kpi-how-measures>{{ __('kpi_ui.how.measures') }}</p>@endif
     </details>
-@endif
-
-@if ($person['kind'] === 'sales' || ($person['kind'] === 'tech' && ($person['measures'] ?? []) === []))
-    <p class="mb-4 text-[12.5px] text-ink-soft" data-kpi-later><b>{{ __('kpi_ui.later.label') }}</b> {{ __('kpi_ui.later.'.$person['kind']) }}</p>
 @endif

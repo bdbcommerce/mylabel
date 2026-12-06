@@ -140,7 +140,8 @@ class KpiScreens
 
         $rounded = round((float) $value, 1, PHP_ROUND_HALF_UP);
 
-        return number_format($rounded, 1, app()->getLocale() === 'en' ? '.' : ',', "\u{00A0}");
+        // QA nit: a negative value carries the typographic minus (as the gap does), not a hyphen.
+        return str_replace('-', '−', number_format($rounded, 1, app()->getLocale() === 'en' ? '.' : ',', "\u{00A0}"));
     }
 
     public static function percent(int|float|string|null $value): string
@@ -167,6 +168,34 @@ class KpiScreens
     }
 
     /**
+     * The unit word a screen reader hears after a target or a gap (QA: "percent" only for percentage measures).
+     */
+    public static function srUnit(?string $unit, bool $gap = false): string
+    {
+        return match ($unit ?? 'pct') {
+            'count' => __('kpi_ui.measure.sr_units.count'),
+            'hours' => __('kpi_ui.measure.sr_units.hours'),
+            'days' => __('kpi_ui.measure.sr_units.days'),
+            default => $gap ? __('kpi_ui.measure.pp') : __('kpi_ui.measure.sr_units.pct'),
+        };
+    }
+
+    /**
+     * Where a ceiling measure's score reaches 0: twice the limit, or crm.kpi.measures.*.zero_score_at when set (P4,
+     * whose limit is 0 %).
+     *
+     * @param  array<string, mixed>  $measure
+     */
+    public static function zeroPoint(array $measure): ?float
+    {
+        if (isset($measure['zero_at'])) {
+            return (float) $measure['zero_at'];
+        }
+
+        return isset($measure['target']) ? 2 * (float) $measure['target'] : null;
+    }
+
+    /**
      * The short unit after a measure's gap: percentage points, or the measure's own unit.
      */
     public static function gapUnit(?string $unit): string
@@ -184,7 +213,7 @@ class KpiScreens
      */
     public static function whole(int|float|string|null $value): string
     {
-        return $value === null || $value === '' ? '—' : number_format((float) $value, 0, ',', "\u{00A0}");
+        return $value === null || $value === '' ? '—' : str_replace('-', '−', number_format((float) $value, 0, ',', "\u{00A0}"));
     }
 
     /**

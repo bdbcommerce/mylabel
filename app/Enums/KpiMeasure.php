@@ -34,6 +34,15 @@ enum KpiMeasure: string
     case BillingOverrides = 'billing_overrides';
     case PreSaleTurnaround = 'pre_sale_turnaround';
     case OnSiteOnTime = 'on_site_on_time';
+    // Part 4: purchase manager P1–P5b and admin A1, A3 (A2 is the company revenue figure), information only.
+    case BackorderCover = 'backorder_cover';
+    case SupplierOnTime = 'supplier_on_time';
+    case ReceiptFirstPass = 'receipt_first_pass';
+    case PurchasePriceChange = 'purchase_price_change';
+    case SupplierInvoiceReview = 'supplier_invoice_review';
+    case SupplierInvoiceFirstPass = 'supplier_invoice_first_pass';
+    case ApprovalTurnaround = 'approval_turnaround';
+    case RegistrationDecisions = 'registration_decisions';
 
     public function label(): string
     {
@@ -68,6 +77,14 @@ enum KpiMeasure: string
             self::BillingOverrides => 'T4',
             self::PreSaleTurnaround => 'T5',
             self::OnSiteOnTime => 'T6',
+            self::BackorderCover => 'P1',
+            self::SupplierOnTime => 'P2',
+            self::ReceiptFirstPass => 'P3',
+            self::PurchasePriceChange => 'P4',
+            self::SupplierInvoiceReview => 'P5a',
+            self::SupplierInvoiceFirstPass => 'P5b',
+            self::ApprovalTurnaround => 'A1',
+            self::RegistrationDecisions => 'A3',
         };
     }
 }

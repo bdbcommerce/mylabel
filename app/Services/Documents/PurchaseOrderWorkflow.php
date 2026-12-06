@@ -300,6 +300,8 @@ class PurchaseOrderWorkflow
                 'submitted_at' => now(),
                 'approved_by' => null,
                 'approved_at' => $pending ? null : now(),
+                // S15a-2 P2: the expected date at approval (auto-approval here).
+                'expected_at_approval' => $pending ? null : $locked->expected_at,
                 'self_approved' => false,
             ])->save();
 
@@ -345,6 +347,7 @@ class PurchaseOrderWorkflow
                 'status' => PurchaseOrderStatus::Approved,
                 'approved_by' => $actor->id,
                 'approved_at' => now(),
+                'expected_at_approval' => $locked->expected_at,
                 'self_approved' => $self,
             ])->save();
 
@@ -449,6 +452,8 @@ class PurchaseOrderWorkflow
                 'status' => PurchaseOrderStatus::Draft,
                 'approved_by' => null,
                 'approved_at' => null,
+                // Set again by the re-approval (S15a-2 P2).
+                'expected_at_approval' => null,
                 'self_approved' => false,
             ]);
             $this->oneC->forget($locked);

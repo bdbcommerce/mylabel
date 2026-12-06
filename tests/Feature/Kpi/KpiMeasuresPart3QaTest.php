@@ -217,8 +217,8 @@ class KpiMeasuresPart3QaTest extends TestCase
         app(KpiMonthClose::class)->close('2027-03', $this->finance);
         $export = app(KpiExport::class);
         $header = $export->summary('2027-03', $this->finance)[0];
-        $this->assertCount(112, $header);
-        $this->assertSame(112, count(array_unique($header)));
+        $this->assertCount(144, $header);
+        $this->assertSame(144, count(array_unique($header)));
 
         $marchRows = collect($export->summary('2027-03', $this->finance))->keyBy(fn (array $row): string => (string) $row[1]);
         $decemberRows = collect($export->summary('2026-12', $this->finance))->keyBy(fn (array $row): string => (string) $row[1]);

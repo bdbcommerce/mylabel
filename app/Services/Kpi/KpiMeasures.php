@@ -4,10 +4,16 @@ namespace App\Services\Kpi;
 
 use App\Enums\KpiMeasure;
 use App\Models\ClientInvoice;
+use App\Models\CompanyRegistration;
 use App\Models\Delivery;
+use App\Models\GoodsReceipt;
+use App\Models\InvestmentAgreement;
+use App\Models\InvestmentSettlement;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\PriceAgreement;
+use App\Models\PurchaseOrder;
 use App\Models\Refund;
 use App\Models\ServiceTicket;
 use App\Models\SupplierInvoice;
@@ -61,6 +67,14 @@ class KpiMeasures
         'billing_overrides' => Measures\BillingOverrides::class,
         'pre_sale_turnaround' => Measures\PreSaleTurnaround::class,
         'on_site_on_time' => Measures\OnSiteOnTime::class,
+        'backorder_cover' => Measures\BackorderCover::class,
+        'supplier_on_time' => Measures\SupplierOnTime::class,
+        'receipt_first_pass' => Measures\ReceiptFirstPass::class,
+        'purchase_price_change' => Measures\PurchasePriceChange::class,
+        'supplier_invoice_review' => Measures\SupplierInvoiceReview::class,
+        'supplier_invoice_first_pass' => Measures\SupplierInvoiceFirstPass::class,
+        'approval_turnaround' => Measures\ApprovalTurnaround::class,
+        'registration_decisions' => Measures\RegistrationDecisions::class,
     ];
 
     /**
@@ -133,11 +147,27 @@ class KpiMeasures
 
         return match ($definition['target_type'] ?? 'info') {
             'at_least' => KpiScoring::score(KpiScoring::achievement($fact, $target)),
-            'not_more_than' => $target <= 0
-                ? ($fact <= 0 ? 100.0 : 0.0)
-                : max(0.0, min(100.0, (2 * $target - $fact) * 100 / $target)),
+            // 100 at or under the limit, linear to 0 at the zero point: twice the limit, or zero_score_at (P4's limit is
+            // 0 %, QA part 4: 0 at +5 %).
+            'not_more_than' => ($zero = self::zeroPoint($measure)) === null || $zero <= $target
+                ? ($fact <= $target ? 100.0 : 0.0)
+                : max(0.0, min(100.0, ($zero - $fact) * 100 / ($zero - $target))),
             default => null,
         };
+    }
+
+    /**
+     * Where a ceiling measure's score reaches 0: zero_score_at, else twice the target (null without a target).
+     */
+    public static function zeroPoint(KpiMeasure $measure): ?float
+    {
+        $definition = self::definition($measure);
+
+        if (isset($definition['zero_score_at'])) {
+            return (float) $definition['zero_score_at'];
+        }
+
+        return isset($definition['target']) ? 2 * (float) $definition['target'] : null;
     }
 
     /**
@@ -190,6 +220,8 @@ class KpiMeasures
             'short' => $measure->shortCode(),
             'type' => $definition['target_type'] ?? 'info',
             'target' => $target,
+            // Where a ceiling's score reaches 0 when it is not twice the limit (P4).
+            'zero_at' => isset($definition['zero_score_at']) ? (float) $definition['zero_score_at'] : null,
             'unit' => $unit,
             // Design review major: amount = numerator / denominator are money (shown before the count).
             'basis' => $definition['basis'] ?? 'count',
@@ -255,6 +287,11 @@ class KpiMeasures
             (new Refund)->getMorphClass() => [Refund::class, 'crm.refunds.show'],
             (new SupplierInvoice)->getMorphClass() => [SupplierInvoice::class, 'crm.supplier-invoices.show'],
             (new ServiceTicket)->getMorphClass() => [ServiceTicket::class, 'crm.service-tickets.show'],
+            (new PurchaseOrder)->getMorphClass() => [PurchaseOrder::class, 'crm.purchase-orders.show'],
+            (new GoodsReceipt)->getMorphClass() => [GoodsReceipt::class, 'crm.goods-receipts.show'],
+            (new PriceAgreement)->getMorphClass() => [PriceAgreement::class, 'crm.price-agreements.show'],
+            (new InvestmentAgreement)->getMorphClass() => [InvestmentAgreement::class, 'crm.investments.show'],
+            (new InvestmentSettlement)->getMorphClass() => [InvestmentSettlement::class, 'crm.investments.settlements.show'],
         ];
         $models = [];
 
@@ -266,14 +303,58 @@ class KpiMeasures
             }
         }
 
-        return array_map(function (array $item) use ($gate, $classes, $models): array {
+        // S15a-2 part 4: investment items (A1) only for viewers with investments.view (addendum §5).
+        if (! $viewer->can('investments.view')) {
+            $items = array_values(array_filter($items, fn (array $item): bool => empty($item['investment'])));
+        }
+
+        $registration = (new CompanyRegistration)->getMorphClass();
+        $settlement = (new InvestmentSettlement)->getMorphClass();
+        $purchaseOrder = (new PurchaseOrder)->getMorphClass();
+
+        return array_map(function (array $item) use ($gate, $classes, $models, $viewer, $registration, $settlement, $purchaseOrder): array {
             $model = $models[$item['type']][(string) $item['id']] ?? null;
             [$class, $route] = $classes[$item['type']] ?? [null, null];
-            $open = $model !== null && ! (method_exists($model, 'trashed') && $model->trashed())
-                && $gate->allows('viewAny', $class) && $gate->allows('view', $model);
 
-            return ['url' => $open ? route($route, $model) : null]
-                + ($open ? $item : array_merge($item, ['client' => null, 'title' => null]));
+            [$open, $url] = match (true) {
+                // A registration (A3) opens in the registrations quick view; it has no number, only names.
+                $item['type'] === $registration => [$viewer->can('registrations.view'), fn () => route('crm.registrations', ['registration' => $item['id']])],
+                // An investment settlement opens under its agreement.
+                $item['type'] === $settlement => [$model !== null && ($item['agreement_id'] ?? null) !== null && $gate->allows('view', $model),
+                    fn () => route('crm.investments.settlements.show', ['agreement' => $item['agreement_id'], 'settlement' => $model->getKey()])],
+                default => [$model !== null && ! (method_exists($model, 'trashed') && $model->trashed())
+                    && $gate->allows('viewAny', $class) && $gate->allows('view', $model), fn () => route($route, $model)],
+            };
+
+            if ($item['type'] === $registration) {
+                $neutral = __('kpi.registration_label', ['id' => $item['id']]);
+                $item['number'] = $open ? (($item['name'] ?? null) ?: $neutral) : $neutral;
+            }
+
+            // Purchase-order money only for viewers who may see it (crm.purchase_orders.money_visible_to).
+            if ($item['type'] === $purchaseOrder && ! $gate->allows('viewMoney', [PurchaseOrder::class, $model])) {
+                $item['value'] = null;
+            }
+
+            return ['url' => $open ? $url() : null] + ($open ? $item : self::masked($item));
         }, $items);
+    }
+
+    /**
+     * Fields an item keeps for a viewer who can't open its record (QA part 4, one place for every measure): the record
+     * number, dates, result, value (amounts follow the KPI page's own visibility; PO money is cleared above) and codes.
+     * Everything that may carry a name or a title — client, title, product, name, platform, source_number, labels —
+     * is dropped.
+     */
+    private const VISIBLE_WHEN_CLOSED = ['type', 'id', 'number', 'date', 'date2', 'result', 'value', 'value_unit', 'hit', 'miss', 'days',
+        'working_days', 'waiting_excluded', 'stream', 'investment', 'late_month', 'source'];
+
+    /**
+     * @param  array<string, mixed>  $item
+     * @return array<string, mixed>
+     */
+    private static function masked(array $item): array
+    {
+        return array_intersect_key($item, array_flip(self::VISIBLE_WHEN_CLOSED)) + ['client' => null, 'title' => null];
     }
 }

@@ -89,9 +89,12 @@ class KpiExport
             $row[] = self::percent($person['total']);
             // QA: from the row's own total, for every scored role (S15a-2: D2 and the measures count too).
             $missingPlan = collect($person['kpis'] ?? [])->contains(fn (array $kpi): bool => ($kpi['mode'] ?? null) === 'scored' && ($kpi['plan'] ?? null) === null);
+            // S15a-2 part 4: purchase managers and admins have information-only measures and no total.
+            $scoreRole = array_intersect($person['roles'] ?? [], (array) config('crm.kpi.score_roles', [])) !== [];
             $status = match (true) {
                 $person['total'] !== null => 'scored',
                 $missingPlan => 'no_plan',
+                ! $scoreRole => 'info_only',
                 default => 'no_total',
             };
             $rows[] = [...$row, ...$empty(3), __("kpi.export.status_{$status}"), ...self::measureCells($person['measures'] ?? []), ...self::planCells($person['kpis'][KpiCode::CompletedDeliveries->value] ?? null)];

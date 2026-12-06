@@ -202,7 +202,7 @@ class KpiScoring
 
             // S15a-2 part 2 (QA item 6): operator / finance / courier totals start only when the role's measures have left
             // their information period; until then D2's fact / plan / achievement still show, without a total.
-            if (in_array($scoreRole, ['technical-service', 'operator', 'finance', 'delivery'], true)
+            if (in_array($scoreRole, ['technical-service', 'operator', 'finance', 'delivery', 'purchase-manager'], true)
                 && collect($measures)->contains(fn (array $measure): bool => (bool) $measure['info_only'])) {
                 $total = null;
                 // QA retest: no total, so no weight on D2's card either.

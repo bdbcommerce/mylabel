@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 #[Fillable([
     'number', 'status', 'company_id', 'manager_id', 'created_by', 'warehouse_id', 'expected_at', 'language',
-    'submitted_by', 'submitted_at', 'approved_by', 'approved_at', 'self_approved', 'sent_at', 'closed_at', 'closed_by',
+    'submitted_by', 'submitted_at', 'approved_by', 'approved_at', 'expected_at_approval', 'self_approved', 'sent_at', 'closed_at', 'closed_by',
     'cancelled_at', 'cancelled_by', 'supplier_ref', 'currency', 'exchange_rate', 'exchange_rate_date', 'subtotal',
     'vat_total', 'total', 'notes', 'external_1c_id', 'external_1c_number', 'sync_state', 'synced_at', 'sync_version',
     'synced_version', 'sync_attempts', 'sync_next_attempt_at',
@@ -68,6 +68,7 @@ class PurchaseOrder extends Model
     {
         return [
             'expected_at' => 'date',
+            'expected_at_approval' => 'date',
             'submitted_at' => 'datetime',
             'approved_at' => 'datetime',
             'self_approved' => 'boolean',

@@ -27,6 +27,9 @@ return new class extends Migration
             $table->timestamp('submitted_at')->nullable();
             $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('approved_at')->nullable();
+            // S15a-2 P2: the expected date as it stood at approval (auto or by an admin; set again on re-approval after
+            // a reopen). Supplier on-time receipt is measured against it, not against a later edit. Never sent to 1C.
+            $table->date('expected_at_approval')->nullable();
             // A sole admin approved their own PO (S12 D3): also logged as the self_approved history event.
             $table->boolean('self_approved')->default(false);
             $table->timestamp('sent_at')->nullable();

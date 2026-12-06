@@ -46,7 +46,7 @@
                 <li class="flex flex-col gap-0.5 px-3 py-3 text-[13px]" wire:key="kpi-item-card-{{ $index }}-{{ $row['id'] }}" data-item-row data-item-miss="{{ $row['miss'] ? '1' : '0' }}">
                     <div class="flex items-start justify-between gap-2">
                         <span class="min-w-0 break-words">{!! $number($row) !!}</span>
-                        @if (isset($row['value']))@if (isset($row['value_unit']))<span class="tabular-nums">{{ $value($row) }}</span>@else<x-crm.money :amount="$row['value']" />@endif @endif
+                        @if (isset($row['value']))@if (isset($row['value_unit']))<span class="tabular-nums">{{ $value($row) }}</span>@else<x-crm.money :amount="$row['value']" signed />@endif @endif
                     </div>
                     @if (! empty($row['title']))<div class="break-words">{{ $row['title'] }}</div>@endif
                     @if (! empty($row['product']))<div class="break-words text-ink-soft">{{ $row['product'] }}</div>@endif
@@ -74,7 +74,7 @@
                             <td class="px-3 py-2.5 break-words">{{ $row['client'] ?: '—' }}</td>
                             <td class="px-3 py-2.5 tabular-nums">{{ $date($row['date'] ?? null) }}</td>
                             <td class="px-3 py-2.5"><span @class(['font-semibold text-bad-fg' => $row['miss'], 'text-ok-fg' => ! $row['miss']])>{{ $result($row) }}</span></td>
-                            @if ($hasValue)<td class="px-3 py-2.5 text-right">@if (isset($row['value']))@if (isset($row['value_unit']))<span class="tabular-nums">{{ $value($row) }}</span>@else<x-crm.money :amount="$row['value']" :currency="false" />@endif @else—@endif</td>@endif
+                            @if ($hasValue)<td class="px-3 py-2.5 text-right">@if (isset($row['value']))@if (isset($row['value_unit']))<span class="tabular-nums">{{ $value($row) }}</span>@else<x-crm.money :amount="$row['value']" :currency="false" signed />@endif @else—@endif</td>@endif
                         </tr>
                     @endforeach
                 </tbody>

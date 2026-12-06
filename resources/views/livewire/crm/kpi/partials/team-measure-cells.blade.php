@@ -21,7 +21,7 @@
     @elseif ($fact === null)<span class="text-ink-soft">{{ __('kpi_ui.flags.no_items') }}</span>
     @else{{ $low ? '0' : $fmt::decimal($measure['score'] ?? 0) }}
         @if ($low)<span class="block text-xs text-bad-fg" data-team-low>{{ __('kpi_ui.flags.low_short') }}</span>@endif
-        @if ($atMost && $target !== null && $fact >= 2 * $target)<span class="block text-xs text-bad-fg">{{ __('kpi_ui.flags.twice') }}</span>
+        @if ($atMost && $target !== null && $fact >= (float) $fmt::zeroPoint($measure))<span class="block text-xs text-bad-fg">{{ isset($measure['zero_at']) ? __('kpi_ui.flags.at_zero') : __('kpi_ui.flags.twice') }}</span>
         @elseif ($atMost && $target !== null && $fact > $target)<span class="block text-xs text-warn-fg">{{ __('kpi_ui.flags.over') }}</span>@endif
     @endif
 </td>

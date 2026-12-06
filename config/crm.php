@@ -86,7 +86,7 @@ return [
         'cap_pct' => 150,
         'threshold_pct' => 70,
         // A person with several of these roles is scored by the first one listed.
-        'score_roles' => ['sales-manager', 'technical-service', 'operator', 'finance', 'delivery'],
+        'score_roles' => ['sales-manager', 'technical-service', 'operator', 'finance', 'delivery', 'purchase-manager'],
         // Addendum §10.1: S1 55 / S2 15 / S3 10 / S4 10 / S5 10. A measure counts in the total only while it is scored
         // (not information-only, has items); the weights of what counts are scaled to 100 %.
         'weights' => [
@@ -98,6 +98,9 @@ return [
             'delivery' => ['on_time_delivery' => 40, 'completed_deliveries' => 25, 'paperwork' => 20, 'damage_rate' => 15],
             // S15a-2 part 3 (addendum §10.1): T1 30 / T2 25 / T3 15 / T4 10 / T5 10 / T6 10. The technicians' total starts
             // only when T1 and T2 are scored (pm default 4); until then T3 shows fact / plan / achievement only.
+            // S15a-2 part 4 (roadmap U4, addendum §10.1): P1 25 / P2 15 / P3 20 / P4 15 / P5a 15 / P5b 10. Admins stay
+            // information only (U7; A2 is the company figure): no admin weights.
+            'purchase-manager' => ['backorder_cover' => 25, 'supplier_on_time' => 15, 'receipt_first_pass' => 20, 'purchase_price_change' => 15, 'supplier_invoice_review' => 15, 'supplier_invoice_first_pass' => 10],
             'technical-service' => ['repair_turnaround' => 30, 'first_time_fix' => 25, 'service_revenue' => 15, 'billing_overrides' => 10, 'pre_sale_turnaround' => 10, 'on_site_on_time' => 10],
         ],
         /*
@@ -167,6 +170,27 @@ return [
             'pre_sale_turnaround' => ['roles' => ['technical-service'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 90, 'unit' => 'pct', 'sla_hours' => 18, 'first_month' => '2026-12'],
             // T6: on-site visits done on the scheduled day, ≥ 90 %.
             'on_site_on_time' => ['roles' => ['technical-service'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 90, 'unit' => 'pct', 'first_month' => '2026-12'],
+            /*
+            | S15a-2 part 4: purchase manager (original review §2.6, addendum §3): information only for the first 3 months,
+            | then scored with the weights above (roadmap U4). Admin (§2.7, addendum §5): A1 / A3 information only, always
+            | (U7), no admin total. zero_score_at: where a ceiling's score reaches 0 when not twice the limit (P4: 0 % → +5 %).
+            */
+            // P1: backorder lines covered by an approved PO line, median working days from the order's accept, ≤ 2.
+            'backorder_cover' => ['roles' => ['purchase-manager'], 'basis' => 'count', 'target_type' => 'not_more_than', 'target' => 2, 'unit' => 'days', 'sla_hours' => 18, 'first_month' => '2026-12'],
+            // P2: PO lines fully received by the expected date as it stood at approval, ≥ 85 %.
+            'supplier_on_time' => ['roles' => ['purchase-manager'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 85, 'unit' => 'pct', 'first_month' => '2026-12'],
+            // P3: goods receipts approved without an admin return, ≥ 95 %.
+            'receipt_first_pass' => ['roles' => ['purchase-manager'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 95, 'unit' => 'pct', 'first_month' => '2026-12'],
+            // P4: price change against the product's last PO price (net of VAT, weighted by qty): 100 at ≤ 0 %, 0 at +5 %.
+            'purchase_price_change' => ['roles' => ['purchase-manager'], 'basis' => 'amount', 'target_type' => 'not_more_than', 'target' => 0, 'unit' => 'pct', 'zero_score_at' => 5, 'first_month' => '2026-12'],
+            // P5a: supplier invoice review (needs review → confirmed / rejected), median working hours ≤ 8; within 2 days below it.
+            'supplier_invoice_review' => ['roles' => ['purchase-manager'], 'basis' => 'count', 'target_type' => 'not_more_than', 'target' => 8, 'unit' => 'hours', 'sla_hours' => 18, 'first_month' => '2026-12'],
+            // P5b: confirmed matches approved without a send-back, ≥ 95 %.
+            'supplier_invoice_first_pass' => ['roles' => ['purchase-manager'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 95, 'unit' => 'pct', 'first_month' => '2026-12'],
+            // A1: the admins' approval queue (12 streams), share decided in time: class 1 ≤ 4 working hours, class 2 ≤ 2 days.
+            'approval_turnaround' => ['roles' => ['admin'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 90, 'unit' => 'pct', 'class1_hours' => 4, 'class2_hours' => 18, 'team' => true, 'first_month' => '2026-12', 'always_info' => true],
+            // A3: registrations approved / rejected within 1 working day, ≥ 90 %.
+            'registration_decisions' => ['roles' => ['admin'], 'basis' => 'count', 'target_type' => 'at_least', 'target' => 90, 'unit' => 'pct', 'sla_hours' => 9, 'team' => true, 'first_month' => '2026-12', 'always_info' => true],
         ],
         // Working hours for time-based measures (Asia/Tashkent): ISO weekdays, start and end; public holidays are a list
         // of Y-m-d dates in the Setting below (empty until the user fills it, pm default 5).

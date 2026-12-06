@@ -1,6 +1,6 @@
 {{--
-    Team (S15a spec screen 4, 8D): company card, people by role then name (no ranking, K21), roles whose measures come
-    later, the ticket mix (K23). Table from 56rem of its width, cards below.
+    Team (S15a spec screen 4, 8D): company card, people by role then name (no ranking, K21; S15a-2 part 4 adds purchase
+    managers and admins, information only), the ticket mix (K23). Table from 56rem of its width, cards below.
     Only PHP blocks in this file: an inline PHP directive before a block confuses the Blade compiler.
 --}}
 @php
@@ -19,9 +19,9 @@
     };
     $share = fn (int $part, int $total) => $total > 0 ? $fmt::whole(round($part * 100 / $total)).' %' : '—';
     $mixRows = collect($mix)->map(fn ($row) => ['name' => $row['name'] ?? __('kpi_ui.team.no_name'), 'user_id' => $row['user_id']] + $mixRow($row))->values();
-    $groupLabels = ['sales' => __('kpi_ui.team.sales'), 'tech' => __('kpi_ui.team.tech'), 'operator' => __('kpi_ui.team.operator'), 'finance' => __('kpi_ui.team.finance'), 'courier' => __('kpi_ui.team.courier'), 'other' => __('kpi_ui.team.other')];
+    $groupLabels = ['sales' => __('kpi_ui.team.sales'), 'tech' => __('kpi_ui.team.tech'), 'operator' => __('kpi_ui.team.operator'), 'finance' => __('kpi_ui.team.finance'), 'courier' => __('kpi_ui.team.courier'), 'purchase' => __('kpi_ui.team.purchase'), 'admin' => __('kpi_ui.team.admin'), 'other' => __('kpi_ui.team.other')];
     // S15a-2 part 2: the roles with a total score.
-    $scoredGroups = ['sales', 'operator', 'finance', 'courier'];
+    $scoredGroups = ['sales', 'operator', 'finance', 'courier', 'purchase'];
     // S15a-2 part 3: technicians have a total once T1 and T2 are scored (KpiPersonCards show_total).
     $hasTotal = fn (string $group, array $entry): bool => $group === 'tech' ? (bool) ($entry['cards']['show_total'] ?? false) : in_array($group, $scoredGroups, true);
     $threshold = (float) config('crm.kpi.threshold_pct', 70);
@@ -151,12 +151,6 @@
             </table>
         </div>
 
-        @if ($later->isNotEmpty())
-            <div class="border-t border-line px-4 py-3 text-[13px] text-ink-soft" data-team-later>
-                <b class="text-ink">{{ __('kpi_ui.team.later_roles') }}:</b>
-                {{ $later->map(fn ($count, $role) => __("crm.roles.{$role}").' ('.$count.($role === 'admin' ? ', '.mb_strtolower(__('kpi_ui.badges.info_only')) : '').')')->implode(' · ') }}.
-            </div>
-        @endif
         @if (collect($groups)->flatten(1)->isEmpty())
             <p class="px-4 py-8 text-center text-[13px] text-ink-soft">{{ __('kpi_ui.team.nobody') }}</p>
         @endif

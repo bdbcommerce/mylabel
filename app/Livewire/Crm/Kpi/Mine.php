@@ -17,9 +17,10 @@ use Livewire\Component;
 
 /**
  * /crm/kpi "My KPI" (S15a spec screens 2, 3, 8A–C): every staff role (kpi.view). Sales manager: total + S1 + S3 cards
- * and the ledger; technician: T3 (plan, achievement, no score) + "not yet" total + ledger; admin: the company card,
- * information only (+ a fact card and ledger when they manage an order); an operator / admin with ledger rows: fact
- * only; everyone else: "measures come later" without a month picker (K29). Only the viewer's own figures (U6).
+ * and the ledger; technician: their measures + T3 + total (from the month T1 and T2 are scored) + ledger; operator,
+ * finance, courier, purchase manager: their measures; admin: the company card, information only, with A1 / A3 (+ a fact
+ * card and ledger when they manage an order). Every staff role has measures since S15a-2 part 4 (the "measures come
+ * later" page is gone). Only the viewer's own figures (U6).
  */
 #[Layout('layouts::crm')]
 class Mine extends Component
@@ -46,21 +47,22 @@ class Mine extends Component
         $row = collect($report['people'])->firstWhere('user_id', $viewer->id);
         $person = KpiPersonCards::build($row, $roles);
 
+        // S15a-2 part 4: every staff role has measures now (admin: A1 / A3 beside the company figure).
         $layout = match (true) {
-            $hasMeasure => $person['kind'],
             $isAdminView => 'admin',
-            $hasRows => 'fact',
-            default => 'none',
+            $hasMeasure => $person['kind'],
+            default => 'fact',
         };
 
         return view('livewire.crm.kpi.mine', [
             'layout' => $layout,
             'person' => $person,
             'company' => $isAdminView ? $report['company'] : null,
-            'showOwnLedger' => $hasMeasure || $hasRows,
-            'ledger' => $layout !== 'none' && ($hasMeasure || $hasRows) ? $this->ledgerFor($viewer->id) : null,
+            'showOwnLedger' => $hasRows || ($hasMeasure && ! $isAdminView),
+            // An admin's own ledger only when they hold rows (their measures are information, not ledger rows).
+            'ledger' => $hasRows || ($hasMeasure && ! $isAdminView) ? $this->ledgerFor($viewer->id) : null,
             // S15a-2 K38: one measure's items in place of the ledger (?measure=).
-            'items' => $layout !== 'none' ? $this->measureList((array) ($row['measures'] ?? []), $viewer) : null,
+            'items' => $this->measureList((array) ($row['measures'] ?? []), $viewer),
             'closed' => (bool) ($report['closed'] ?? false),
             'state' => KpiScreens::monthState($this->month, $viewer),
             'options' => KpiScreens::monthOptions($viewer),

@@ -118,7 +118,7 @@ class KpiMeasureScreensQaTest extends TestCase
         }
 
         $this->actingAs($this->technician)->get(route('crm.kpi'))->assertOk()->assertSee('data-kpi-tech-total', false)->assertSee('data-kpi-card="service_revenue"', false);
-        $this->actingAs($this->purchaser)->get(route('crm.kpi'))->assertOk()->assertSee('data-kpi-later-empty', false);
+        $this->actingAs($this->purchaser)->get(route('crm.kpi'))->assertOk()->assertDontSee('data-kpi-later-empty', false)->assertSee('data-kpi-measure="backorder_cover"', false)->assertDontSee('data-kpi-total-value', false);
         $this->assertSame(['order_processing', 'dispatch_time', 'delivery_accuracy', 'website_requests'], array_values(array_unique(self::hooks($this->actingAs($this->operator)->get(route('crm.kpi'))->assertOk(), 'data-kpi-measure'))));
 
         // Admin and finance drill down; everyone else is refused.

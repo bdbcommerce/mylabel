@@ -235,23 +235,19 @@ class KpiScreensTest extends TestCase
             ->assertDontSee(__('kpi_ui.how.title'));
     }
 
-    public function test_roles_without_measures_get_the_empty_state_without_a_month_picker_and_a_manager_operator_gets_fact_only(): void
+    public function test_every_role_gets_its_measures_with_a_month_picker_and_a_manager_operator_gets_a_fact_card(): void
     {
-        // S15a-2 part 2: operators, couriers and finance now have measures; the purchase manager still has none.
-        Livewire::withQueryParams([])->actingAs($this->buyer)->test(Mine::class)
-            ->assertSee(__('kpi_ui.later_empty.title'))
-            ->assertDontSee('data-month-picker', false);
-
-        foreach ([[$this->operator, 'order_processing'], [$this->courier, 'on_time_delivery'], [$this->finance, 'invoicing_speed']] as [$user, $code]) {
+        // S15a-2 part 4: every staff role has measures; the "measures come later" page is gone.
+        foreach ([[$this->buyer, 'supplier_on_time'], [$this->operator, 'order_processing'], [$this->courier, 'on_time_delivery'], [$this->finance, 'invoicing_speed']] as [$user, $code]) {
             Livewire::withQueryParams([])->actingAs($user)->test(Mine::class)
-                ->assertDontSee(__('kpi_ui.later_empty.title'))
+                ->assertSee('data-month-picker', false)
+                ->assertDontSee('data-kpi-later', false)
                 ->assertSee(__("kpi_ui.names.{$code}"));
         }
 
         $this->entry($this->operator, 19_200_000);
 
         Livewire::withQueryParams(['month' => '2026-11'])->actingAs($this->operator)->test(Mine::class)
-            ->assertDontSee(__('kpi_ui.later_empty.title'))
             ->assertSee('data-month-picker', false)
             ->assertSee(__('kpi_ui.fact_only.card'))
             ->assertSee('19'."\u{00A0}".'200'."\u{00A0}".'000');
@@ -346,7 +342,8 @@ class KpiScreensTest extends TestCase
             ->assertSee(__('kpi_ui.team.sales'))
             ->assertSee(__('kpi_ui.team.tech'))
             ->assertSee(__('kpi_ui.team.operator'))
-            ->assertSee(__('kpi_ui.team.later_roles'))
+            ->assertSee(__('kpi_ui.team.purchase'))
+            ->assertSee(__('kpi_ui.team.admin'))
             ->assertSee('data-unassigned-link', false)
             ->assertSee('189'."\u{00A0}".'050'."\u{00A0}".'000')
             ->assertSee(__('kpi_ui.mix.title'))
@@ -605,7 +602,7 @@ class KpiScreensTest extends TestCase
         $this->assertStringContainsString('data-courier-kpi-nav', $html);
         $this->assertStringContainsString('href="'.route('crm.kpi').'"', $html);
 
-        $this->actingAs($this->courier)->get(route('crm.kpi'))->assertOk()->assertDontSee(__('kpi_ui.later_empty.title'))
+        $this->actingAs($this->courier)->get(route('crm.kpi'))->assertOk()->assertDontSee('data-kpi-later', false)
             ->assertSee(__('kpi_ui.names.on_time_delivery'))->assertSee('data-courier-nav', false);
     }
 

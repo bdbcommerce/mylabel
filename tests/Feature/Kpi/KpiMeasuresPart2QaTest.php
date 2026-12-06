@@ -100,7 +100,7 @@ class KpiMeasuresPart2QaTest extends TestCase
         $this->assertSame(['invoicing_speed', 'payment_backlog', 'company_overdue', 'refund_turnaround', 'month_close', 'supplier_invoice_approval'], array_keys($this->person($this->finance)['measures']));
         $this->assertSame(['on_time_delivery', 'paperwork', 'damage_rate'], array_keys($this->person($this->courier)['measures']));
         $this->assertSame(['completed_deliveries'], array_keys($this->person($this->courier)['kpis']));
-        $this->assertSame([], $this->person($this->purchaser)['measures'] ?? []);
+        $this->assertSame(['backorder_cover', 'supplier_on_time', 'receipt_first_pass', 'purchase_price_change', 'supplier_invoice_review', 'supplier_invoice_first_pass'], array_keys($this->person($this->purchaser)['measures'] ?? []), 'S15a-2 part 4: the purchase manager has P1–P5b.');
         $this->assertSame(['overdue_share', 'offer_win_rate', 'price_discipline', 'tender_win_rate'], array_keys($this->person($this->salesManager)['measures']), 'Sales measures unchanged.');
 
         $measures = app(KpiMeasures::class);
@@ -393,8 +393,8 @@ class KpiMeasuresPart2QaTest extends TestCase
         app(KpiMonthClose::class)->close('2026-12', $this->finance);
 
         $summary = app(KpiExport::class)->summary('2026-12', $this->finance);
-        $this->assertCount(22, KpiMeasure::cases());
-        $this->assertSame([20 + 4 + 22 * 4], array_values(array_unique(array_map('count', $summary))), 'Every row has the same 112 cells.');
+        $this->assertCount(30, KpiMeasure::cases());
+        $this->assertSame([20 + 4 + 30 * 4], array_values(array_unique(array_map('count', $summary))), 'Every row has the same 144 cells.');
         $this->assertSame(count($summary[0]), count(array_unique($summary[0])), 'Column headers are unique.');
         $names = array_column($summary, 1);
 
@@ -445,7 +445,7 @@ class KpiMeasuresPart2QaTest extends TestCase
 
         $this->assertNull($march[$this->otherCourier->name][15]);
         $this->assertSame(__('kpi.export.status_no_plan'), $march[$this->otherCourier->name][19], 'A courier without a D2 plan.');
-        $this->assertSame([112], array_values(array_unique(array_map('count', $march->all()))));
+        $this->assertSame([144], array_values(array_unique(array_map('count', $march->all()))));
     }
 
     public function test_team_groups_and_query_count_stay_flat_as_people_are_added(): void

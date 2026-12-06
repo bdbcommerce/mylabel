@@ -80,6 +80,7 @@ use App\Models\CompanyUser;
 use App\Models\Delivery;
 use App\Models\DeliveryItem;
 use App\Models\DocumentSequence;
+use App\Models\DocumentStatusHistory;
 use App\Models\Equipment;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptExpense;
@@ -97,6 +98,7 @@ use App\Models\PriceType;
 use App\Models\Product;
 use App\Models\ProductCompatibility;
 use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderItem;
 use App\Models\Refund;
 use App\Models\SalesContract;
 use App\Models\ServiceTicket;
@@ -884,6 +886,7 @@ class SampleDataSeeder extends Seeder
             $this->seedOrdersAndDeliveries();
             $this->seedSalesVolume();
             $this->seedProcurement();
+            $this->seedPurchasingKpiDemo();
             $this->seedServiceTickets();
             $this->seedBillingOrders();
             $this->numberSalesDocumentsChronologically();
@@ -1941,6 +1944,46 @@ class SampleDataSeeder extends Seeder
                 'source' => StatusChangeSource::System, 'comment' => $conflictItem->delivery?->number, 'meta' => ['kind' => 'other_owner'], 'created_at' => now()->subDays(2),
             ]);
         }
+    }
+
+    /**
+     * S15a-2 part 4: purchase manager figures on the procurement demo. P2: the received PO due on its receipt day (on
+     * time) and the part-received one due the day before its receipt (late); P4 + P1: a repeat purchase of a product at
+     * +5 %, its line covering a backorder line of an accepted order; P5a: the invoices the purchase manager confirmed
+     * entered "needs review" 5 hours before (the read put them there). A1 / A3 read the existing approvals.
+     */
+    private function seedPurchasingKpiDemo(): void
+    {
+        foreach (PurchaseOrder::query()->whereIn('status', [PurchaseOrderStatus::Received, PurchaseOrderStatus::PartiallyReceived])->orderBy('id')->get() as $po) {
+            $receivedAt = GoodsReceipt::query()->where('purchase_order_id', $po->id)->where('status', GoodsReceiptStatus::Posted)->max('received_at');
+
+            if ($receivedAt !== null) {
+                $due = Carbon::parse($receivedAt)->setTimezone(config('app.timezone'));
+                $po->forceFill(['expected_at_approval' => ($po->status === PurchaseOrderStatus::Received ? $due : $due->subDay())->toDateString()])->save();
+            }
+        }
+
+        $earlier = PurchaseOrderItem::query()->whereHas('purchaseOrder', fn ($query) => $query->where('status', PurchaseOrderStatus::Received))->whereNotNull('sku')->orderBy('id')->first();
+        $backorder = OrderItem::query()->where('is_backorder', true)->whereHas('order', fn ($query) => $query->where('status', OrderStatus::Accepted))->orderBy('id')->first();
+
+        if ($earlier !== null) {
+            $repeat = $this->purchaseOrder('txd', [PurchaseOrderStatus::Draft, PurchaseOrderStatus::Approved, PurchaseOrderStatus::Sent], [
+                [$earlier->sku, 2, round((float) $earlier->unit_price * 1.05, -2)],
+            ]);
+            $repeat->items()->first()?->forceFill(['order_item_id' => $backorder?->id])->save();
+        }
+
+        $morph = (new SupplierInvoice)->getMorphClass();
+        DocumentStatusHistory::query()->where('documentable_type', $morph)->where('to_status', SupplierInvoiceStatus::Matched->value)
+            ->where('from_status', SupplierInvoiceStatus::New->value)->where('user_id', $this->staff['purchase-manager']->id)->get()
+            ->each(function (DocumentStatusHistory $matched): void {
+                DocumentStatusHistory::query()->forceCreate([
+                    'documentable_type' => $matched->documentable_type, 'documentable_id' => $matched->documentable_id,
+                    'from_status' => SupplierInvoiceStatus::New->value, 'to_status' => SupplierInvoiceStatus::NeedsReview->value,
+                    'source' => StatusChangeSource::System, 'meta' => ['checks' => ['product_unlinked']], 'created_at' => $matched->created_at->copy()->subHours(5),
+                ]);
+                $matched->forceFill(['from_status' => SupplierInvoiceStatus::NeedsReview->value])->save();
+            });
     }
 
     /**
@@ -3644,6 +3687,8 @@ class SampleDataSeeder extends Seeder
             'submitted_at' => $submitted ? $at($has(PurchaseOrderStatus::PendingApproval) ? PurchaseOrderStatus::PendingApproval : PurchaseOrderStatus::Approved) : null,
             'approved_by' => $isApproved && $approvedByAdmin ? $this->admin?->id : null,
             'approved_at' => $isApproved ? $at(PurchaseOrderStatus::Approved) : null,
+            // S15a-2 P2: the expected date as it stood at approval.
+            'expected_at_approval' => $isApproved ? now()->addDays(7)->toDateString() : null,
             'sent_at' => $has(PurchaseOrderStatus::Sent) ? $at(PurchaseOrderStatus::Sent) : null,
             'cancelled_at' => $cancelled ? $at(PurchaseOrderStatus::Cancelled) : null,
             'cancelled_by' => $cancelled ? $purchaser->id : null,

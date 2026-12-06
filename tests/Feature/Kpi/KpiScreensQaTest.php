@@ -396,7 +396,8 @@ class KpiScreensQaTest extends TestCase
         $this->at('2026-12-02 10:00');
 
         // S15a-2 part 2: operators, finance and couriers have their own groups (after the technicians).
-        $people = [$this->salesManager->id, $this->otherManager->id, $this->technician->id, $this->otherTechnician->id, $this->operator->id, $this->finance->id, $this->courier->id];
+        $people = [$this->salesManager->id, $this->otherManager->id, $this->technician->id, $this->otherTechnician->id, $this->operator->id, $this->finance->id, $this->courier->id,
+            ...User::role('purchase-manager')->orderBy('name')->pluck('id')->all(), $this->admin->id];
         $companyFact = str_replace(' ', "\u{00A0}", number_format(20_700_000 + (float) $ticketInvoice->total, 0, ',', ' '));
         $screen = function (string $label) use ($people, $companyFact): string {
             $pages = [];
@@ -419,7 +420,7 @@ class KpiScreensQaTest extends TestCase
                 $this->assertStringContainsString($companyFact, $html, $label.': company fact');
                 $this->assertSame(1, substr_count($html, 'data-mix-card'), $label.': one technician in the ticket mix');
                 $this->assertStringNotContainsString('data-mix-empty', $html, $label);
-                $this->assertStringContainsString('data-team-later', $html, $label);
+                $this->assertStringNotContainsString('data-team-later', $html, $label.': S15a-2 part 4 removed the later-roles line.');
                 $this->assertStringNotContainsString('kpi_ui.', $html, $label.': raw key');
                 $pages[] = $html;
             }

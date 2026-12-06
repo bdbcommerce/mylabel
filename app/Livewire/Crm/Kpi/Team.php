@@ -6,7 +6,6 @@ use App\Enums\KpiCode;
 use App\Livewire\Crm\Kpi\Concerns\PicksMonth;
 use App\Models\KpiEntry;
 use App\Models\KpiMonth;
-use App\Models\User;
 use App\Services\Kpi\KpiAccess;
 use App\Services\Kpi\KpiMonthClose;
 use App\Services\Kpi\KpiPersonCards;
@@ -20,17 +19,12 @@ use Livewire\Component;
 /**
  * /crm/kpi/team (S15a spec screen 4, 8D): admin + finance (KpiAccess::seesAll, else 403). The company figure with
  * its three-part split, people grouped by role then name (no ranking, nothing sortable, K21), "Boshqa xodimlar" with
- * fact only, the roles whose measures come later, and the ticket mix (K23). A closed month is read from its snapshot.
+ * fact only, purchase managers and admins (S15a-2 part 4; admins information only), and the ticket mix (K23). A closed month is read from its snapshot.
  */
 #[Layout('layouts::crm')]
 class Team extends Component
 {
     use PicksMonth;
-
-    /**
-     * Roles listed in the "measures come later" line, in this order.
-     */
-    private const LATER_ROLES = ['purchase-manager', 'admin'];
 
     public function mount(): void
     {
@@ -42,7 +36,7 @@ class Team extends Component
         abort_unless(KpiAccess::seesAll(auth()->user()), 403);
         $viewer = auth()->user();
         $report = app(KpiScoring::class)->report($this->month);
-        $groups = ['sales' => [], 'tech' => [], 'operator' => [], 'finance' => [], 'courier' => [], 'other' => []];
+        $groups = ['sales' => [], 'tech' => [], 'operator' => [], 'finance' => [], 'courier' => [], 'purchase' => [], 'admin' => [], 'other' => []];
 
         foreach (collect($report['people'])->sortBy(fn (array $row): string => mb_strtolower((string) $row['name']))->values() as $row) {
             $cards = KpiPersonCards::build($row, $row['roles'] ?? []);
@@ -54,6 +48,9 @@ class Team extends Component
                 in_array('operator', $roles, true) => 'operator',
                 in_array('finance', $roles, true) => 'finance',
                 in_array('delivery', $roles, true) => 'courier',
+                // S15a-2 part 4: purchase managers (scored after 3 information months) and admins (information only).
+                in_array('purchase-manager', $roles, true) => 'purchase',
+                in_array('admin', $roles, true) => 'admin',
                 $cards['kind'] === 'fact' => 'other',
                 default => null,
             };
@@ -70,7 +67,6 @@ class Team extends Component
             ->groupBy('kpi_code', 'plus')->get();
         $count = fn (KpiCode $code, int $plus): int => (int) ($counts->first(fn ($row): bool => ($row->kpi_code instanceof KpiCode ? $row->kpi_code : KpiCode::from($row->kpi_code)) === $code && (int) $row->plus === $plus)?->aggregate ?? 0);
 
-        $later = collect(self::LATER_ROLES)->mapWithKeys(fn (string $role): array => [$role => User::role($role)->count()])->filter();
         $state = KpiScreens::monthState($this->month, $viewer);
         $pending = app(KpiMonthClose::class)->pending($viewer);
 
@@ -83,7 +79,6 @@ class Team extends Component
                 'sales_minus' => $count(KpiCode::SalesRevenue, 0),
                 'service_plus' => $count(KpiCode::ServiceRevenue, 1),
             ],
-            'later' => $later,
             'mix' => app(KpiTicketMix::class)->forPeriod($this->month, $viewer),
             'state' => $state,
             'options' => KpiScreens::monthOptions($viewer),

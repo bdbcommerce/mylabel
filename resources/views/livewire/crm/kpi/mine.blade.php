@@ -1,6 +1,5 @@
 {{--
-    My KPI (S15a spec screens 2, 3, 8A–C). $layout: sales | tech | fact | admin | none. "none" = the "measures come
-    later" empty state without a month picker (K29). Only the viewer's own figures.
+    My KPI (S15a spec screens 2, 3, 8A–C). $layout: sales | tech | measures | fact | admin. Only the viewer's own figures.
 --}}
 <div>
     <div class="mb-4">
@@ -10,12 +9,7 @@
 
     @include('livewire.crm.kpi.partials.sections', ['current' => 'mine'])
 
-    @if ($layout === 'none')
-        <section class="rounded-[14px] border border-line bg-white" data-kpi-later-empty>
-            <x-crm.empty-state icon="kpi" :title="__('kpi_ui.later_empty.title')" :hint="__('kpi_ui.later_empty.hint')" />
-        </section>
-    @else
-        @include('livewire.crm.kpi.partials.month-bar')
+    @include('livewire.crm.kpi.partials.month-bar')
 
         @if ($layout === 'admin')
             <div class="mb-4 rounded-[11px] border border-blue-200 bg-info-bg px-4 py-3 text-[13px] text-info-fg" role="note" data-admin-info><b>{{ __('kpi_ui.badges.info_only') }}.</b> {{ __('kpi_ui.admin_info') }}</div>
@@ -23,7 +17,6 @@
             @if (($person['entries'] ?? $person['cards']) !== [])
                 @include('livewire.crm.kpi.partials.cards')
             @endif
-            <p class="mb-4 text-[12.5px] text-ink-soft"><b>{{ __('kpi_ui.later.label') }}</b> {{ __('kpi_ui.later.admin') }}</p>
         @else
             @include('livewire.crm.kpi.partials.cards')
         @endif
@@ -34,5 +27,4 @@
         @elseif ($ledger !== null)
             @include('livewire.crm.kpi.partials.ledger')
         @endif
-    @endif
 </div>

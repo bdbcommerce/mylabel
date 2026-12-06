@@ -100,6 +100,8 @@ trait ShowsMeasureItems
         // A "miss" is the bad outcome: for a ceiling (not_more_than) the counted share itself (overdue, below list).
         $badIsHit = ($measure['type'] ?? '') === 'not_more_than';
         $items = collect((array) ($measure['items'] ?? []))
+            // S15a-2 part 4: investment items (A1) only for viewers with investments.view.
+            ->reject(fn (array $item): bool => ! empty($item['investment']) && ! $viewer->can('investments.view'))
             ->map(fn (array $item): array => $item + ['miss' => (bool) ($item['hit'] ?? false) === $badIsHit])
             ->sortBy([fn (array $a, array $b): int => (int) $b['miss'] <=> (int) $a['miss'], fn (array $a, array $b): int => strcmp((string) ($b['date'] ?? ''), (string) ($a['date'] ?? ''))])
             ->values();

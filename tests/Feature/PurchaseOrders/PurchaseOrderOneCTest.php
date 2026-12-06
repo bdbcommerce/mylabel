@@ -99,7 +99,9 @@ class PurchaseOrderOneCTest extends TestCase
                 && $body['lines'][0]['product_external_id'] === 'p-1' && $body['lines'][0]['qty'] == 2 && $body['lines'][0]['unit_price'] == 4000000
                 && ! array_key_exists('notes', $body) && ! str_contains($encoded, 'Ichki') && ! str_contains($encoded, 'order_item_id')
                 && ! str_contains($encoded, 'created_by') && ! str_contains($encoded, 'submitted_by') && ! str_contains($encoded, 'approved_by')
-                && ! array_key_exists('status', $body);
+                && ! array_key_exists('status', $body)
+                // S15a-2 P2: the expected-date snapshot at approval is never sent.
+                && ! str_contains($encoded, 'expected_at_approval');
         });
 
         $fresh = $purchaseOrder->fresh();
