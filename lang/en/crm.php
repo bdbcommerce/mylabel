@@ -1231,6 +1231,13 @@ return [
         'sync_now' => 'Sync now',
         'queued' => '":type" is queued. The result appears here once it has run.',
         'counts' => 'Created :created · updated :updated · failed :failed',
+        'products' => [
+            'unknown_unit' => 'Unknown unit ":unit" (:count items): stored as 1C sent it',
+            'incomplete' => 'Incomplete list (reply says :count, received :records): nothing archived',
+            'safety_stop' => ':count of :total 1C products are missing (more than :pct %): nothing archived, please check',
+            'counts' => 'Archived :archived · restored :restored · not for the CRM :skipped_flag',
+            'warnings' => 'Warnings',
+        ],
         'last_company' => 'Last company: :company',
         'document_state' => [
             'pending' => 'Waiting for 1C',
@@ -1250,6 +1257,7 @@ return [
         'result' => [
             'ok' => 'OK',
             'partial' => 'OK with errors',
+            'warnings' => 'OK, with warnings',
             'error' => 'Error',
             'running' => 'Running',
         ],

@@ -69,8 +69,8 @@ class OneCSyncPageTest extends TestCase
             ->assertDontSee('data-sync-not-configured', false)
             ->assertSee(__('crm.sync.connected', ['host' => '1c.test']))
             ->assertSee('data-sync-now="stock"', false)
-            ->assertSee('data-sync-now-disabled="products"', false)
-            ->assertDontSee('data-sync-now="products"', false);
+            ->assertSee('data-sync-now-disabled="prices"', false)
+            ->assertDontSee('data-sync-now="prices"', false);
     }
 
     public function test_sync_now_queues_the_job_for_that_type(): void
@@ -94,7 +94,7 @@ class OneCSyncPageTest extends TestCase
         $this->configureStock();
 
         Livewire::actingAs($this->admin)->test(OneCSync::class)
-            ->call('syncNow', 'products')
+            ->call('syncNow', 'prices')
             ->assertReturned(__('crm.sync.not_configured_line'));
 
         Livewire::actingAs($this->admin)->test(OneCSync::class)

@@ -23,6 +23,30 @@ class SyncResult
      */
     public array $errors = [];
 
+    /**
+     * S16: further counts a handler reports (products: archived, restored, skipped_flag), shown on /crm/sync-1c.
+     *
+     * @var array<string, int>
+     */
+    public array $extra = [];
+
+    /**
+     * S16: run-level warnings (unknown units, the archive safety stop): the run still succeeds.
+     *
+     * @var list<string>
+     */
+    public array $warnings = [];
+
+    public function add(string $counter, int $by = 1): void
+    {
+        $this->extra[$counter] = ($this->extra[$counter] ?? 0) + $by;
+    }
+
+    public function warn(string $message): void
+    {
+        $this->warnings[] = $message;
+    }
+
     public function fail(string $recordKey, string $message): void
     {
         $this->failed++;
@@ -37,6 +61,7 @@ class SyncResult
         match ($outcome) {
             'created' => $this->created++,
             'updated' => $this->updated++,
+            'skipped_flag', 'restored' => $this->add($outcome),
             default => null,
         };
     }

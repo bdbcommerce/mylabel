@@ -78,7 +78,8 @@ class SyncRunner
             'records_updated' => $result->updated,
             'records_failed' => $result->failed,
             'error' => $result->errors === [] ? null : implode("\n", $result->errors),
-            'response' => array_filter(['cursor' => $result->nextCursor]),
+            // S16: extra counts and run warnings (e.g. products archived / restored, unknown units, the safety stop).
+            'response' => array_filter(['cursor' => $result->nextCursor, 'counts' => $result->extra ?: null, 'warnings' => $result->warnings ?: null]),
             'finished_at' => now(),
         ]);
 

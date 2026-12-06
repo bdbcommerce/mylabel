@@ -136,6 +136,13 @@ return [
         'dimensions' => 'U × E × B',
         'synced_at' => 'Oxirgi sinxronlash',
         'never' => 'Hali sinxronlanmagan',
+        'class_code' => 'MXIK (IKPU) kodi',
+        'package_code' => 'Qadoq kodi',
+        'acc_code' => 'Buxgalteriya kodi',
+        'acc_name' => 'Buxgalteriya nomi',
+        'short_name' => 'Qisqa nomi',
+        'main_supplier' => 'Asosiy taʼminotchi (1C)',
+        'supplier_unmatched' => '1C kodi hali mos kelmadi',
     ],
     'form' => [
         'catalog' => 'Katalog',

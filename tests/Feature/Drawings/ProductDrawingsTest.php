@@ -315,10 +315,11 @@ class ProductDrawingsTest extends TestCase
         $before = array_intersect_key($product->fresh()->getRawOriginal(), $columns);
         Queue::fake();
 
-        Http::fake(['1c.test/*' => Http::response([[
-            'external_1c_id' => 'P-1', 'sku' => $product->sku, 'name' => 'Renamed in 1C', 'draw_images_off' => true,
+        // S16: the real crm/item reply ({ count, data[] }, 1C field names, crm = 1), still carrying hostile CRM-owned keys.
+        Http::fake(['1c.test/*' => Http::response(['count' => 1, 'data' => [[
+            'id' => 'P-1', 'code' => $product->sku, 'name' => 'Renamed in 1C', 'crm' => 1, 'draw_images_off' => true,
             'drawing_status' => 'failed', 'drawing_hash' => 'ffffffffffff',
-        ]])]);
+        ]]])]);
         app(SyncRunner::class)->run(OneCSyncType::Products, SyncTrigger::Schedule);
 
         $product->refresh();

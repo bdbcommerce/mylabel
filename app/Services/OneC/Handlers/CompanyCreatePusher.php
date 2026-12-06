@@ -76,6 +76,8 @@ class CompanyCreatePusher extends OutboundPusher
         app(PurchaseOrderSync::class)->companyReady($record->id);
         // ... and receipt expenses waiting for this provider (S12 addendum §5).
         app(GoodsReceiptExpenseSync::class)->companyReady($record->id);
+        // Products naming this company as their 1C main supplier (S16) get linked.
+        ProductsImporter::resolveMainSuppliers();
 
         return 'created';
     }

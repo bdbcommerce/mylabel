@@ -62,7 +62,8 @@
                                 @if ($isRunning)
                                     <x-crm.badge tone="info">{{ __('crm.sync.result.running') }}</x-crm.badge>
                                 @elseif ($run->status === \App\Enums\IntegrationLogStatus::Success)
-                                    <x-crm.badge :tone="$run->records_failed > 0 ? 'warn' : 'ok'">{{ $run->records_failed > 0 ? __('crm.sync.result.partial') : __('crm.sync.result.ok') }}</x-crm.badge>
+                                    @php($warned = $run->records_failed > 0 || ! empty($run->response['warnings']))
+                                    <x-crm.badge :tone="$warned ? 'warn' : 'ok'" data-sync-result>{{ $run->records_failed > 0 ? __('crm.sync.result.partial') : ($warned ? __('crm.sync.result.warnings') : __('crm.sync.result.ok')) }}</x-crm.badge>
                                 @else
                                     <x-crm.badge tone="bad">{{ __('crm.sync.result.error') }}</x-crm.badge>
                                 @endif
@@ -77,6 +78,14 @@
                                 <div class="mt-1 text-ink-soft tabular-nums" data-sync-counts>
                                     {{ __('crm.sync.counts', ['created' => $run->records_created, 'updated' => $run->records_updated, 'failed' => $run->records_failed]) }}
                                 </div>
+                                {{-- S16: products also report archived / restored / not-for-the-CRM counts and run warnings. --}}
+                                @if ($type === \App\Enums\OneCSyncType::Products)
+                                    @php($extra = (array) ($run->response['counts'] ?? []))
+                                    <div class="text-ink-soft tabular-nums" data-sync-product-counts>{{ __('crm.sync.products.counts', ['archived' => $extra['archived'] ?? 0, 'restored' => $extra['restored'] ?? 0, 'skipped_flag' => $extra['skipped_flag'] ?? 0]) }}</div>
+                                @endif
+                                @foreach ((array) ($run->response['warnings'] ?? []) as $warning)
+                                    <p class="mt-1 break-words text-warn-fg" data-sync-warning>{{ $warning }}</p>
+                                @endforeach
                             @endunless
                             @if ($type === \App\Enums\OneCSyncType::CompanyCreate && $lastCompany)
                                 <div class="mt-1 text-ink-soft">{{ __('crm.sync.last_company', ['company' => $lastCompany->displayName()]) }}</div>

@@ -19,6 +19,11 @@ abstract class InboundImporter implements SyncHandler
 {
     private const MAX_PAGES = 1000;
 
+    /**
+     * The total the reply announced (endpoint count_path, summed over pages), null when the endpoint has none.
+     */
+    protected ?int $reportedCount = null;
+
     public function __construct(protected OneCClient $client) {}
 
     /**
@@ -97,6 +102,7 @@ abstract class InboundImporter implements SyncHandler
         }
 
         $records = [];
+        $this->reportedCount = null;
         $page = 1;
         $pageCursor = null;
 
@@ -110,6 +116,10 @@ abstract class InboundImporter implements SyncHandler
             }
 
             $body = $this->client->send((string) $endpoint['method'], (string) $endpoint['path'], $pageQuery);
+
+            if (filled($endpoint['count_path'] ?? null) && is_numeric(data_get($body, $endpoint['count_path']))) {
+                $this->reportedCount = ($this->reportedCount ?? 0) + (int) data_get($body, $endpoint['count_path']);
+            }
             $pageRecords = filled($endpoint['records_path'] ?? null) ? data_get($body, $endpoint['records_path']) : $body;
 
             if (! is_array($pageRecords) || ! array_is_list($pageRecords)) {

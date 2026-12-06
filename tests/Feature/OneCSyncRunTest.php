@@ -113,17 +113,21 @@ class OneCSyncRunTest extends TestCase
     {
         Http::fake();
 
-        $log = $this->runSync(OneCSyncType::Products);
+        // S16: products are configured now (crm/item); prices still wait for their endpoint.
+        $log = $this->runSync(OneCSyncType::Prices);
 
         $this->assertSame(IntegrationLogStatus::Failed, $log->status);
         $this->assertSame(__('crm.sync.errors.not_configured'), $log->error);
-        $this->assertNull(SyncCursor::where('entity', 'products')->value('cursor'));
+        $this->assertNull(SyncCursor::where('entity', 'prices')->value('cursor'));
         Http::assertNothingSent();
     }
 
     public function test_the_product_sync_writes_only_1c_owned_columns_restores_and_creates_with_a_slug(): void
     {
-        config(['one_c.endpoints.products.method' => 'GET', 'one_c.endpoints.products.path' => '/products']);
+        // The original same-name mapping (before S16's crm/item fields) at the root of the reply.
+        config(['one_c.endpoints.products.method' => 'GET', 'one_c.endpoints.products.path' => '/products', 'one_c.endpoints.products.records_path' => null,
+            'one_c.endpoints.products.count_path' => null, 'one_c.endpoints.products.crm_flag' => false,
+            'one_c.endpoints.products.fields' => array_fill_keys([...Product::ONE_C_OWNED_COLUMNS, 'deleted'], null)]);
         $existing = Product::factory()->create([
             'external_1c_id' => 'P-1', 'sku' => 'TN-1', 'name' => 'Old name', 'seo_title' => 'Kept SEO', 'slug' => 'kept-slug', 'status' => 'active',
             'saas_pricing' => ['resources' => []], 'saas_from_price' => 123000,
@@ -221,7 +225,8 @@ class OneCSyncRunTest extends TestCase
         $this->configureStock();
 
         $this->assertTrue($events['1c-sync:stock']->filtersPass($this->app));
-        $this->assertFalse($events['1c-sync:products']->filtersPass($this->app));
+        $this->assertFalse($events['1c-sync:prices']->filtersPass($this->app));
+        $this->assertTrue($events['1c-sync:products']->filtersPass($this->app), 'S16: products are configured (crm/item) once the connection is set.');
     }
 
     public function test_the_job_runs_the_sync_once_per_type(): void

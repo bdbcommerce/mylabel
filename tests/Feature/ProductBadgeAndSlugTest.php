@@ -61,10 +61,11 @@ class ProductBadgeAndSlugTest extends TestCase
         ]);
         $product = Product::factory()->badge(ProductBadge::Hit)->create(['external_1c_id' => 'P-1', 'sku' => 'TE-1', 'name' => 'Old']);
 
-        Http::fake(['1c.test/*' => Http::response([
-            ['external_1c_id' => 'P-1', 'sku' => 'TE-1', 'name' => 'New name', 'badge' => 'new'],
-            ['external_1c_id' => 'P-2', 'sku' => 'TE-2', 'name' => 'Brand new', 'badge' => 'hit'],
-        ])]);
+        // S16: the real crm/item reply ({ count, data[] }, 1C field names, crm = 1), still carrying the hostile badge key.
+        Http::fake(['1c.test/*' => Http::response(['count' => 2, 'data' => [
+            ['id' => 'P-1', 'code' => 'TE-1', 'name' => 'New name', 'crm' => 1, 'badge' => 'new'],
+            ['id' => 'P-2', 'code' => 'TE-2', 'name' => 'Brand new', 'crm' => 1, 'badge' => 'hit'],
+        ]])]);
 
         app(SyncRunner::class)->run(OneCSyncType::Products, SyncTrigger::Schedule);
 

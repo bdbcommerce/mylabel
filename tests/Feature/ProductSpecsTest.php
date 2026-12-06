@@ -197,10 +197,11 @@ class ProductSpecsTest extends TestCase
         $label->compatibilities()->create(['model_name' => 'Zebra ZD420t']);
         $before = [$printerSpec->fresh()->toArray(), $labelSpec->fresh()->toArray()];
 
-        Http::fake(['1c.test/*' => Http::response([
-            ['external_1c_id' => 'P-1', 'sku' => 'ZD421T', 'name' => 'Zebra ZD421t', 'dpi' => 300, 'specs' => ['connection' => 'wireless'], 'print_method' => 'direct_thermal'],
-            ['external_1c_id' => 'P-2', 'sku' => 'ML-5840', 'name' => 'Termoetiketka 58×40', 'width_mm' => 100, 'columns' => 4, 'compatible' => ['Godex G500']],
-        ])]);
+        // S16: the real crm/item reply ({ count, data[] }, 1C field names, crm = 1), still carrying hostile spec keys.
+        Http::fake(['1c.test/*' => Http::response(['count' => 2, 'data' => [
+            ['id' => 'P-1', 'code' => 'ZD421T', 'name' => 'Zebra ZD421t', 'crm' => 1, 'dpi' => 300, 'specs' => ['connection' => 'wireless'], 'print_method' => 'direct_thermal'],
+            ['id' => 'P-2', 'code' => 'ML-5840', 'name' => 'Termoetiketka 58×40', 'crm' => 1, 'width_mm' => 100, 'columns' => 4, 'compatible' => ['Godex G500']],
+        ]])]);
 
         app(SyncRunner::class)->run(OneCSyncType::Products, SyncTrigger::Schedule);
 

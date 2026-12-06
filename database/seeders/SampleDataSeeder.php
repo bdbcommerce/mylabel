@@ -879,6 +879,7 @@ class SampleDataSeeder extends Seeder
             $this->seedSettings();
             $this->seedCatalog();
             $this->seedCompanies();
+            $this->seedProductOneCDemo();
             $this->seedLeads();
             $this->seedPriceAgreements();
             $this->seedOffers();
@@ -1943,6 +1944,29 @@ class SampleDataSeeder extends Seeder
                 'from_status' => EquipmentStatus::Sold->value, 'to_status' => EquipmentStatus::Sold->value, 'event' => DocumentHistoryEvent::SerialConflict,
                 'source' => StatusChangeSource::System, 'comment' => $conflictItem->delivery?->number, 'meta' => ['kind' => 'other_owner'], 'created_at' => now()->subDays(2),
             ]);
+        }
+    }
+
+    /**
+     * S16 (crm/item): the five new 1C columns on a few demo products, as the demo base sends them, and their main
+     * supplier: two linked to a seeded supplier, one 1C id not matched yet.
+     */
+    private function seedProductOneCDemo(): void
+    {
+        $supplier = Company::query()->where('is_supplier', true)->whereNotNull('external_1c_id')->orderBy('id')->first();
+        $rows = [
+            ['04811001013000000', '1477266', '00-00000021', 'Термо бумага "THERMAL Paper KT 48 F20" размер 80мм*60метров б/в', 'Чековая лента 80ммх60метров б/в', $supplier],
+            ['08471100001000000', '1500127', '00-00000154', 'Принтер этикеток настольный', 'Принтер этикеток', $supplier],
+            ['08471100001000000', '1500127', '', 'Сканер штрихкода ручной', 'Сканер штрихкода', null],
+        ];
+
+        foreach (collect($this->products)->values()->take(count($rows)) as $index => $product) {
+            [$classCode, $packageCode, $accCode, $accName, $shortName, $company] = $rows[$index];
+            $product->forceFill([
+                'class_code' => $classCode, 'package_code' => $packageCode, 'acc_code' => $accCode ?: null, 'acc_name' => $accName, 'short_name' => $shortName,
+                'main_supplier_external_id' => $company?->external_1c_id ?? '6905fd3a-2b4d-11ed-80de-9b79bf351491',
+                'main_supplier_id' => $company?->id,
+            ])->save();
         }
     }
 

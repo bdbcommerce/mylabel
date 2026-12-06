@@ -28,6 +28,18 @@ return new class extends Migration
             $table->decimal('length', 10, 2)->nullable();
             $table->decimal('width', 10, 2)->nullable();
             $table->decimal('height', 10, 2)->nullable();
+            // S16 (user 2026-11-16 / 2026-12-06), from crm/item: the tax classifier (MXIK / IKPU, text with its leading
+            // zeros), the package code, the accountant's code and name (may be empty, not unique) and the short name.
+            $table->string('class_code', 32)->nullable();
+            $table->string('package_code', 32)->nullable();
+            $table->string('acc_code', 64)->nullable();
+            $table->string('acc_name')->nullable();
+            $table->string('short_name')->nullable();
+            // The product's main supplier in 1C (crm/item company_id, display only until the 1C programmer confirms the
+            // meaning): the raw 1C id is always kept; main_supplier_id is set once a company with that external_1c_id
+            // exists (product import, companies import, company-create reply). Never creates or flags a company.
+            $table->string('main_supplier_external_id', 64)->nullable()->index();
+            $table->foreignId('main_supplier_id')->nullable()->constrained('companies')->nullOnDelete();
             // CRM-owned: never touched by the sync.
             $table->string('slug')->unique();
             $table->foreignId('category_id')->nullable()->constrained()->nullOnDelete();
@@ -70,6 +82,10 @@ return new class extends Migration
             // Bookkeeping.
             $table->string('source_system', 16)->nullable();
             $table->timestamp('synced_at')->nullable();
+            // S16: a 1C product missing from a complete crm/item list is archived by the sync: when it went missing and
+            // the status it had then (restored when 1C sends it again). Null = not archived by the sync (staff archive).
+            $table->timestamp('missing_since')->nullable();
+            $table->string('status_before_missing', 16)->nullable();
             $table->timestamps();
             $table->softDeletes();
 

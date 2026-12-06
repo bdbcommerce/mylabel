@@ -9,6 +9,7 @@ use App\Models\PriceType;
 use App\Services\Companies\CompanyHistory;
 use App\Services\OneC\GoodsReceiptExpenseSync;
 use App\Services\OneC\PurchaseOrderSync;
+use App\Services\OneC\SyncResult;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 
@@ -34,6 +35,17 @@ class CompaniesImporter extends InboundImporter
     protected function fieldNames(): array
     {
         return [...self::ONE_C_OWNED_COLUMNS, 'price_type_external_id'];
+    }
+
+    /**
+     * S16: after the companies are in, products naming them as their 1C main supplier are linked (one statement).
+     */
+    public function run(array $endpoint, ?string $cursor, ?string $subjectId = null): SyncResult
+    {
+        $result = parent::run($endpoint, $cursor, $subjectId);
+        ProductsImporter::resolveMainSuppliers();
+
+        return $result;
     }
 
     protected function import(array $record): string

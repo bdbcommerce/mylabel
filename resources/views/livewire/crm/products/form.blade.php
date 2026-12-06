@@ -176,6 +176,13 @@
                         'supplier_ref' => $product->supplier_ref,
                         'weight' => $product->weight !== null ? rtrim(rtrim((string) $product->weight, '0'), '.') : null,
                         'dimensions' => $dimensions->count() === 3 ? $dimensions->map(fn ($value) => rtrim(rtrim((string) $value, '0'), '.'))->implode(' × ') : null,
+                        // S16 (crm/item): classifier, package and accountant codes, short name; the main supplier below.
+                        'class_code' => $product->class_code,
+                        'package_code' => $product->package_code,
+                        'acc_code' => $product->acc_code,
+                        'acc_name' => $product->acc_name,
+                        'short_name' => $product->short_name,
+                        'main_supplier' => null,
                         'external_1c_id' => $product->external_1c_id,
                         'synced_at' => $product->synced_at?->translatedFormat('j M Y, H:i') ?? __('products.one_c.never'),
                     ] as $field => $value)
@@ -185,8 +192,21 @@
                                 <x-crm.money :amount="$product->base_price" />
                             @elseif ($field === 'compare_at_price' && $value !== null)
                                 <x-crm.money :amount="$value" />
+                            @elseif ($field === 'main_supplier')
+                                {{-- Display only (meaning to be confirmed with 1C): a link only when the viewer may open the company
+                                     card; an investor-only company stays hidden from users without investments.view. --}}
+                                @php($supplier = $product->mainSupplier)
+                                @if ($supplier === null)
+                                    <span class="text-ink-soft">{{ filled($product->main_supplier_external_id) ? __('products.one_c.supplier_unmatched') : '—' }}</span>
+                                @elseif (auth()->user()->can('view', $supplier))
+                                    <a href="{{ route('crm.clients.show', $supplier) }}" class="inline-flex min-h-11 items-center text-primary hover:underline sm:min-h-0" data-main-supplier-link>{{ $supplier->displayName() }}</a>
+                                @elseif (! $supplier->isInvestorOnly() || auth()->user()->can('investments.view'))
+                                    <span data-main-supplier-text>{{ $supplier->displayName() }}</span>
+                                @else
+                                    —
+                                @endif
                             @else
-                                <span @class(['font-mono' => in_array($field, ['sku', 'barcode', 'supplier_ref', 'external_1c_id'], true)])>{{ $value ?? '—' }}</span>
+                                <span @class(['font-mono' => in_array($field, ['sku', 'barcode', 'supplier_ref', 'external_1c_id', 'class_code', 'package_code', 'acc_code'], true)])>{{ $value ?? '—' }}</span>
                             @endif
                         </dd>
                     @endforeach

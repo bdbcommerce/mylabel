@@ -1231,6 +1231,13 @@ return [
         'sync_now' => 'Синхронизировать',
         'queued' => '«:type» поставлено в очередь. Результат появится здесь после запуска.',
         'counts' => 'Создано :created · обновлено :updated · ошибок :failed',
+        'products' => [
+            'unknown_unit' => 'Неизвестная единица «:unit» (товаров: :count): сохранена как в 1С',
+            'incomplete' => 'Список неполный (в ответе :count, получено :records): ничего не архивировано',
+            'safety_stop' => 'В списке нет :count из :total товаров 1С (больше :pct %): ничего не архивировано, проверьте',
+            'counts' => 'Архивировано :archived · восстановлено :restored · не для CRM :skipped_flag',
+            'warnings' => 'Предупреждения',
+        ],
         'last_company' => 'Последняя компания: :company',
         'document_state' => [
             'pending' => 'Ожидает 1С',
@@ -1250,6 +1257,7 @@ return [
         'result' => [
             'ok' => 'OK',
             'partial' => 'OK с ошибками',
+            'warnings' => 'OK, с предупреждениями',
             'error' => 'Ошибка',
             'running' => 'Выполняется',
         ],

@@ -136,6 +136,13 @@ return [
         'dimensions' => 'L × W × H',
         'synced_at' => 'Last synced',
         'never' => 'Not synced yet',
+        'class_code' => 'Classifier code (MXIK / IKPU)',
+        'package_code' => 'Package code',
+        'acc_code' => 'Accounting code',
+        'acc_name' => 'Accounting name',
+        'short_name' => 'Short name',
+        'main_supplier' => 'Main supplier (1C)',
+        'supplier_unmatched' => '1C id not matched yet',
     ],
     'form' => [
         'catalog' => 'Catalog',

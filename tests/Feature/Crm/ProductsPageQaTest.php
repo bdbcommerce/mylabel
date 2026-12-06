@@ -114,11 +114,12 @@ class ProductsPageQaTest extends TestCase
 
         $before = $this->product->fresh()->only(Product::CRM_OWNED_COLUMNS);
 
-        Http::fake(['1c.test/*' => Http::response([[
-            'external_1c_id' => 'QA-EXT-1', 'sku' => 'QA-1', 'name' => 'Renamed in 1C', 'base_price' => 777000,
+        // S16: the endpoint reads { count, data[] } with the 1C field names (id, code); the hostile CRM names stay in.
+        Http::fake(['1c.test/*' => Http::response(['count' => 1, 'data' => [[
+            'id' => 'QA-EXT-1', 'code' => 'QA-1', 'crm' => 1, 'name' => 'Renamed in 1C', 'base_price' => 777000,
             'description' => '<script>alert(1)</script>', 'seo_title' => '1C title', 'translations' => ['ru' => ['seo_title' => '1C']],
             'badge' => 'new', 'category_id' => 999, 'brand_id' => null, 'status' => 'archived', 'slug' => 'from-1c', 'canonical_url' => 'https://evil.test',
-        ]])]);
+        ]]])]);
 
         $log = app(SyncRunner::class)->run(OneCSyncType::Products, SyncTrigger::Schedule);
         $this->assertSame([0, 1, 0], [$log->records_created, $log->records_updated, $log->records_failed]);

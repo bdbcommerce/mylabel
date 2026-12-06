@@ -1232,6 +1232,13 @@ return [
         'sync_now' => 'Hozir sinxronlash',
         'queued' => '«:type» navbatga qoʻyildi. Natija ishga tushgandan keyin shu yerda chiqadi.',
         'counts' => 'Yaratildi :created · yangilandi :updated · xato :failed',
+        'products' => [
+            'unknown_unit' => 'Nomaʼlum oʻlchov birligi «:unit» (:count ta mahsulot): 1C dagidek saqlandi',
+            'incomplete' => 'Roʻyxat toʻliq emas (javobda :count, keldi :records): hech narsa arxivlanmadi',
+            'safety_stop' => ':total ta 1C mahsulotidan :count tasi roʻyxatda yoʻq (:pct % dan koʻp): hech narsa arxivlanmadi, tekshiring',
+            'counts' => 'Arxivlandi :archived · qaytarildi :restored · CRM uchun emas :skipped_flag',
+            'warnings' => 'Ogohlantirishlar',
+        ],
         'last_company' => 'Oxirgi kompaniya: :company',
         'document_state' => [
             'pending' => '1C kutilmoqda',
@@ -1251,6 +1258,7 @@ return [
         'result' => [
             'ok' => 'OK',
             'partial' => 'OK, xatolar bilan',
+            'warnings' => 'OK, ogohlantirishlar bilan',
             'error' => 'Xato',
             'running' => 'Bajarilmoqda',
         ],

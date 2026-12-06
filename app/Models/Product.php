@@ -34,7 +34,8 @@ use InvalidArgumentException;
     'is_serialized', 'warranty_months', 'min_order_qty', 'pack_qty', 'country_of_origin', 'status', 'badge', 'description',
     'seo_title', 'seo_description', 'seo_keywords', 'translations', 'canonical_url', 'og_image', 'robots_meta', 'structured_data',
     'saas_pricing', 'saas_from_price', 'draw_images_off', 'drawing_status', 'drawing_hash', 'drawing_error',
-    'drawing_updated_at', 'source_system', 'synced_at',
+    'drawing_updated_at', 'source_system', 'synced_at', 'class_code', 'package_code', 'acc_code', 'acc_name', 'short_name',
+    'main_supplier_external_id', 'main_supplier_id', 'missing_since', 'status_before_missing',
 ])]
 class Product extends Model
 {
@@ -51,6 +52,9 @@ class Product extends Model
     public const ONE_C_OWNED_COLUMNS = [
         'external_1c_id', 'sku', 'name', 'unit', 'base_price', 'compare_at_price', 'vat_rate', 'supplier_ref',
         'barcode', 'weight', 'length', 'width', 'height',
+        // S16 (crm/item): classifier, package and accountant codes, short name, the main supplier (raw 1C id + the
+        // company it resolves to).
+        'class_code', 'package_code', 'acc_code', 'acc_name', 'short_name', 'main_supplier_external_id', 'main_supplier_id',
     ];
 
     /**
@@ -80,7 +84,7 @@ class Product extends Model
      *
      * @var list<string>
      */
-    public const SYNC_BOOKKEEPING_COLUMNS = ['source_system', 'synced_at'];
+    public const SYNC_BOOKKEEPING_COLUMNS = ['source_system', 'synced_at', 'missing_since', 'status_before_missing'];
 
     /**
      * Texts kept per language (S7, user 2026-11-04): uz in the column itself, ru/en in `translations`; a language
@@ -124,6 +128,7 @@ class Product extends Model
             'drawing_status' => DrawingStatus::class,
             'drawing_updated_at' => 'datetime',
             'synced_at' => 'datetime',
+            'missing_since' => 'datetime',
             'kind' => ProductKind::class,
             'status' => ProductStatus::class,
             'badge' => ProductBadge::class,
@@ -277,6 +282,16 @@ class Product extends Model
         }
 
         return trans()->has("crm.units.{$unit}") ? __("crm.units.{$unit}") : $unit;
+    }
+
+    /**
+     * The main supplier 1C names for the product (S16, display only; null until its company is imported).
+     *
+     * @return BelongsTo<Company, $this>
+     */
+    public function mainSupplier(): BelongsTo
+    {
+        return $this->belongsTo(Company::class, 'main_supplier_id');
     }
 
     /**

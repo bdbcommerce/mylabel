@@ -238,6 +238,17 @@ class SampleDataSeederTest extends TestCase
         $this->assertSame(0, PurchaseOrder::query()->whereNotNull('approved_at')->whereNull('expected_at_approval')->count(), 'Every approved demo PO has its snapshot.');
     }
 
+    /**
+     * S16: a few demo products carry the crm/item columns and a 1C main supplier (one not matched yet).
+     */
+    public function test_demo_products_carry_the_new_1c_columns(): void
+    {
+        $this->assertSame(3, Product::whereNotNull('class_code')->count());
+        $this->assertSame('04811001013000000', Product::whereNotNull('class_code')->orderBy('id')->first()->class_code);
+        $this->assertSame(3, Product::whereNotNull('main_supplier_external_id')->count());
+        $this->assertGreaterThanOrEqual(1, Product::whereNull('main_supplier_id')->whereNotNull('main_supplier_external_id')->count());
+    }
+
     public function test_it_covers_s14_service_states_for_the_demo(): void
     {
         $this->assertEqualsCanonicalizing(ServiceTicketStatus::cases(), ServiceTicket::pluck('status')->unique()->values()->all());

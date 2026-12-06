@@ -90,17 +90,43 @@ return [
 
         // 3. Products (1C → CRM). Only Product::ONE_C_OWNED_COLUMNS are written; 'deleted' truthy = soft delete.
         'products' => [
-            'method' => null,
-            'path' => null,
+            // S16 (user 2026-11-16 / 2026-12-06): GET crm/item returns every item at once as { count, data[] } (no paging,
+            // no "changed since"), so each run is a full list: items missing from it are archived (missing_stop_pct).
+            'method' => 'GET',
+            'path' => 'crm/item',
             'query' => [],
             'pagination' => ['style' => null, 'page_param' => null, 'limit_param' => null, 'limit' => null, 'cursor_param' => null, 'next_cursor_path' => null],
             'since_param' => null,
             'cursor_field' => null,
-            'records_path' => null,
+            'records_path' => 'data',
+            // The reply's total, checked against the records received (a mismatch archives nothing).
+            'count_path' => 'count',
+            // CRM field => 1C field (null = the same name). Fields 1C doesn't send (prices, VAT, weight, dimensions) are
+            // left untouched; category_id and description are never read (CRM categories and texts only).
             'fields' => [
-                'external_1c_id' => null, 'sku' => null, 'name' => null, 'unit' => null, 'base_price' => null,
-                'compare_at_price' => null, 'vat_rate' => null, 'supplier_ref' => null, 'barcode' => null,
+                'external_1c_id' => 'id', 'sku' => 'code', 'name' => 'name', 'unit' => 'unit', 'barcode' => 'barcode',
+                'class_code' => 'mxik', 'package_code' => 'package_code', 'acc_code' => 'acc_code', 'acc_name' => 'acc_name',
+                'short_name' => 'short_name', 'main_supplier_external_id' => 'company_id', 'crm' => 'crm',
+                'base_price' => null, 'compare_at_price' => null, 'vat_rate' => null, 'supplier_ref' => null,
                 'weight' => null, 'length' => null, 'width' => null, 'height' => null, 'deleted' => null,
+            ],
+            // Only records with crm = 1 are imported; a product whose flag turns off is archived like a missing one.
+            'crm_flag' => true,
+            // More than this share of the CRM's 1C products missing from one reply: archive nothing, warn (safety stop).
+            'missing_stop_pct' => (float) env('ONE_C_PRODUCTS_MISSING_STOP_PCT', 10),
+            // 1C unit (lower-case, trailing dot dropped) => CRM unit code (lang crm.units). Unknown units are stored as
+            // sent and counted as a warning on the run.
+            'unit_map' => [
+                'шт' => 'pcs', 'штука' => 'pcs', 'штук' => 'pcs', 'ед' => 'pcs', 'pcs' => 'pcs', 'dona' => 'pcs',
+                'рул' => 'roll', 'рулон' => 'roll', 'roll' => 'roll',
+                'м' => 'm', 'метр' => 'm', 'пог. м' => 'm', 'm' => 'm',
+                'кг' => 'kg', 'килограмм' => 'kg', 'kg' => 'kg',
+                'л' => 'l', 'литр' => 'l', 'l' => 'l',
+                'упак' => 'pack', 'уп' => 'pack', 'упаковка' => 'pack', 'pack' => 'pack',
+                'кор' => 'box', 'коробка' => 'box', 'box' => 'box',
+                'компл' => 'set', 'комплект' => 'set', 'к-т' => 'set', 'set' => 'set',
+                'час' => 'hour', 'ч' => 'hour', 'hour' => 'hour',
+                'мес' => 'month', 'месяц' => 'month', 'month' => 'month',
             ],
         ],
 

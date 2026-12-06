@@ -94,11 +94,14 @@ class OneCClient
      */
     private function decode(Response $response): array
     {
-        if (trim($response->body()) === '') {
+        // S16: the 1C HTTP-service may start its JSON with a UTF-8 byte-order mark, which json_decode refuses.
+        $body = preg_replace('/^\xEF\xBB\xBF/', '', $response->body()) ?? '';
+
+        if (trim($body) === '') {
             return [];
         }
 
-        $data = $response->json();
+        $data = json_decode($body, true);
 
         if (! is_array($data)) {
             throw new OneCException(__('crm.sync.errors.not_json'), $response->status());
