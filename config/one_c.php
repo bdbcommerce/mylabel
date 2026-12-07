@@ -156,17 +156,23 @@ return [
 
         // 6a. Companies (1C → CRM). Matched by external_1c_id, then by STIR (tax_id).
         'companies' => [
-            'method' => null,
-            'path' => null,
+            // S16 method 2 (user 2026-12-06): GET crm/company returns every company at once as { count, data[] } (no
+            // paging, no "changed since"). A company missing from a later list is left alone (no archiving).
+            'method' => 'GET',
+            'path' => 'crm/company',
             'query' => [],
             'pagination' => ['style' => null, 'page_param' => null, 'limit_param' => null, 'limit' => null, 'cursor_param' => null, 'next_cursor_path' => null],
             'since_param' => null,
             'cursor_field' => null,
-            'records_path' => null,
+            'records_path' => 'data',
+            'count_path' => 'count',
+            // CRM field => 1C field (null = the same name; a field missing under its 1C name is also read under the CRM
+            // name). one_time = the contract type (true per order, false annual), written only while the CRM has none.
+            // 1C sends no VAT code, e-mail, type marks or price type: those stay null here and are never written.
             'fields' => [
-                'external_1c_id' => null, 'legal_name' => null, 'short_name' => null, 'tax_id' => null,
-                'vat_code' => null, 'is_client' => null, 'is_supplier' => null, 'phone' => null, 'email' => null,
-                'price_type_external_id' => null,
+                'external_1c_id' => 'id', 'code' => 'code', 'short_name' => 'name', 'legal_name' => 'fullName',
+                'tax_id' => 'stir', 'phone' => 'mob', 'address' => 'address', 'one_time' => 'one_time',
+                'vat_code' => null, 'is_client' => null, 'is_supplier' => null, 'email' => null, 'price_type_external_id' => null,
             ],
         ],
 

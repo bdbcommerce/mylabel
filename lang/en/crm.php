@@ -1326,6 +1326,24 @@ return [
                 'waiting' => '1C waiting',
             ],
         ],
+        'companies' => [
+            'counts' => 'Linked by STIR :linked · skipped :skipped',
+            'bad_stir' => 'Invalid STIR (not 9 or 14 digits): :count companies stored without a STIR',
+            'duplicate_stir' => 'Several CRM companies share the STIR: :count records skipped',
+            'stir_linked_elsewhere' => 'The STIR belongs to a CRM company linked to another 1C company: :count records skipped',
+            'not_approved' => 'The STIR belongs to a company not approved (pending or rejected): :count records skipped',
+            'bad_phone' => 'Phone is not an Uzbek number: stored as 1C sent it for :count companies',
+            'notice' => 'The 1C companies import couldn\'t link some records:
+:list
+Please review the companies.',
+            'notice_open_customers' => 'Open customers',
+            'notice_open_suppliers' => 'Open suppliers',
+            'notice_kinds' => [
+                'duplicate_stir' => 'several CRM companies share the STIR — :count',
+                'stir_linked_elsewhere' => 'the STIR is linked to another 1C company — :count',
+                'not_approved' => 'the STIR belongs to a company not approved — :count',
+            ],
+        ],
         'products' => [
             'unknown_unit' => 'Unknown unit ":unit" (:count items): stored as 1C sent it',
             'incomplete' => 'Incomplete list (reply says :count, received :records): nothing archived',

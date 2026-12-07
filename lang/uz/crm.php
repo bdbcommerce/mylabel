@@ -1327,6 +1327,24 @@ return [
                 'waiting' => '1C kutilmoqda',
             ],
         ],
+        'companies' => [
+            'counts' => 'STIR boʻyicha bogʻlandi :linked · oʻtkazib yuborildi :skipped',
+            'bad_stir' => 'STIR notoʻgʻri (9 yoki 14 raqam emas): :count ta kompaniya STIRsiz saqlandi',
+            'duplicate_stir' => 'CRMda bir xil STIRli bir nechta kompaniya: :count ta yozuv oʻtkazib yuborildi',
+            'stir_linked_elsewhere' => 'STIR CRMda boshqa 1C kompaniyasiga bogʻlangan: :count ta yozuv oʻtkazib yuborildi',
+            'not_approved' => 'STIR tasdiqlanmagan (kutilayotgan yoki rad etilgan) kompaniyaga tegishli: :count ta yozuv oʻtkazib yuborildi',
+            'bad_phone' => 'Telefon Oʻzbekiston raqamiga oʻxshamaydi: :count ta kompaniyada 1C yuborgandek saqlandi',
+            'notice' => '1C kompaniyalar importi baʼzi yozuvlarni bogʻlay olmadi:
+:list
+Kompaniyalarni koʻrib chiqing.',
+            'notice_open_customers' => 'Mijozlarni ochish',
+            'notice_open_suppliers' => 'Taʼminotchilarni ochish',
+            'notice_kinds' => [
+                'duplicate_stir' => 'CRMda bir xil STIRli bir nechta kompaniya — :count ta',
+                'stir_linked_elsewhere' => 'STIR boshqa 1C kompaniyasiga bogʻlangan — :count ta',
+                'not_approved' => 'STIR tasdiqlanmagan kompaniyada — :count ta',
+            ],
+        ],
         'products' => [
             'unknown_unit' => 'Nomaʼlum oʻlchov birligi «:unit» (:count ta mahsulot): 1C dagidek saqlandi',
             'incomplete' => 'Roʻyxat toʻliq emas (javobda :count, keldi :records): hech narsa arxivlanmadi',

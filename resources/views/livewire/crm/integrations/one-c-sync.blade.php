@@ -85,6 +85,10 @@
                                 @if ($type === \App\Enums\OneCSyncType::Products)
                                     @php($extra = (array) ($run->response['counts'] ?? []))
                                     <div class="text-ink-soft tabular-nums" data-sync-product-counts>{{ __('crm.sync.products.counts', ['archived' => $extra['archived'] ?? 0, 'restored' => $extra['restored'] ?? 0, 'skipped_flag' => $extra['skipped_flag'] ?? 0]) }}</div>
+                                @elseif ($type === \App\Enums\OneCSyncType::Companies)
+                                    {{-- S16 method 2: companies linked to their 1C id by STIR and records skipped on a conflict. --}}
+                                    @php($extra = (array) ($run->response['counts'] ?? []))
+                                    <div class="text-ink-soft tabular-nums" data-sync-company-counts>{{ __('crm.sync.companies.counts', ['linked' => $extra['linked'] ?? 0, 'skipped' => $extra['skipped_conflict'] ?? 0]) }}</div>
                                 @endif
                                 @foreach ((array) ($run->response['warnings'] ?? []) as $warning)
                                     <p class="mt-1 break-words text-warn-fg" data-sync-warning>{{ \App\Services\OneC\SyncResult::render($warning) }}</p>

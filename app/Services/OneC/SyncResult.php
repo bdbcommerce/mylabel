@@ -75,7 +75,8 @@ class SyncResult
         match ($outcome) {
             'created' => $this->created++,
             'updated' => $this->updated++,
-            'skipped_flag', 'restored' => $this->add($outcome),
+            // S16: products archived / restored / not for the CRM; companies linked by STIR / skipped on a conflict.
+            'skipped_flag', 'restored', 'linked', 'skipped_conflict' => $this->add($outcome),
             default => null,
         };
     }

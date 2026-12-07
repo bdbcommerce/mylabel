@@ -4,6 +4,9 @@ return [
     'edit' => 'Tahrirlash',
     'saved' => 'Saqlandi.',
     'list' => [
+        'one_c_conflict' => '1C importi STIR boʻyicha bogʻlay olmagan kompaniyalar koʻrsatilmoqda: takroriy STIR, boshqa 1C kompaniyasiga bogʻlangan yoki tasdiqlanmagan. Har birini kartochkada hal qiling.',
+        'one_c_conflict_clear' => 'Hammasini koʻrsatish',
+        'one_c_conflict_chip' => '1C ziddiyatlari',
         'search' => 'Nomi, STIR yoki telefon boʻyicha qidirish',
         'show' => 'Koʻrsatish',
         'new_company' => 'Yangi kompaniya',

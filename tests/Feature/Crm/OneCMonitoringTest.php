@@ -50,7 +50,8 @@ class OneCMonitoringTest extends TestCase
 
     private function connect(): void
     {
-        config(['one_c.base_url' => 'https://1c.test/hs/crm', 'one_c.token' => 'login:s3cr3t-pass']);
+        // Only products is configured here (companies has a default endpoint since S16 method 2; it would turn late too).
+        config(['one_c.base_url' => 'https://1c.test/hs/crm', 'one_c.token' => 'login:s3cr3t-pass', 'one_c.endpoints.companies.method' => null]);
     }
 
     private function logRun(IntegrationLogStatus $status, int $minutesAgo, ?string $error = null): IntegrationLog

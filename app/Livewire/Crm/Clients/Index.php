@@ -12,6 +12,7 @@ use App\Models\PriceType;
 use App\Models\User;
 use App\Services\Companies\CompanyManager;
 use App\Services\Documents\TransitionNotAllowed;
+use App\Services\OneC\CompanyConflicts;
 use App\Services\Search\SearchTerm;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
@@ -59,6 +60,14 @@ class Index extends Component
     #[Url(except: '')]
     public string $sort = '';
 
+    /**
+     * ?one_c_conflict=1 (user 2026-12-07): the companies the latest 1C companies import couldn't link by STIR
+     * (App\Services\OneC\CompanyConflicts), clients and suppliers, archived and pending included, within the
+     * viewer's visibility; the link in finance's Telegram notice.
+     */
+    #[Url(as: 'one_c_conflict', except: false)]
+    public bool $oneCConflict = false;
+
     public ?string $notice = null;
 
     public ?string $takeError = null;
@@ -100,13 +109,14 @@ class Index extends Component
 
     public function setFilter(string $filter): void
     {
+        $this->oneCConflict = false;
         $this->filter = in_array($filter, $this->filters(), true) ? $filter : '';
         $this->resetPage();
     }
 
     public function clearFilters(): void
     {
-        $this->reset('search', 'filter', 'priceType', 'manager', 'sort');
+        $this->reset('search', 'filter', 'priceType', 'manager', 'sort', 'oneCConflict');
         $this->resetPage();
     }
 
@@ -189,7 +199,14 @@ class Index extends Component
         $search = SearchTerm::clean($this->search);
         $digits = (string) preg_replace('/\D+/', '', $search);
         $query = $this->base();
-        $this->applyFilter($query, $this->filter);
+
+        if ($this->oneCConflict) {
+            // QA fix: on top of this list's own base (its side and every visibility rule); archived and pending conflict
+            // companies included on both sides (a pending supplier is shown read-only with its badge, no Take, only here).
+            $query->withTrashed()->whereIn('companies.id', CompanyConflicts::companyIds());
+        } else {
+            $this->applyFilter($query, $this->filter);
+        }
 
         return $query
             ->with(['manager:id,name', 'priceType:id,name', 'agreementInForce', 'defaultContact:id,name,phone', 'bankAccounts' => fn ($query) => $query->where('is_default', true)])

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\OneC\CompanyConflicts;
 use App\Services\OneC\ExchangeAlerts;
 use App\Services\System\CronHeartbeat;
 use Illuminate\Console\Attributes\Description;
@@ -23,6 +24,8 @@ class MonitorOneC extends Command
         // Proof that scheduled commands run as processes (CronHeartbeat::commandsStale()).
         Cache::forever(CronHeartbeat::COMMANDS_RAN, now()->toIso8601String());
         $sent = $alerts->run();
+        // A 1C company conflict notice a chat refused last time is retried for that person only.
+        app(CompanyConflicts::class)->deliver();
         Cache::forget('one_c:health_badge');
         $this->line(count($sent).' alert(s) sent.');
 

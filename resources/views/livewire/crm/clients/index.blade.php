@@ -24,6 +24,13 @@
     @if ($notice)
         <div class="mb-4 rounded-[11px] border border-green-200 bg-ok-bg px-4 py-3 text-sm text-ok-fg" role="status">{{ $notice }}</div>
     @endif
+    @if ($oneCConflict)
+        {{-- User 2026-12-07: the companies the 1C import couldn't link by STIR (the Telegram notice links here). --}}
+        <div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[11px] border border-amber-200 bg-warn-bg px-4 py-3 text-sm text-warn-fg" role="status" data-one-c-conflict>
+            <span>{{ __('companies.list.one_c_conflict') }}</span>
+            <button type="button" wire:click="$set('oneCConflict', false)" class="inline-flex min-h-11 cursor-pointer items-center font-semibold underline sm:min-h-0">{{ __('companies.list.one_c_conflict_clear') }}</button>
+        </div>
+    @endif
     @if ($takeError)
         <div class="mb-4 rounded-[11px] border border-red-200 bg-bad-bg px-4 py-3 text-sm text-bad-fg" role="alert" data-take-error>{{ $takeError }}</div>
     @endif
@@ -42,11 +49,17 @@
 
             <div class="flex w-full flex-wrap gap-2 sm:w-auto" role="group" aria-label="{{ __('companies.list.show') }}">
                 @foreach ($chips as $value => [$key, $count])
+                    @php($pressed = ! $oneCConflict && $filter === $value)
                     <button type="button" wire:click="setFilter('{{ $value }}')" wire:key="chip-{{ $key }}" data-chip="{{ $key }}"
-                            class="{{ $chipClass($filter === $value, in_array($key, ['pending', 'archived'], true)) }}" aria-pressed="{{ $filter === $value ? 'true' : 'false' }}">
-                        {{ __('companies.list.chips.'.$key) }} <span class="font-normal tabular-nums">{{ $count }}</span>
+                            class="{{ $chipClass($pressed, in_array($key, ['pending', 'archived'], true)) }}" aria-pressed="{{ $pressed ? 'true' : 'false' }}">
+                        {{-- While the 1C conflict filter is on, the chip counts (whole list) are hidden so they never contradict the rows. --}}
+                        {{ __('companies.list.chips.'.$key) }}@unless ($oneCConflict) <span class="font-normal tabular-nums">{{ $count }}</span>@endunless
                     </button>
                 @endforeach
+                @if ($oneCConflict)
+                    <button type="button" wire:click="$set('oneCConflict', false)" wire:key="chip-one-c-conflict" data-chip="one_c_conflict"
+                            class="{{ $chipClass(true, true) }}" aria-pressed="true">{{ __('companies.list.one_c_conflict_chip') }}</button>
+                @endif
                 @include('livewire.crm.partials.sync-chips', ['for' => \App\Models\Company::class, 'only' => ['waiting']])
             </div>
 

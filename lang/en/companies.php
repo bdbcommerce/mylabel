@@ -8,6 +8,9 @@ return [
     'edit' => 'Edit',
     'saved' => 'Saved.',
     'list' => [
+        'one_c_conflict' => 'Showing the companies the 1C import couldn\'t link by STIR: duplicate STIR, linked to another 1C company, or not approved. Resolve each on its card.',
+        'one_c_conflict_clear' => 'Show all',
+        'one_c_conflict_chip' => '1C conflicts',
         'search' => 'Search by name, STIR or phone',
         'show' => 'Show',
         'new_company' => 'New company',
