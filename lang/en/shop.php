@@ -292,6 +292,7 @@ return [
         'submit' => 'Search',
         'min_length' => 'Type at least 3 characters: a product name, model, SKU or barcode.',
         'consumables_for' => 'Consumables for :model',
+        'consumables' => 'Consumables',
         'model_hint' => 'Device model',
         'category_hint' => 'Catalog section',
         'show_all' => 'All results for “:term”',

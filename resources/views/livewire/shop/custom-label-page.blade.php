@@ -63,7 +63,7 @@
             <div class="info-card">
                 <h3>{{ __('forms.custom.stock_title') }}</h3>
                 <p>{{ __('forms.custom.stock_text') }}</p>
-                <a class="link" href="{{ route('shop.find.labels') }}">{{ __('shop.label_widget.find') }}</a>
+                <a class="link-ui" href="{{ route('shop.find.labels') }}">{{ __('shop.label_widget.find') }}</a>
             </div>
         </div>
     </div>

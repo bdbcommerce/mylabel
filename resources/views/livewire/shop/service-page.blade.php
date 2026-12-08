@@ -16,8 +16,8 @@
             <h1 id="shop-service-title" tabindex="-1">{{ __('forms.service.title') }}</h1>
             <p class="lead">{{ __('forms.service.lead') }}</p>
             <div class="hero-btns">
-                <a class="btn btn-primary btn-lg" href="#repair-form">{{ __('forms.service.to_form') }}</a>
-                <a class="btn btn-on-dark btn-lg" href="tel:+{{ $storefront->phoneDigits() }}"><x-shop.icon name="phone" />{{ $storefront->phoneDisplay() }}</a>
+                <a class="btn btn-primary" href="#repair-form">{{ __('forms.service.to_form') }}</a>
+                <a class="btn btn-on-dark" href="tel:+{{ $storefront->phoneDigits() }}"><x-shop.icon name="phone" />{{ $storefront->phoneDisplay() }}</a>
             </div>
         </div>
     </section>

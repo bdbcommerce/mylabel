@@ -45,7 +45,7 @@
                     <span class="caption">{{ __('shop.filters.price_to') }}</span>
                     <input class="input" type="text" inputmode="numeric" autocomplete="off" wire:model="priceTo" data-filter-price="to">
                 </label>
-                <button type="submit" class="btn btn-ghost">{{ __('shop.filters.apply') }}</button>
+                <button type="submit" class="btn btn-ghost btn-sm">{{ __('shop.filters.apply') }}</button>
             </form>
         </fieldset>
 

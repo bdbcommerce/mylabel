@@ -1,9 +1,10 @@
 @props(['product', 'card', 'index' => null, 'note' => null])
-{{-- Catalog product card (mockup "card"): photo (or the category icon) with the optional badge in its corner, brand,
-     name, key specs, SKU, stock flag and the estimate price. Actions (S4, mockup card()): "Add to quote" (a calculable
-     SaaS product: "Calculate price", its configuration is chosen on the product page), then "Details" and the
-     "Compare" tick. $card comes
-     from App\Services\Shop\ProductCards::present(); $note is an extra line (e.g. the finder's roll layout). --}}
+{{-- Catalog product card (redesign 2026-12, .claude/web/storefront-redesign.md §4.7): photo (or the category icon)
+     with the optional badge in its corner, brand, name (two lines at most; the image and the name link to the product),
+     key specs, SKU, then the estimate price with the stock flag. One actions row: "Add to quote" (outline — orange is
+     kept for each page's main action) or, for a calculable SaaS product, "Calculate price" (its configuration is
+     chosen on the product page), plus the "Compare" tick. No separate "Details" button (user, 2026-12-07).
+     $card comes from App\Services\Shop\ProductCards::present(); $note is an extra line (e.g. the finder's roll layout). --}}
 @php($url = route('shop.product', $product))
 <article {{ $attributes->class('card') }} data-product-card="{{ $product->id }}" @if ($index !== null) data-card-index="{{ $index }}" @endif>
     <div class="card-media">
@@ -25,21 +26,20 @@
             <div class="card-note" data-card-note>{{ $note }}</div>
         @endif
         @if ($card['summary'] !== '')
-            <div class="card-sku">{{ $card['summary'] }}</div>
+            <div class="card-sku card-spec">{{ $card['summary'] }}</div>
         @endif
-        <div class="card-sku">{{ __('shop.sku', ['sku' => $product->sku]) }}</div>
-        <div><x-shop.stock-pill :state="$card['stock']" /></div>
-        <x-shop.price :price="$card['price']" :unit="$product->unit" :from="$card['saas'] ?? false" />
+        <div class="card-sku card-code">{{ __('shop.sku', ['sku' => $product->sku]) }}</div>
+        <div class="card-buy">
+            <x-shop.stock-pill :state="$card['stock']" />
+            <x-shop.price :price="$card['price']" :unit="$product->unit" :from="$card['saas'] ?? false" />
+        </div>
     </div>
     <div class="card-actions">
         @if ($card['saas'] ?? false)
-            <a class="btn btn-primary btn-block" href="{{ $url }}#shop-sec-calc" data-card-calc><x-shop.icon name="calc" />{{ __('shop.saas.jump') }}<span class="sr-only">: {{ $product->name }}</span></a>
+            <a class="btn btn-secondary btn-sm" href="{{ $url }}#shop-sec-calc" data-card-calc><x-shop.icon name="calc" />{{ __('shop.saas.jump') }}<span class="sr-only">: {{ $product->name }}</span></a>
         @else
-            <x-shop.quote-button :product="$product" :label="__('shop.quote_add.card_label')" class="btn-block" />
+            <x-shop.quote-button :product="$product" :label="__('shop.quote_add.card_label')" variant="secondary" class="btn-sm" />
         @endif
-        <div class="card-sub">
-            <a class="btn btn-ghost" href="{{ $url }}">{{ __('shop.card.details') }}<span class="sr-only">: {{ $product->name }}</span></a>
-            <x-shop.compare-tick :product="$product" />
-        </div>
+        <x-shop.compare-tick :product="$product" />
     </div>
 </article>

@@ -12,9 +12,10 @@
         <div class="wrap">
             <span class="cmp-bar-count"><x-shop.icon name="compare" /><span x-text="$store.compare.countLabel()"></span></span>
             <p class="cmp-bar-msg" x-show="$store.compare.message" x-text="$store.compare.message"></p>
+            {{-- One row (redesign 2026-12): "Compare" as the strong neutral button, Clear as a named icon button. --}}
             <div class="cmp-bar-acts">
-                <button type="button" class="btn btn-ghost" @click="$store.compare.clear()">{{ __('shop.compare_list.clear') }}</button>
-                <a class="btn btn-primary" :href="$store.compare.url()" href="{{ route('shop.compare') }}">{{ __('shop.compare_list.open') }}</a>
+                <a class="btn btn-dark btn-sm" :href="$store.compare.url()" href="{{ route('shop.compare') }}">{{ __('shop.compare_list.open') }}</a>
+                <button type="button" class="icon-btn cmp-bar-clear" @click="$store.compare.clear()" aria-label="{{ __('shop.compare_list.clear') }}" title="{{ __('shop.compare_list.clear') }}"><x-shop.icon name="close" /></button>
             </div>
         </div>
     </div>

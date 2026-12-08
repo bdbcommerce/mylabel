@@ -20,8 +20,9 @@
         <nav aria-label="{{ __('shop.nav.label') }}">
             <a href="{{ route('shop.service') }}" data-shop-nav="service">{{ __('shop.nav.service') }}</a>
             <a href="{{ route('shop.custom') }}" data-shop-nav="custom">{{ __('shop.nav.custom') }}</a>
-            {{-- S6: news, cases and the fixed pages; a page hidden (or untranslated) in this language is left out. --}}
-            @foreach (['delivery', 'about', 'cases', 'news', 'contacts'] as $item)
+            {{-- S6: news, cases and the fixed pages; a page hidden (or untranslated) in this language is left out.
+                 Career (user, 2026-12-08) follows the same rule. --}}
+            @foreach (['delivery', 'about', 'cases', 'news', 'contacts', 'career'] as $item)
                 @if ($href = $storefront->companyLink($item))
                     <a href="{{ $href }}" data-shop-nav="{{ $item }}">{{ __("shop.nav.{$item}") }}</a>
                 @endif

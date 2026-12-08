@@ -39,7 +39,7 @@
         <p class="muted">{{ __('shop.category.no_results_text') }}</p>
         <div class="flex flex-wrap justify-center gap-2.5">
             <button type="button" class="btn btn-secondary" wire:click="clearFilters">{{ __('shop.filters.clear') }}</button>
-            <a class="btn btn-primary" href="tel:+{{ $storefront->phoneDigits() }}">{{ __('shop.product.call', ['phone' => $storefront->phoneDisplay()]) }}</a>
+            <a class="btn btn-dark" href="tel:+{{ $storefront->phoneDigits() }}">{{ __('shop.product.call', ['phone' => $storefront->phoneDisplay()]) }}</a>
             <button type="button" class="btn btn-secondary" aria-haspopup="dialog" aria-controls="shop-offer-modal" data-shop-open="offer">{{ __('shop.cta.offer') }}</button>
         </div>
     </div>
@@ -52,7 +52,7 @@
 
     @if ($remaining > 0)
         <div class="show-more">
-            <a class="btn btn-secondary" href="{{ $nextPageUrl }}" rel="next" data-shop-show-more
+            <a class="btn btn-secondary btn-sm" href="{{ $nextPageUrl }}" rel="next" data-shop-show-more
                @click.prevent="showMore({{ $products->count() }})" wire:loading.attr="aria-disabled">
                 {{ __('shop.category.show_more', ['count' => min($remaining, \App\Services\Shop\Catalog::PER_PAGE)]) }}
             </a>

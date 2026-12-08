@@ -3,7 +3,7 @@
 @if ($cases->isNotEmpty())
     <section class="section on-bg" aria-labelledby="shop-home-cases" data-shop-home-cases>
         <div class="wrap">
-            <div class="sec-head"><h2 id="shop-home-cases">{{ __('site.cases.home_title') }}</h2><a class="link" href="{{ route('shop.cases') }}">{{ __('site.cases.all_link') }}</a></div>
+            <div class="sec-head"><h2 id="shop-home-cases">{{ __('site.cases.home_title') }}</h2><a class="link-ui" href="{{ route('shop.cases') }}">{{ __('site.cases.all_link') }}</a></div>
             <div class="case-grid">
                 @foreach ($cases as $post)
                     <x-shop.post-card :post="$post" wire:key="home-case-{{ $post->id }}" />
@@ -17,7 +17,7 @@
     @php($firstKind = array_key_first($news))
     <section class="section on-bg" aria-labelledby="shop-home-news-posts" data-shop-home-news x-data="{ kind: @js($firstKind) }">
         <div class="wrap">
-            <div class="sec-head"><h2 id="shop-home-news-posts">{{ __('site.news.home_title') }}</h2><a class="link" href="{{ route('shop.news') }}">{{ __('site.news.all_link') }}</a></div>
+            <div class="sec-head"><h2 id="shop-home-news-posts">{{ __('site.news.home_title') }}</h2><a class="link-ui" href="{{ route('shop.news') }}">{{ __('site.news.all_link') }}</a></div>
             @if (count($news) > 1)
                 <div class="tabs" role="tablist" aria-labelledby="shop-home-news-posts">
                     @foreach ($news as $kind => $items)

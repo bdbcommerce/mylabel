@@ -6,8 +6,8 @@
      opens the custom-label page (/custom, S5) with the size it holds (?roll=&h=&cols=&core=&mat=). Checked in the browser by Alpine shopLabelWidget
      (resources/js/shop.js); errors go to a linked summary that takes focus plus aria-invalid / aria-describedby on the
      field, as in the finder.
-     $variant: banner (home page: big orange band, full widget), compact (label and ribbon category pages: a strip,
-     the widget open from 900px and behind "Enter a size" below), small (label product pages: a strip, the widget
+     $variant: banner (home page: a calm white band with the full widget, redesign 2026-12), compact (label and ribbon
+     category pages: a one-row strip, the widget behind "Enter a size" at every width — user 2026-12-07), small (label product pages: a strip, the widget
      behind "Enter a size"), form (the /custom page, S5: no own form, summary or buttons; every field is copied to the
      page's Livewire properties roll_width, label_height, columns, core, material, which the server checks on sending;
      $serverErrors = the server's messages by widget field, shown inline). $values: roll, height, columns, material,
@@ -91,7 +91,7 @@
                 <h2 id="{{ $id }}-title">{{ $variant === 'compact' ? __('shop.label_widget.strip_title') : __('shop.label_widget.small_title') }}</h2>
                 <p>{{ $variant === 'compact' ? __('shop.label_widget.strip_text') : __('shop.label_widget.small_text') }}</p>
             </div>
-            <button type="button" class="btn btn-secondary lbl-toggle" aria-expanded="false" :aria-expanded="open ? 'true' : 'false'"
+            <button type="button" class="btn btn-secondary btn-sm lbl-toggle" aria-expanded="false" :aria-expanded="open ? 'true' : 'false'"
                     aria-controls="{{ $id }}-body" @click="open = ! open">
                 {{ __('shop.label_widget.open') }}<x-shop.icon name="chev" class="ic ic-sm lbl-chev" />
             </button>
@@ -169,7 +169,7 @@
                 @if ($variant !== 'form')
                 <input type="hidden" name="w" :value="findWidth()">
                 <div class="lc-actions">
-                    <button type="submit" class="btn btn-primary" data-shop-label-find><x-shop.icon name="search" />{{ __('shop.label_widget.find') }}</button>
+                    <button type="submit" class="btn btn-dark" data-shop-label-find><x-shop.icon name="search" />{{ __('shop.label_widget.find') }}</button>
                     <a class="btn btn-secondary" href="{{ route('shop.custom', array_filter(['roll' => $config['values']['roll'], 'h' => $config['values']['height'], 'cols' => $config['values']['columns'], 'core' => $config['values']['core'], 'mat' => $config['values']['material']], fn ($value) => $value !== '')) }}"
                        :href="customHref()" data-shop-label-order>
                         <x-shop.icon name="doc" />{{ __('shop.label_widget.order') }}

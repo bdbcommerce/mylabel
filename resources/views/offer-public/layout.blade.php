@@ -48,18 +48,20 @@
         .pro-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; padding: 24px 16px 40px; align-items: start; }
         .sheet { background: #fff; border-radius: 6px; box-shadow: 0 2px 14px rgba(15,23,42,.10); padding: 44px 46px; }
         .side { position: sticky; top: 16px; display: grid; gap: 16px; }
-        .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+        .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
         .lbl { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); }
-        .sum-total { font-size: 28px; font-weight: 800; margin: 4px 0 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .sum-total { font-size: 26px; font-weight: 800; margin: 4px 0 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .sum-total span, .muted { color: var(--soft); font-weight: 500; }
         .sum-total span { font-size: 16px; }
         .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 14px 0; font-size: 14px; }
         .kv dt { color: var(--soft); } .kv dd { margin: 0; text-align: right; }
-        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
         .btn:hover { background: #f8fafc; }
         .btn.solid { background: var(--acc); border-color: var(--acc); color: #fff; }
         .btn.solid:hover { filter: brightness(1.08); }
         .btn.full { width: 100%; }
+        /* Redesign 2026-12: 40px buttons with a mouse on wide screens; 48px stays for touch and phones. */
+        @media (min-width: 861px) and (pointer: fine) { .btn { min-height: 40px; font-size: 14px; } .fld input { min-height: 40px; font-size: 15px; } }
         .btn:focus-visible, .nm:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
         .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
         .fine { font-size: 13px; color: var(--soft); margin: 12px 0 0; }
@@ -105,7 +107,7 @@
         .lt tr.more td { white-space: normal; text-align: left; color: var(--soft); font-size: 13px; background: #f8fafc; padding-top: 6px; }
         .lt-cap { font-size: 12.5px; color: var(--soft); padding: 6px 4px; }
         .m-bar { display: none; }
-        details.term { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; }
+        details.term { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 0 14px; }
         details.term summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
         details.term p { margin: 0 0 12px; white-space: pre-line; }
         .ttl-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }

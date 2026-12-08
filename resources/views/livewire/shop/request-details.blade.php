@@ -222,7 +222,7 @@
                 <strong>{{ SaasShowcase::money($summary->total) }}</strong>
             </div>
             <p class="caption m-0">{{ __('shop.request_page.summary_note') }}</p>
-            <a class="link q-edit-link" href="{{ route('shop.quote') }}">{{ __('shop.request_page.edit_list') }}</a>
+            <a class="link-ui q-edit-link" href="{{ route('shop.quote') }}">{{ __('shop.request_page.edit_list') }}</a>
         </aside>
     </div>
 </div>

@@ -22,9 +22,9 @@
                     <span>{{ __('shop.compare_page.only_diff') }}</span>
                 </label>
                 @if ($products->count() < \App\Livewire\Shop\Compare::MAX && $category)
-                    <a class="btn btn-ghost" href="{{ route('shop.category', $category) }}">+ {{ __('shop.compare_page.add_more') }}</a>
+                    <a class="btn btn-ghost btn-sm" href="{{ route('shop.category', $category) }}">+ {{ __('shop.compare_page.add_more') }}</a>
                 @endif
-                <button type="button" class="btn btn-ghost" wire:click="clear">{{ __('shop.compare_page.clear') }}</button>
+                <button type="button" class="btn btn-ghost btn-sm" wire:click="clear">{{ __('shop.compare_page.clear') }}</button>
             </div>
         @endif
     </div>
@@ -87,8 +87,8 @@
                         @foreach ($products as $product)
                             <td wire:key="acts-{{ $product->id }}">
                                 <div class="cmp-acts">
-                                    <a class="btn btn-secondary" href="{{ route('shop.product', $product) }}">{{ __('shop.card.details') }}<span class="sr-only">: {{ $product->name }}</span></a>
-                                    <button type="button" class="btn btn-ghost" wire:click="remove({{ $product->id }})" aria-label="{{ __('shop.compare_page.remove_label', ['name' => $product->name]) }}">{{ __('shop.compare_page.remove') }}</button>
+                                    <a class="btn btn-secondary btn-sm" href="{{ route('shop.product', $product) }}">{{ __('shop.card.details') }}<span class="sr-only">: {{ $product->name }}</span></a>
+                                    <button type="button" class="btn btn-ghost btn-sm" wire:click="remove({{ $product->id }})" aria-label="{{ __('shop.compare_page.remove_label', ['name' => $product->name]) }}">{{ __('shop.compare_page.remove') }}</button>
                                 </div>
                             </td>
                         @endforeach

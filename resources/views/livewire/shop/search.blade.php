@@ -24,9 +24,10 @@
                         <li wire:key="model-{{ $model['key'] }}">
                             <span class="model"><x-shop.icon name="lprinter" />{{ $model['name'] }}</span>
                             <span class="acts">
-                                <a class="btn btn-primary" href="{{ route('shop.find', ['model' => $model['name']]) }}">{{ __('shop.search_page.consumables_for', ['model' => $model['name']]) }}</a>
+                                {{-- Short visible labels (redesign 2026-12); the full "Consumables for <model>" stays for screen readers. --}}
+                                <a class="btn btn-secondary btn-sm" href="{{ route('shop.find', ['model' => $model['name']]) }}" aria-label="{{ __('shop.search_page.consumables_for', ['model' => $model['name']]) }}">{{ __('shop.search_page.consumables') }}</a>
                                 @if ($model['product'])
-                                    <a class="btn btn-secondary" href="{{ route('shop.product', $model['product']) }}">{{ __('shop.finder.device_page') }}<span class="sr-only">: {{ $model['name'] }}</span></a>
+                                    <a class="btn-link" href="{{ route('shop.product', $model['product']) }}">{{ __('shop.finder.device_page') }}<span class="sr-only">: {{ $model['name'] }}</span></a>
                                 @endif
                             </span>
                         </li>
@@ -57,7 +58,7 @@
 
                 @if ($remaining > 0)
                     <div class="show-more">
-                        <a class="btn btn-secondary" href="{{ $this->pageUrl($page + 1) }}" rel="next" data-shop-show-more
+                        <a class="btn btn-secondary btn-sm" href="{{ $this->pageUrl($page + 1) }}" rel="next" data-shop-show-more
                            @click.prevent="showMore({{ $products->count() }})" wire:loading.attr="aria-disabled">
                             {{ __('shop.search_page.show_more', ['count' => min($remaining, \App\Services\Shop\Catalog::PER_PAGE)]) }}
                         </a>
@@ -75,7 +76,7 @@
                 <p class="muted">{{ __('shop.search_page.no_results_text') }}</p>
                 <div class="flex flex-wrap justify-center gap-2.5">
                     <a class="btn btn-secondary" href="{{ route('shop.find.labels') }}">{{ __('shop.search_page.by_size') }}</a>
-                    <a class="btn btn-primary" href="tel:+{{ $storefront->phoneDigits() }}">{{ __('shop.product.call', ['phone' => $storefront->phoneDisplay()]) }}</a>
+                    <a class="btn btn-dark" href="tel:+{{ $storefront->phoneDigits() }}">{{ __('shop.product.call', ['phone' => $storefront->phoneDisplay()]) }}</a>
                 </div>
             </div>
         @endif

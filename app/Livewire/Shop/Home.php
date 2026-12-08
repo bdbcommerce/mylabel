@@ -16,12 +16,12 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * Storefront home (/): the hero slider from CRM → Website → Banners (S6; the standard hero stays when no slide is
- * live in the visitor's language), the "find consumables for my printer" block (by model or by label size, plain GET
- * forms into the consumables finder), the custom-label banner (x-shop.label-widget) and the catalog's top-level
- * categories as tiles, the badge-driven product tabs (S6, HomeBadgeTabs; hidden when empty), the SaaS banner with a
- * compact calculator (S3), client cases and news/articles (S6; each block hidden when empty), the dealer band and the
- * Telegram channel block (S5).
+ * Storefront home (/), in this order (user, 2026-12-07): the hero slider from CRM → Website → Banners (S6; the
+ * standard hero stays when no slide is live in the visitor's language), the catalog's top-level categories as tiles,
+ * the badge-driven product tabs (S6, HomeBadgeTabs; hidden when empty), the "find consumables for my printer" block (by
+ * model or by label size, plain GET forms into the consumables finder), the custom-label banner (x-shop.label-widget),
+ * the SaaS banner with a compact calculator (S3), client cases and news/articles (S6; each block hidden when empty) and
+ * the dealer strip (S5). The Telegram channel link lives in the footer only (the home block was dropped).
  */
 #[Layout('layouts::shop')]
 class Home extends Component
@@ -51,7 +51,6 @@ class Home extends Component
             'saasBanner' => $saas->banner($locale),
             'cases' => $cases,
             'news' => $latest,
-            'telegramChannel' => $storefront->telegramChannelUrl(),
             'dealerViaTelegram' => $storefront->dealerUrl() !== null,
         ])->layoutData(['seo' => [
             'description' => __('shop.meta.description'),

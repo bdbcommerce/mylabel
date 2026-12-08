@@ -292,6 +292,7 @@ return [
         'submit' => 'Qidirish',
         'min_length' => 'Kamida 3 ta belgi yozing: mahsulot nomi, model, artikul yoki shtrix-kod.',
         'consumables_for' => ':model uchun sarf materiallari',
+        'consumables' => 'Sarf materiallari',
         'model_hint' => 'Qurilma modeli',
         'category_hint' => 'Katalog boʻlimi',
         'show_all' => '«:term» boʻyicha barcha natijalar',

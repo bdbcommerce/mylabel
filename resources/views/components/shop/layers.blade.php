@@ -23,7 +23,7 @@
                 <li><a href="{{ route('shop.custom') }}" data-shop-nav="custom"><span>{{ __('shop.nav.custom') }}</span><x-shop.icon name="right" /></a></li>
                 <li><a href="{{ route('shop.service') }}" data-shop-nav="service"><span>{{ __('shop.nav.service') }}</span><x-shop.icon name="right" /></a></li>
                 <li><x-shop.dealer-link :label="__('shop.nav.dealer')"><x-shop.icon name="right" /></x-shop.dealer-link></li>
-                @foreach (['cases', 'news', 'about', 'delivery', 'contacts'] as $item)
+                @foreach (['cases', 'news', 'about', 'delivery', 'contacts', 'career'] as $item)
                     @if ($href = $storefront->companyLink($item))
                         <li><a href="{{ $href }}" data-shop-nav="{{ $item }}"><span>{{ __("shop.nav.{$item}") }}</span><x-shop.icon name="right" /></a></li>
                     @endif

@@ -1,4 +1,7 @@
 <div>
+    {{-- Home order (user, 2026-12-07; .claude/web/storefront-redesign.md §4.15): hero → category tiles → badge-tab
+         products → consumables finder → custom-label banner → SaaS banner → cases / news → dealer strip. The Telegram
+         newsletter block was dropped (the footer keeps the channel link). --}}
     @if ($slides->isNotEmpty())
         {{-- CRM → Website → Banners (S6): replaces the standard hero only when a slide is live in this language. --}}
         @include('livewire.shop.partials.hero-slider')
@@ -12,12 +15,36 @@
         </section>
     @endif
 
+    <section class="section on-bg" aria-labelledby="shop-home-catalog">
+        <div class="wrap">
+            <div class="sec-head"><h2 id="shop-home-catalog">{{ __('shop.home.catalog_heading') }}</h2></div>
+
+            @if ($categories->isEmpty())
+                <div class="empty"><x-shop.icon name="box" /><p class="mt-2.5 mb-0">{{ __('shop.home.empty') }}</p></div>
+            @else
+                <div class="cat-tiles" data-shop-category-tiles>
+                    @foreach ($categories as $category)
+                        <a class="cat-tile" href="{{ route('shop.category', $category) }}" wire:key="tile-{{ $category->id }}">
+                            <span class="ic-wrap"><x-shop.icon :name="$category->icon ?? 'box'" /></span>
+                            <strong>{{ $category->displayName() }}</strong>
+                            <span>{{ trans_choice('shop.products_count', $productCounts[$category->id] ?? 0) }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+    </section>
+
+    @if ($badgeTabs !== [])
+        @include('livewire.shop.partials.badge-tabs')
+    @endif
+
     {{-- "Find consumables for my printer" (mockup home finder): by model or by one label's size; both open the
          consumables finder with the answer in the URL. --}}
-    <section class="finder-home" aria-labelledby="shop-home-finder" x-data="{ tab: 'model' }" data-shop-home-finder>
+    <section class="finder-home section" aria-labelledby="shop-home-finder" x-data="{ tab: 'model' }" data-shop-home-finder>
         <div class="wrap">
             <h2 id="shop-home-finder">{{ __('shop.finder.home_title') }}</h2>
-            <p class="muted">{{ __('shop.finder.home_text') }}</p>
+            <p class="muted m-0">{{ __('shop.finder.home_text') }}</p>
             <div class="tabs" role="tablist" aria-label="{{ __('shop.finder.tabs') }}">
                 <button type="button" class="tab" role="tab" id="hf-tab-model" aria-controls="hf-panel-model" :aria-selected="tab === 'model' ? 'true' : 'false'" aria-selected="true"
                         :tabindex="tab === 'model' ? 0 : -1" @click="tab = 'model'" @keydown.right.prevent="tab = 'size'; $nextTick(() => $refs.sizeTab.focus())" @keydown.left.prevent="tab = 'size'; $nextTick(() => $refs.sizeTab.focus())" x-ref="modelTab">{{ __('shop.finder.tab_model') }}</button>
@@ -70,41 +97,15 @@
                             </select>
                         </div>
                     </div>
-                    <p class="caption" id="hf-size-hint">{{ __('shop.finder.size_hint') }}</p>
+                    <p class="caption m-0" id="hf-size-hint">{{ __('shop.finder.size_hint') }}</p>
                     <button type="submit" class="btn btn-primary">{{ __('shop.finder.submit') }}</button>
                 </form>
             </div>
         </div>
     </section>
 
-    {{-- Custom labels in the buyer's own size (S2): big banner with the full widget. --}}
-    <div class="mt-8">
-        <x-shop.label-widget variant="banner" id="lw-home" :cores="$cores" />
-    </div>
-
-    <section class="section on-bg" aria-labelledby="shop-home-catalog">
-        <div class="wrap">
-            <div class="sec-head"><h2 id="shop-home-catalog">{{ __('shop.home.catalog_heading') }}</h2></div>
-
-            @if ($categories->isEmpty())
-                <div class="empty"><x-shop.icon name="box" /><p class="mt-2.5 mb-0">{{ __('shop.home.empty') }}</p></div>
-            @else
-                <div class="cat-tiles" data-shop-category-tiles>
-                    @foreach ($categories as $category)
-                        <a class="cat-tile" href="{{ route('shop.category', $category) }}" wire:key="tile-{{ $category->id }}">
-                            <span class="ic-wrap"><x-shop.icon :name="$category->icon ?? 'box'" /></span>
-                            <strong>{{ $category->displayName() }}</strong>
-                            <span>{{ trans_choice('shop.products_count', $productCounts[$category->id] ?? 0) }}</span>
-                        </a>
-                    @endforeach
-                </div>
-            @endif
-        </div>
-    </section>
-
-    @if ($badgeTabs !== [])
-        @include('livewire.shop.partials.badge-tabs')
-    @endif
+    {{-- Custom labels in the buyer's own size (S2): a calm white band with the full widget. --}}
+    <x-shop.label-widget variant="banner" id="lw-home" :cores="$cores" />
 
     @if ($saasBanner)
         {{-- SaaS banner with a compact calculator (S3): presets + period for the featured product. --}}
@@ -113,12 +114,13 @@
 
     @include('livewire.shop.partials.home-posts')
 
-    {{-- Dealer band (S5; mockup "Dealer band"): "Become a dealer" opens the Mini App registration with the dealer mark;
-         without a configured bot it opens the call-back form, so the texts don't mention Telegram then. --}}
+    {{-- Dealer strip (S5; redesign 2026-12: slim charcoal, not orange): "Become a dealer" opens the Mini App
+         registration with the dealer mark; without a configured bot it opens the call-back form, so the texts don't
+         mention Telegram then. --}}
     <section class="dealer-band" aria-labelledby="shop-home-dealer" data-shop-dealer-band>
         <div class="wrap">
             <div>
-                <p class="promo-tag mb-2">{{ __('forms.dealer.tag') }}</p>
+                <p class="promo-tag mb-1">{{ __('forms.dealer.tag') }}</p>
                 <h2 id="shop-home-dealer">{{ __('forms.dealer.title') }}</h2>
                 <ul>
                     @foreach (__($dealerViaTelegram ? 'forms.dealer.points' : 'forms.dealer.points_callback') as $point)
@@ -127,25 +129,8 @@
                 </ul>
             </div>
             <div class="btns">
-                <x-shop.dealer-link class="btn btn-charcoal btn-lg btn-wrap" :label="__($dealerViaTelegram ? 'forms.dealer.button' : 'forms.dealer.button_callback')" />
+                <x-shop.dealer-link class="btn btn-on-dark btn-wrap" :label="__($dealerViaTelegram ? 'forms.dealer.button' : 'forms.dealer.button_callback')" />
             </div>
         </div>
     </section>
-
-    {{-- "Subscribe on Telegram" (S5): only the channel link (config shop.telegram_channel_url); hidden when empty. --}}
-    @if ($telegramChannel)
-        <section class="section" aria-labelledby="shop-home-news" data-shop-newsletter>
-            <div class="wrap">
-                <div class="newsletter">
-                    <div>
-                        <h2 id="shop-home-news">{{ __('forms.newsletter.title') }}</h2>
-                        <p class="muted m-0">{{ __('forms.newsletter.text') }}</p>
-                    </div>
-                    <a class="btn btn-primary btn-lg btn-wrap" href="{{ $telegramChannel }}" target="_blank" rel="noopener" data-shop-telegram-channel>
-                        <x-shop.icon name="tg" />{{ __('forms.newsletter.button') }}<span class="sr-only"> {{ __('forms.dealer.opens_telegram') }}</span>
-                    </a>
-                </div>
-            </div>
-        </section>
-    @endif
 </div>

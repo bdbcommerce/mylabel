@@ -38,7 +38,7 @@
                 </div>
                 @if ($hasMore)
                     <div class="mt-6 text-center">
-                        <button type="button" class="btn btn-secondary btn-lg" wire:click="more" wire:loading.attr="disabled" data-shop-posts-more>{{ __('site.more') }}</button>
+                        <button type="button" class="btn btn-secondary btn-sm" wire:click="more" wire:loading.attr="disabled" data-shop-posts-more>{{ __('site.more') }}</button>
                     </div>
                 @endif
             @endif

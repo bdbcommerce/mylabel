@@ -81,7 +81,7 @@
                             </div>
                             <div class="row">
                                 @if ($line->isSaas())
-                                    <a class="btn btn-ghost" href="{{ $url }}#shop-sec-calc">{{ __('shop.quote_page.change_config') }}<span class="sr-only">: {{ $product->name }}</span></a>
+                                    <a class="btn btn-ghost btn-sm" href="{{ $url }}#shop-sec-calc">{{ __('shop.quote_page.change_config') }}<span class="sr-only">: {{ $product->name }}</span></a>
                                 @else
                                     <div class="q-qty-wrap">
                                         <div class="qty" role="group" aria-label="{{ __('shop.quote_page.qty_of', ['name' => $product->name]) }}">
@@ -104,7 +104,7 @@
                                     <span class="caption">{{ __('shop.quote_page.line_total') }}</span>
                                     <strong>{{ $line->needsPrice() ? '—' : SaasShowcase::money($line->lineTotal) }}</strong>
                                 </div>
-                                <button type="button" class="btn btn-ghost" wire:click="remove('{{ $line->key }}', @js($product->name))" data-quote-remove>
+                                <button type="button" class="btn btn-ghost btn-sm" wire:click="remove('{{ $line->key }}', @js($product->name))" data-quote-remove>
                                     <x-shop.icon name="trash" class="ic ic-sm" />{{ __('shop.quote_page.remove') }}<span class="sr-only">: {{ $product->name }}</span>
                                 </button>
                             </div>
@@ -113,8 +113,8 @@
                 </ul>
 
                 <div class="mt-4 flex flex-wrap gap-2.5" x-data="shopConfirm">
-                    <a class="btn btn-ghost" href="{{ route('shop.home') }}">{{ __('shop.quote_page.add_more') }}</a>
-                    <button type="button" class="btn btn-ghost" @click="open($event)" data-quote-clear>{{ __('shop.quote_page.clear') }}</button>
+                    <a class="btn btn-ghost btn-sm" href="{{ route('shop.home') }}">{{ __('shop.quote_page.add_more') }}</a>
+                    <button type="button" class="btn btn-ghost btn-sm" @click="open($event)" data-quote-clear>{{ __('shop.quote_page.clear') }}</button>
 
                     <div class="layer cmp-dialog" x-show="shown" x-cloak role="alertdialog" aria-modal="true" aria-labelledby="shop-quote-clear-title"
                          aria-describedby="shop-quote-clear-text" @keydown.escape.stop="close()" @keydown.tab="trap($event)">

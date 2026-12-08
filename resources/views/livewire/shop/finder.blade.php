@@ -52,7 +52,7 @@
 
             @if ($printerSpec)
                 @include('livewire.shop.partials.printer-media', ['printer' => $printerSpec])
-                <div class="finder-links"><a class="btn btn-ghost" href="{{ route('shop.find.labels', ['printer' => $resolved['product']->slug]) }}">{{ __('shop.finder.size_for_printer') }}</a></div>
+                <div class="finder-links"><a class="btn btn-ghost btn-sm" href="{{ route('shop.find.labels', ['printer' => $resolved['product']->slug]) }}">{{ __('shop.finder.size_for_printer') }}</a></div>
             @endif
         @elseif ($choices !== [])
             <div class="form-card" data-shop-model-choices>
@@ -70,7 +70,7 @@
                 <p class="muted">{{ __('shop.finder.not_found_text') }}</p>
                 <div class="flex flex-wrap justify-center gap-2.5">
                     <a class="btn btn-secondary" href="{{ route('shop.find.labels') }}">{{ __('shop.search_page.by_size') }}</a>
-                    <a class="btn btn-primary" href="tel:+{{ $storefront->phoneDigits() }}">{{ __('shop.product.call', ['phone' => $storefront->phoneDisplay()]) }}</a>
+                    <a class="btn btn-dark" href="tel:+{{ $storefront->phoneDigits() }}">{{ __('shop.product.call', ['phone' => $storefront->phoneDisplay()]) }}</a>
                     <button type="button" class="btn btn-secondary" aria-haspopup="dialog" aria-controls="shop-offer-modal" data-shop-open="offer" data-shop-prefill="{{ __('forms.offer.prefill_model', ['model' => $model]) }}">{{ __('shop.cta.offer') }}</button>
                 </div>
             </div>
@@ -200,7 +200,7 @@
         <div class="cta-strip mt-6" data-shop-finder-nothing>
             <x-shop.icon name="label" />
             <p><strong>{{ __('shop.finder.nothing_title') }}</strong> {{ __('shop.finder.nothing_text') }}</p>
-            <a class="btn btn-primary" href="tel:+{{ $storefront->phoneDigits() }}">{{ __('shop.product.call', ['phone' => $storefront->phoneDisplay()]) }}</a>
+            <a class="btn btn-dark" href="tel:+{{ $storefront->phoneDigits() }}">{{ __('shop.product.call', ['phone' => $storefront->phoneDisplay()]) }}</a>
             <a class="btn btn-secondary" href="{{ route('shop.custom', array_filter(['roll' => is_numeric(str_replace(',', '.', $w)) ? \App\Services\Shop\ProductSpecs::formatNumber(\App\Models\LabelSpec::rollWidthFor((float) str_replace(',', '.', $w))) : null, 'h' => $h, 'core' => $core, 'mat' => $mat])) }}" data-shop-nav="custom">{{ __('shop.label_widget.order') }}</a>
         </div>
     @endif

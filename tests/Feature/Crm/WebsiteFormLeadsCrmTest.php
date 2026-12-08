@@ -180,19 +180,26 @@ class WebsiteFormLeadsCrmTest extends TestCase
         $this->assertStringContainsString('data-shop-prefill="'.e(__('forms.dealer.prefill')).'" data-shop-dealer-link="callback"', $html);
     }
 
-    public function test_the_telegram_channel_block_shows_only_with_a_channel_url(): void
+    /**
+     * Redesign 2026-12 (user, 2026-12-07): the home "Subscribe on Telegram" block is gone; the channel link lives in the
+     * footer only, and only with a valid https://t.me/ URL.
+     */
+    public function test_the_telegram_channel_link_shows_only_with_a_channel_url(): void
     {
         config(['shop.telegram_channel_url' => '']);
         $this->get(route('shop.home'))->assertOk()->assertDontSee('data-shop-newsletter', false)->assertDontSee('data-shop-telegram-channel', false);
 
         config(['shop.telegram_channel_url' => 'javascript:alert(1)']);
-        $this->get(route('shop.home'))->assertOk()->assertDontSee('data-shop-newsletter', false);
+        $this->get(route('shop.home'))->assertOk()->assertDontSee('data-shop-telegram-channel', false);
 
         config(['shop.telegram_channel_url' => 'https://t.me/MyLabelNews']);
-        $this->get(route('shop.home'))->assertOk()
-            ->assertSee('data-shop-newsletter', false)
-            ->assertSee('href="https://t.me/MyLabelNews" target="_blank" rel="noopener" data-shop-telegram-channel', false)
-            ->assertSee(__('forms.newsletter.button'))
-            ->assertDontSee('type="email"', false);
+        $html = $this->get(route('shop.home'))->assertOk()
+            ->assertDontSee('data-shop-newsletter', false)
+            ->assertDontSee('type="email"', false)
+            ->getContent();
+        $footer = substr($html, strpos($html, '<footer class="footer">'));
+        $this->assertSame(1, substr_count($html, 'data-shop-telegram-channel'));
+        $this->assertStringContainsString('href="https://t.me/MyLabelNews" target="_blank" rel="noopener" data-shop-telegram-channel', $footer);
+        $this->assertStringContainsString(__('forms.newsletter.footer_link'), $footer);
     }
 }

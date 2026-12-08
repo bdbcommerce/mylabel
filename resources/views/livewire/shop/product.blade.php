@@ -64,11 +64,11 @@
         <div class="pdp-info">
             <div class="pdp-meta">
                 @if ($product->brand)
-                    <a class="link link-bg font-semibold" href="{{ route('shop.brand', $product->brand) }}" data-product-brand>{{ $product->brand->name }}<span class="sr-only">: {{ __('shop.brand.all_products') }}</span></a>
+                    <a class="link-ui" href="{{ route('shop.brand', $product->brand) }}" data-product-brand>{{ $product->brand->name }}<span class="sr-only">: {{ __('shop.brand.all_products') }}</span></a>
                 @endif
                 <span>{{ __('shop.sku', ['sku' => $product->sku]) }}</span>
                 @if ($category)
-                    <a class="link link-bg" href="{{ route('shop.category', $category) }}">{{ $category->displayName() }}</a>
+                    <a class="link-ui font-medium" href="{{ route('shop.category', $category) }}">{{ $category->displayName() }}</a>
                 @endif
             </div>
             <h1 id="shop-product-title">{{ $product->name }}</h1>
@@ -95,13 +95,18 @@
                                    aria-label="{{ __('shop.quote_page.qty_label', ['unit' => $unitLabel !== '' ? $unitLabel : __('shop.quote_page.piece')]) }}">
                             <button type="button" @click="setQty(Number(qty) + 1)" :aria-disabled="qty >= {{ \App\Services\Shop\QuoteList::MAX_QTY }} ? 'true' : 'false'" aria-label="{{ __('shop.quote_page.qty_more') }}">+</button>
                         </div>
-                        <x-shop.quote-button :product="$product" qty="qty" class="q-buy-btn" data-shop-main-add />
+                        <x-shop.quote-button :product="$product" qty="qty" class="q-buy-btn btn-lg" data-shop-main-add />
                     </div>
-                    <a class="btn btn-secondary btn-block" href="tel:+{{ $storefront->phoneDigits() }}">
-                        <x-shop.icon name="phone" />{{ __('shop.product.call', ['phone' => $storefront->phoneDisplay()]) }}
-                    </a>
                 @endif
-                <x-shop.compare-tick :product="$product" class="cmp-tick-pdp" />
+                {{-- Secondary actions on one quiet row (redesign 2026-12): call as a text link, the Compare tick. --}}
+                <div class="buy-sub">
+                    @unless ($isSaas)
+                        <a class="btn-link" href="tel:+{{ $storefront->phoneDigits() }}">
+                            <x-shop.icon name="phone" class="ic ic-sm" />{{ __('shop.product.call', ['phone' => $storefront->phoneDisplay()]) }}
+                        </a>
+                    @endunless
+                    <x-shop.compare-tick :product="$product" class="cmp-tick-pdp" />
+                </div>
                 <div class="dealer-note"><x-shop.icon name="info" class="ic ic-sm" /><span>{{ __('shop.product.dealer_note') }} <x-shop.dealer-link class="link" :label="__('forms.dealer.partner_link')" /></span></div>
             </div>
 
@@ -120,7 +125,7 @@
 
     <nav class="anchor-nav" aria-label="{{ __('shop.product.sections') }}">
         @foreach ($sections as [$anchor, $label])
-            <a class="chip" href="#{{ $anchor }}">{{ $label }}</a>
+            <a href="#{{ $anchor }}">{{ $label }}</a>
         @endforeach
     </nav>
 
@@ -128,6 +133,8 @@
         @include('livewire.shop.partials.saas-calculator')
     @endif
 
+    {{-- Description and specs side by side from 1280px (redesign 2026-12); stacked below. --}}
+    <div class="pdp-pair">
     <section class="pdp-sec" id="shop-sec-desc" aria-labelledby="shop-h-desc">
         <h2 id="shop-h-desc">{{ __('shop.product.description') }}</h2>
         @if ($description !== '')
@@ -148,6 +155,7 @@
             </tbody>
         </table>
     </section>
+    </div>
 
     @if ($otherSizes->isNotEmpty())
         {{-- Other sizes (label rolls only): same material and core, nearest size first, up to 12 (ConsumablesFinder). --}}
@@ -195,8 +203,8 @@
             <h2 id="shop-h-compat">{{ __('shop.product.compat_printer') }}</h2>
             @include('livewire.shop.partials.printer-media', ['printer' => $printer])
             <div class="finder-links">
-                <a class="btn btn-ghost" href="{{ route('shop.find', ['model' => $product->name]) }}" data-shop-finder-link>{{ __('shop.search_page.consumables_for', ['model' => $product->name]) }}</a>
-                <a class="btn btn-ghost" href="{{ route('shop.find.labels', ['printer' => $product->slug]) }}">{{ __('shop.finder.size_for_printer') }}</a>
+                <a class="btn btn-secondary btn-sm" href="{{ route('shop.find', ['model' => $product->name]) }}" data-shop-finder-link>{{ __('shop.search_page.consumables_for', ['model' => $product->name]) }}</a>
+                <a class="btn btn-ghost btn-sm" href="{{ route('shop.find.labels', ['printer' => $product->slug]) }}">{{ __('shop.finder.size_for_printer') }}</a>
             </div>
 
             <div class="group-h"><h3>{{ __('shop.product.labels') }}</h3>@if ($compat['labels_total'])<span class="pill pill-muted">{{ $compat['labels_total'] }}</span>@endif</div>
@@ -256,7 +264,7 @@
                     @foreach ($compat['printers'] as $printer)
                         <li wire:key="fit-{{ $printer->id }}">
                             <span class="model"><x-shop.icon name="lprinter" />{{ $printer->name }}</span>
-                            <span class="acts"><a class="btn btn-secondary" href="{{ route('shop.product', $printer) }}">{{ __('shop.product.view_printer') }}<span class="sr-only">: {{ $printer->name }}</span></a></span>
+                            <span class="acts"><a class="btn btn-secondary btn-sm" href="{{ route('shop.product', $printer) }}">{{ __('shop.product.view_printer') }}<span class="sr-only">: {{ $printer->name }}</span></a></span>
                         </li>
                     @endforeach
                 </ul>
@@ -284,7 +292,7 @@
                     <li wire:key="dev-{{ $loop->index }}">
                         <span class="model"><x-shop.icon :name="$fit['product']?->category?->icon ?? 'box'" />{{ $fit['name'] }}</span>
                         @if ($fit['product'])
-                            <span class="acts"><a class="btn btn-secondary" href="{{ route('shop.product', $fit['product']) }}">{{ __('shop.product.view_device') }}<span class="sr-only">: {{ $fit['name'] }}</span></a></span>
+                            <span class="acts"><a class="btn btn-secondary btn-sm" href="{{ route('shop.product', $fit['product']) }}">{{ __('shop.product.view_device') }}<span class="sr-only">: {{ $fit['name'] }}</span></a></span>
                         @endif
                     </li>
                 @endforeach
@@ -298,10 +306,12 @@
             <div>
                 <h2 id="shop-h-service" class="text-lg">{{ $isDevice ? __('shop.product.service_title') : __('shop.product.help_title') }}</h2>
                 <p>{{ $isDevice ? __('shop.product.service_text') : __('shop.product.help_text') }}</p>
-                <a class="btn btn-secondary" href="tel:+{{ $storefront->phoneDigits() }}">{{ __('shop.product.call', ['phone' => $storefront->phoneDisplay()]) }}</a>
-                @if ($isDevice)
-                    <a class="btn btn-ghost" href="{{ route('shop.service') }}" data-shop-nav="service">{{ __('shop.nav.service') }}</a>
-                @endif
+                <div class="flex flex-wrap gap-2">
+                    <a class="btn btn-secondary btn-sm" href="tel:+{{ $storefront->phoneDigits() }}">{{ __('shop.product.call', ['phone' => $storefront->phoneDisplay()]) }}</a>
+                    @if ($isDevice)
+                        <a class="btn btn-ghost btn-sm" href="{{ route('shop.service') }}" data-shop-nav="service">{{ __('shop.nav.service') }}</a>
+                    @endif
+                </div>
             </div>
         </div>
         <p class="caption mt-4">{{ __('shop.footer.prices_note') }}</p>
